@@ -364,3 +364,97 @@ aside{gap:7px;right:max(10px,env(safe-area-inset-right))}
 }
 @media(max-width:360px){#profile{grid-template-columns:27px 56px}#energy{width:56px}#purse{font-size:13px}#calendar{grid-template-columns:auto}#calendar .icon{display:none}#tools .tool{font-size:10px}#tools .tool .icon{--s:21px}.hubText small{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* v8.9: interiors use the same HUD and dock as outdoor exploration.
+   Management-only screens remain dialogs. Interactive scenes are full-viewport. */
+body.insideWorld #status,body.insideWorld aside{z-index:32}
+body.insideWorld #tools{z-index:33}
+body.insideWorld #lifeQuick{z-index:32!important}
+body.insideWorld #compass,body.insideWorld #recenter,body.insideWorld #labels{visibility:hidden}
+body.insideWorld #veil.life-world{padding:0!important;background:#d9e2d3;backdrop-filter:none;display:block}
+body.insideWorld #veil.life-world #modal,body.insideWorld #veil.life-world #modal.wide{
+ position:relative;inset:0;width:100%!important;height:100%!important;max-height:100%!important;
+ border:0!important;border-radius:0!important;background:transparent;box-shadow:none!important;overflow:hidden;animation:none
+}
+body.insideWorld #veil.life-world #heading{
+ position:absolute;z-index:7;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:36vw;min-height:48px;
+ padding:4px 8px;gap:7px;border:1px solid #d2ddd0;border-radius:13px;background:#f9fbf1f2;box-shadow:0 3px 10px #21453525;
+ font-size:15px
+}
+body.insideWorld #heading .screenTitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.insideWorld #heading small{display:none}
+body.insideWorld #heading .close{width:42px;height:42px;min-height:42px;background:#e9f1e5;border-radius:9px;border:1px solid #c6d9ca;font-size:23px}
+body.insideWorld #heading .menuBack{width:auto;font-size:12px;min-width:43px;padding:0 6px}
+body.insideWorld #veil.life-world #body{
+ position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 61px);bottom:calc(max(8px,env(safe-area-inset-bottom)) + 82px);left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));
+ padding:0!important;overflow:hidden!important;min-height:0;display:block!important;touch-action:pan-y
+}
+body.insideWorld .indoorWorld{height:100%;width:100%;display:flex;flex-direction:column;gap:7px;min-height:0}
+body.insideWorld .indoorStage{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(260px,1fr);gap:12px;align-items:stretch}
+body.insideWorld .indoorWorld.panelClosed .indoorStage{grid-template-columns:minmax(0,1fr)}
+body.insideWorld .indoorWorld.panelClosed .sceneControls{display:none}
+body.insideWorld .sceneVisual{position:relative;top:auto;display:flex;align-items:center;justify-content:center;min-height:0;min-width:0;overflow:hidden;border-radius:15px;background:#aab9a5}
+body.insideWorld .sceneVisual .life-scene{
+ position:relative;flex:0 0 auto;width:auto!important;height:auto!important;min-width:0;min-height:0!important;max-width:100%!important;max-height:100%!important;
+ aspect-ratio:16/9;overflow:hidden;border:0!important;border-radius:0!important;margin:0!important;
+ /* container query units keep the sprite positions and the image at the same scale */
+ width:min(100cqw,177.7778cqh)!important
+}
+body.insideWorld .sceneVisual{container-type:size}
+body.insideWorld .sceneVisual .life-scene svg{display:block;width:100%;height:100%;image-rendering:pixelated}
+body.insideWorld #veil.life-world .life-player{width:9%;filter:drop-shadow(0 2px 1px #263f3550)}
+body.insideWorld #veil.life-world .life-player .icon{transform:scale(1.13);transform-origin:center bottom}
+body.insideWorld #veil.life-world .life-hot{
+ min-height:36px!important;background:#f9fcf4ef!important;border:1px solid #456a59!important;color:#264e40!important;
+ border-radius:9px!important;box-shadow:0 2px 5px #183e3452!important;font-size:clamp(12px,1.1vw,15px)!important;
+ font-weight:700;padding:6px 10px!important;line-height:1.2;max-width:38%!important
+}
+body.insideWorld #veil.life-world .life-hot:after{content:"";position:absolute;left:calc(50% - 5px);bottom:-6px;border:5px solid transparent;border-top-color:#456a59;border-bottom:0}
+body.insideWorld .sceneControls{min-height:0;min-width:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+ padding:12px;background:#fffdf5f5;border:1px solid #d0ddce;border-radius:15px;scrollbar-width:thin;box-shadow:0 3px 12px #2545351a}
+body.insideWorld .indoorPanelTitle{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;padding-bottom:7px;border-bottom:1px solid #dce5d8;color:#365b47}
+body.insideWorld #body .indoorPanelTitle .action{min-height:36px;padding:6px 10px}
+body.insideWorld .sceneControls .life-note{margin:4px 0 10px;text-align:left}
+body.insideWorld .indoorBar{flex:none;display:flex;align-items:center;justify-content:flex-end;gap:6px;min-height:40px}
+body.insideWorld .indoorTip{font-size:12px;color:#3b5948;margin-right:auto;min-width:0;line-height:1.25}
+body.insideWorld .indoorStatus{flex:none;font-size:12px;font-weight:700;color:#3f664b;background:#f3f8ec;border:1px solid #bdd1ba;border-radius:10px;padding:8px 10px}
+body.insideWorld #body .indoorToggle .action,body.insideWorld #body .indoorExit .action{min-height:40px;white-space:nowrap;padding:7px 11px}
+body.insideWorld .indoorRail{flex:none;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;touch-action:pan-x;background:#fbfcf6f5;border:1px solid #cfdccf;border-radius:13px;padding:5px}
+body.insideWorld #body .indoorRail .life-nav{display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:5px;margin:0;min-width:max-content}
+body.insideWorld #body .indoorRail .action{min-height:40px;min-width:74px;flex:0 0 auto;white-space:nowrap;padding:6px 10px;font-size:13px}
+body.insideWorld #body .indoorRail .roomSelected{background:#386b55!important;color:white!important;border-color:#386b55!important}
+body.insideWorld #lifeQuick{display:none!important}
+body.insideCustody #tools,body.insideCustody #status,body.insideCustody aside{pointer-events:none;opacity:.65}
+body.insideCustody #heading .close{display:none}
+body.insideWorld #toast{z-index:60}
+@media(max-width:760px){
+ body.insideWorld #veil.life-world #heading{top:calc(max(8px,env(safe-area-inset-top)) + 50px);max-width:calc(100vw - 20px);min-height:42px;font-size:14px}
+ body.insideWorld #heading .close{min-height:36px;height:36px;width:36px}
+ body.insideWorld #veil.life-world #body{top:calc(max(8px,env(safe-area-inset-top)) + 101px);bottom:calc(max(8px,env(safe-area-inset-bottom)) + 68px);left:max(6px,env(safe-area-inset-left));right:max(6px,env(safe-area-inset-right))}
+ body.insideWorld .indoorStage{display:flex;flex-direction:column;gap:7px}
+ body.insideWorld .sceneVisual{flex:0 0 auto;container-type:normal;aspect-ratio:16/9}
+ body.insideWorld .sceneVisual .life-scene{width:100%!important;max-height:none!important}
+ body.insideWorld .panelClosed .sceneVisual{flex:1;min-height:0;container-type:size;aspect-ratio:auto}
+ body.insideWorld .panelClosed .sceneVisual .life-scene{width:min(100cqw,177.7778cqh)!important;max-height:100%!important}
+ body.insideWorld .sceneControls{flex:1;padding:9px}
+ body.insideWorld .indoorBar{gap:4px;min-height:40px}
+ body.insideWorld .indoorTip{display:none}
+ body.insideWorld .indoorStatus{margin-right:auto;font-size:11px;padding:7px}
+ body.insideWorld #body .indoorToggle .action,body.insideWorld #body .indoorExit .action{padding:7px 9px;font-size:12px}
+ body.insideWorld #body .indoorRail .action{min-width:67px;font-size:12px}
+}
+@media(max-height:500px) and (min-width:761px){
+ body.insideWorld #veil.life-world #body{top:calc(max(8px,env(safe-area-inset-top)) + 53px);bottom:calc(max(5px,env(safe-area-inset-bottom)) + 57px)}
+ body.insideWorld .indoorStage{grid-template-columns:minmax(0,1.3fr) minmax(240px,1fr);gap:7px}
+ body.insideWorld .sceneControls{padding:8px}
+ body.insideWorld .indoorWorld{gap:4px}
+ body.insideWorld .indoorBar{min-height:36px}
+ body.insideWorld #body .indoorToggle .action,body.insideWorld #body .indoorExit .action{min-height:36px;padding:6px 9px}
+ body.insideWorld .indoorRail{padding:3px}
+ body.insideWorld #body .indoorRail .action{min-height:36px;padding:5px 8px}
+}
+@media(max-width:760px) and (max-height:500px){
+ body.insideWorld .indoorStage{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,1fr);gap:5px}
+ body.insideWorld .sceneVisual{container-type:size;aspect-ratio:auto}
+ body.insideWorld .sceneVisual .life-scene{width:min(100cqw,177.7778cqh)!important;max-height:100%!important}
+}
