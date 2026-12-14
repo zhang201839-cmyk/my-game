@@ -398,9 +398,9 @@ body.insideWorld .sceneVisual .life-scene{
  position:relative;flex:0 0 auto;width:auto!important;height:auto!important;min-width:0;min-height:0!important;max-width:100%!important;max-height:100%!important;
  aspect-ratio:16/9;overflow:hidden;border:0!important;border-radius:0!important;margin:0!important;
  /* container query units keep the sprite positions and the image at the same scale */
- width:min(100cqw,177.7778cqh)!important
+ width:100%!important
 }
-body.insideWorld .sceneVisual{container-type:size}
+body.insideWorld .sceneVisual{container-type:normal}
 body.insideWorld .sceneVisual .life-scene svg{display:block;width:100%;height:100%;image-rendering:pixelated}
 body.insideWorld #veil.life-world .life-player{width:9%;filter:drop-shadow(0 2px 1px #263f3550)}
 body.insideWorld #veil.life-world .life-player .icon{transform:scale(1.13);transform-origin:center bottom}
@@ -434,8 +434,8 @@ body.insideWorld #toast{z-index:60}
  body.insideWorld .indoorStage{display:flex;flex-direction:column;gap:7px}
  body.insideWorld .sceneVisual{flex:0 0 auto;container-type:normal;aspect-ratio:16/9}
  body.insideWorld .sceneVisual .life-scene{width:100%!important;max-height:none!important}
- body.insideWorld .panelClosed .sceneVisual{flex:1;min-height:0;container-type:size;aspect-ratio:auto}
- body.insideWorld .panelClosed .sceneVisual .life-scene{width:min(100cqw,177.7778cqh)!important;max-height:100%!important}
+ body.insideWorld .panelClosed .sceneVisual{flex:1;min-height:0;container-type:normal;aspect-ratio:auto}
+ body.insideWorld .panelClosed .sceneVisual .life-scene{width:100%!important;max-height:100%!important}
  body.insideWorld .sceneControls{flex:1;padding:9px}
  body.insideWorld .indoorBar{gap:4px;min-height:40px}
  body.insideWorld .indoorTip{display:none}
@@ -455,6 +455,45 @@ body.insideWorld #toast{z-index:60}
 }
 @media(max-width:760px) and (max-height:500px){
  body.insideWorld .indoorStage{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,1fr);gap:5px}
- body.insideWorld .sceneVisual{container-type:size;aspect-ratio:auto}
- body.insideWorld .sceneVisual .life-scene{width:min(100cqw,177.7778cqh)!important;max-height:100%!important}
+ body.insideWorld .sceneVisual{container-type:normal;aspect-ratio:auto}
+ body.insideWorld .sceneVisual .life-scene{width:100%!important;max-height:100%!important}
 }
+
+/* v8.9.1 render recovery: explicit measured geometry, no container-query units. */
+body.insideWorld #veil.life-world #body{overflow:auto!important;overscroll-behavior:contain}
+body.insideWorld .indoorWorld{height:100%;min-height:205px;display:flex;flex-direction:column}
+body.insideWorld .indoorStage{flex:1 0 0;min-height:140px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(210px,1fr);grid-template-rows:minmax(140px,1fr)}
+body.insideWorld .indoorWorld.panelClosed .indoorStage{grid-template-columns:minmax(0,1fr)}
+body.insideWorld .sceneVisual,body.insideWorld .panelClosed .sceneVisual{container-type:normal!important;position:relative!important;display:flex!important;align-items:center;justify-content:center;min-width:0;min-height:140px;aspect-ratio:auto!important}
+body.insideWorld #veil.life-world .sceneVisual .life-scene,
+body.insideWorld #veil.life-world .panelClosed .sceneVisual .life-scene{
+ flex:0 0 auto!important;display:block!important;position:relative!important;
+ width:var(--fit-width,100%)!important;height:var(--fit-height,auto)!important;
+ min-width:0!important;min-height:100px!important;max-width:100%!important;max-height:none!important;
+ aspect-ratio:16/9!important;overflow:hidden!important
+}
+body.insideWorld #veil.life-world .sceneVisual .life-scene svg{display:block!important;width:100%!important;height:100%!important;min-height:100px}
+body.insideWorld .sceneControls{min-height:0;max-height:100%;overflow-y:auto}
+body.insideWorld .indoorBar{flex-shrink:0}
+body.insideWorld .indoorRail{flex-shrink:0}
+body.insideWorld #lifeQuick{display:block!important;z-index:32!important;bottom:auto!important;top:calc(max(8px,env(safe-area-inset-top)) + 52px)!important;right:max(10px,env(safe-area-inset-right))!important}
+body.insideWorld.indoorFallback #veil.life-world #body{overflow-y:auto!important}
+body.insideWorld.indoorFallback .indoorWorld{height:auto;min-height:0;display:block}
+body.insideWorld.indoorFallback .indoorStage{display:block}
+body.insideWorld.indoorFallback .sceneVisual{display:block!important;background:transparent;min-height:0;overflow:visible}
+body.insideWorld.indoorFallback #veil.life-world .life-scene{width:min(100%,720px)!important;height:auto!important;min-height:150px!important;max-height:none!important;aspect-ratio:16/9!important;margin:0 auto 8px!important;display:block!important}
+body.insideWorld.indoorFallback #veil.life-world .life-scene svg{width:100%!important;height:auto!important;min-height:150px}
+body.insideWorld.indoorFallback .sceneControls{display:block!important;overflow:visible;max-height:none;margin-top:8px}
+body.insideWorld.indoorFallback .indoorBar,body.insideWorld.indoorFallback .indoorRail{margin-top:8px}
+@media(max-width:760px) and (min-height:501px){
+ body.insideWorld .indoorStage{display:flex;flex-direction:column;min-height:140px;gap:7px}
+ body.insideWorld .sceneVisual{flex:0 0 auto;height:clamp(140px,36dvh,310px)}
+ body.insideWorld .panelClosed .sceneVisual{flex:1 0 140px;height:auto}
+ body.insideWorld .sceneControls{flex:1;min-height:100px}
+ body.insideWorld .indoorWorld:not(.panelClosed){min-height:360px}
+}
+@media(max-width:760px) and (max-height:500px){
+ body.insideWorld .indoorStage{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,1fr)}
+ body.insideWorld .indoorWorld{min-height:205px}
+}
+@media(max-height:360px){body.insideWorld #veil.life-world #body{bottom:60px}body.insideWorld .indoorWorld{min-height:220px}}
