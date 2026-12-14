@@ -71,17 +71,9 @@ static void love(int i,int v){
 #define PAY(a,b,c) do{int error=spend(a,b,c);if(error)return error;}while(0)
 #define CHECK(a) if(!(a))return 4
 static int next(void){
-    int sales=0,rent=0;
-    for(int k=0;k<4;k++){
-        if(g.lots[k]==4)rent+=income(k);
-        else if(g.lots[k])sales+=income(k)/3;
-    }
-    for(int i=0;i<3;i++){
-        if(g.property[i]&&g.residence!=i+1)rent+=houseRent(i);
-    }
+    // Sleeping advances the calendar, not income.
     g.flock=0;
-    g.lastSales=sales;g.lastRent=rent;g.lastFamily=g.spouse?120:0;
-    g.lastIncome=sales+rent+g.lastFamily;add(g.lastIncome);
+    g.lastSales=g.lastRent=g.lastFamily=g.lastIncome=0;
     for(int k=0;k<6;k++){
         if(g.plots[k]>=10&&(g.water[k]||weather(g.day)))g.plots[k]-=10;
         g.water[k]=0;
@@ -170,7 +162,7 @@ int act(int op,int i,int j){
         CHECK(i>=0&&i<8&&done(i)&&!(g.quests&(1<<i)));
         g.quests|=1<<i;add(rewards[i]);break;
     case 20:
-        CHECK(g.spouse&&!g.bonus);g.items[6]+=2;g.bonus=1;break;
+        CHECK(g.spouse&&!g.bonus);g.energy+=20;if(g.energy>maximum())g.energy=maximum();g.bonus=1;break;
     case 21: // Property deed
         CHECK(i>=0&&i<3&&!g.property[i]);
         PAY(housing[i],0,30);g.property[i]=1;break;

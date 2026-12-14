@@ -195,3 +195,17 @@ nav{bottom:calc(12px + env(safe-area-inset-bottom))}
 #veil:not([hidden])~#toast{bottom:3%}
 @media(max-width:610px){#recenter{bottom:104px;font-size:12px;padding:6px 8px}}
 @media(max-height:460px){#recenter{bottom:86px}}
+
+/* v8.7: interactive overlays must allow native touch scrolling. */
+#veil{touch-action:pan-y}
+#modal,#body{touch-action:pan-y;min-height:0}
+#body{overflow-y:auto;-webkit-overflow-scrolling:touch}
+#veil.life-world .life-scene svg{touch-action:pan-y}
+#toast{z-index:40}
+#lifeQuick{position:fixed!important;z-index:4!important;top:auto!important;bottom:max(110px,calc(env(safe-area-inset-bottom) + 100px))!important;left:max(8px,env(safe-area-inset-left))!important;max-width:calc(100vw - 95px)!important;display:flex;gap:5px;align-items:center}
+#lifeQuick button{min-height:36px!important;padding:7px 10px!important}
+#lifeQuick button.lifeMain{background:#527c64!important;color:#fff!important;border:2px solid #eddfad!important;font-weight:800}
+.lifeDirectoryGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 16px}
+.lifeDirectoryGrid button{white-space:normal;min-height:42px;text-align:left;padding:9px}
+@media(max-height:500px){#lifeQuick{bottom:76px!important;left:8px!important}#lifeQuick button{min-height:30px!important;padding:5px 8px!important}.lifeDirectoryGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:420px){#lifeQuick{max-width:calc(100vw - 10px)!important;bottom:calc(145px + env(safe-area-inset-bottom))!important}.lifeDirectoryGrid{grid-template-columns:1fr 1fr}}

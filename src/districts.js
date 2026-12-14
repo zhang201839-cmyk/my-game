@@ -131,7 +131,7 @@ function townAtlas(){
     if(img==='p80'&&S.grave){n='纪念碑';img='stone'}
     return btn('goto:'+x+':'+(y||268),icon(img,36)+n,'spot');
   }).join('')+'</div>';
-  return h+strip(btn('goto:'+homeX(),'回家'),btn('estate','买房'),btn('police','警局'),btn('ranch','放牧'));
+  return h+strip(btn('enterHome','回家'),btn('estate','买房'),btn('police','警局'),btn('ranch','放牧'));
 }
 function paintAtlas(){
   const c=$('#overview'),g=c.getContext('2d'),start=[WEST,0,1560][atlasRegion];
@@ -156,17 +156,17 @@ function districtMenu(which,i){
   switch(which){
     case 'estate':
       title='白帆湾房产行';mark='key';
-      html=hint('现居 · '+(houses[S.residence-1]||'晴川老宅')+'。可以同时持有多套房，未入住的现房自动出租。');
-      html+=houses.map((name,k)=>row('villa'+k,name,S.property[k]?(S.residence===k+1?'自住 · 体力上限 +'+(k+1)*10:'出租 · 每日 '+C.houseRent(k)+' 金币'):'售价 '+coins(C.housePrice(k))+' 金币',btn('house:'+k,S.property[k]?'管理':'看房','good'),74)).join('');
+      html=hint('现居 · '+(houses[S.residence-1]||'晴川老宅')+'。可以同时持有多套房，未入住的现房可出租；每7天须主动巡检并收租，不自动入账。');
+      html+=houses.map((name,k)=>row('villa'+k,name,S.property[k]?(S.residence===k+1?'自住 · 体力上限 +'+(k+1)*10:'出租 · 每周 '+C.houseRent(k)*7+' 金币'):'售价 '+coins(C.housePrice(k))+' 金币',btn('house:'+k,S.property[k]?'管理':'看房','good'),74)).join('');
       html+=strip(btn('goto:2185','去海湾'),btn('home','改造老宅'),S.residence?btn('move:0','搬回老宅'):'');break;
     case 'house':{
       if(!houses[i])return;
       mark='key';title=houses[i];back='estate';
       let active=S.residence===i+1;
-      html=row('villa'+i,title,(['一室 · 香草小院','两室 · 临海大露台','三层 · 双塔海景房'][i])+'<br>自住体力上限 +'+(i+1)*10+'<br>日租金 '+C.houseRent(i)+' 金币','',108);
-      html+=hint('入住后每天在此醒来，伴侣也会一起搬来。出租时可收取租金。');
+      html=row('villa'+i,title,(['一室 · 香草小院','两室 · 临海大露台','三层 · 双塔海景房'][i])+'<br>自住体力上限 +'+(i+1)*10+'<br>每周租金 '+C.houseRent(i)*7+' 金币','',108);
+      html+=hint('入住后每天在此醒来，伴侣也会一起搬来。出租时每7天主动巡检并收租，睡觉不结算收入。');
       if(!S.property[i]){
-        html+=dialog('购入后先出租，随时可以搬入。签约用时 30 分钟，出售时可收回原价的 80%。');
+        html+=dialog('购入后可出租，首次收租须等7天，随时可以搬入。签约用时 30 分钟，出售时可收回原价的 80%。');
         html+=strip(btn('deed:'+i,'确认买房 · '+coins(C.housePrice(i)),'good'),btn('goto:'+lotsX[i],'实地看房'));
       }else{
         html+=strip(btn('move:'+(active?0:i+1),active?'搬回老宅':'全家入住','good'),btn('goto:'+lotsX[i],'前往住所'),active?btn('rest','休息'):btn('resale:'+i,'出售'));
