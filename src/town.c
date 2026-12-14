@@ -5,6 +5,10 @@ typedef struct {
     int hearts[3], chatted[3], gifted[3], dated[3];
     int harvests, planted, sold, earnings, builds, shifts, fish, quests, visits;
     int order, casts, jobs, lastIncome, lastRent, lastFamily, lastSales;
+    // Version 8 appends fields to keep version 7 saves importable.
+    int property[3], residence, flock, picnic, milling;
+    int theftDay, recovered, solved, clues, openCase, trust;
+    int crime, grave, robberies, penalties, lastFine, service;
 } Game;
 static Game g;
 static const int cost[]={18,30,48,0,0,0,65,110,1600,0};
@@ -17,11 +21,19 @@ static const int rewards[]={180,240,250,450,500,800,900,1800};
 int state(void){return (int)(unsigned long)&g;}
 int size(void){return sizeof g/4;}
 int start(void){
-    g=(Game){.version=7,.day=1,.minute=480,.money=3000,.energy=100,
+    g=(Game){.version=8,.trust=50,.day=1,.minute=480,.money=3000,.energy=100,
              .items={3,2,1,0,0,0,2,1,0,0},.plots={1,2,3,0,12,13}};return 0;
 }
 int weather(int day){return (day*13+day/3)%7<2;}
-int maximum(void){return 100+g.home*15;}
+static const int housing[]={1800,3600,6800};
+int housePrice(int i){return i>=0&&i<3?housing[i]:0;}
+int houseRent(int i){return housePrice(i)/20;}
+int maximum(void){return 100+g.home*15+g.residence*10;}
+static void reputation(int v){
+    g.trust+=v;
+    if(g.trust>100)g.trust=100;
+    if(g.trust<0)g.trust=0;
+}
 int buyPrice(int i){return i>=0&&i<10?cost[i]:0;}
 int sellPrice(int i){return i>=0&&i<10?price[i]+(i==3+g.day%3?12:0):0;}
 int buildPrice(int i){return i>=0&&i<4?construction[i]:0;}
@@ -64,6 +76,10 @@ static int next(void){
         if(g.lots[k]==4)rent+=income(k);
         else if(g.lots[k])sales+=income(k)/3;
     }
+    for(int i=0;i<3;i++){
+        if(g.property[i]&&g.residence!=i+1)rent+=houseRent(i);
+    }
+    g.flock=0;
     g.lastSales=sales;g.lastRent=rent;g.lastFamily=g.spouse?120:0;
     g.lastIncome=sales+rent+g.lastFamily;add(g.lastIncome);
     for(int k=0;k<6;k++){
@@ -74,6 +90,7 @@ static int next(void){
     return 0;
 }
 int act(int op,int i,int j){
+    if(g.crime&&op!=33)return 14;
     switch(op){
     case 0:return next();
     case 1: // purchase
@@ -133,7 +150,7 @@ int act(int op,int i,int j){
             if(g.dated[i]==g.day)return 7;
             PAY(160,8,90);g.dated[i]=g.day;love(i,16);
         }else{
-            if(g.spouse||g.hearts[i]<90||!g.home||!g.items[8])return 11;
+            if(g.spouse||g.hearts[i]<90||(!g.home&&!g.residence)||!g.items[8])return 11;
             PAY(0,0,60);g.items[8]--;g.spouse=i+1;love(i,100);
         }
         break;
@@ -154,6 +171,61 @@ int act(int op,int i,int j){
         g.quests|=1<<i;add(rewards[i]);break;
     case 20:
         CHECK(g.spouse&&!g.bonus);g.items[6]+=2;g.bonus=1;break;
+    case 21: // Property deed
+        CHECK(i>=0&&i<3&&!g.property[i]);
+        PAY(housing[i],0,30);g.property[i]=1;break;
+    case 22: // Occupy one home, lease all other purchased homes
+        CHECK(i>=0&&i<=3&&(!i||g.property[i-1]));
+        g.residence=i;
+        if(g.energy>maximum())g.energy=maximum();
+        break;
+    case 23:
+        CHECK(i>=0&&i<3&&g.property[i]&&g.residence!=i+1);
+        PAY(0,0,20);g.property[i]=0;g.money+=housing[i]*4/5;break;
+    case 24: // Bring back each sheep at most once a day
+        CHECK(i>=0&&i<5&&!(g.flock&(1<<i)));
+        PAY(0,2,10);g.flock|=1<<i;
+        if(g.flock==31){add(360);reputation(4);}break;
+    case 25:
+        if(g.picnic==g.day)return 7;
+        PAY(0,0,45);g.picnic=g.day;g.energy+=30;
+        if(g.energy>maximum())g.energy=maximum();
+        break;
+    case 26:
+        if(g.milling==g.day)return 7;
+        PAY(0,10,60);g.milling=g.day;g.items[6]+=3;add(120);break;
+    case 27: // Police report about a theft
+        if(g.theftDay==g.day)return 7;
+        PAY(0,4,30);g.theftDay=g.day;g.recovered++;add(230);reputation(5);break;
+    case 28: // Accept the cold case
+        CHECK(!g.openCase&&!g.solved);g.openCase=1;break;
+    case 29:
+        CHECK(i>=0&&i<3&&g.openCase&&!(g.clues&(1<<i)));
+        PAY(0,3,20);g.clues|=1<<i;break;
+    case 30: // Submit the investigation
+        CHECK(g.openCase&&g.clues==7&&i>=0&&i<=2);
+        PAY(0,0,15);
+        if(i==1){g.solved=1;g.openCase=0;add(1200);reputation(20);}
+        break;
+    case 31:
+        if(g.service==g.day)return 7;
+        PAY(0,9,60);g.service=g.day;add(160+g.trust);reputation(8);break;
+    case 32: // Abstract, irreversible story choices, followed by a mandatory hearing
+        CHECK(!g.grave&&(i==1||i==2));
+        if(i==1){g.robberies++;g.money+=120;reputation(-15);}
+        else{g.grave=g.day;reputation(-60);}
+        g.crime=i;break;
+    case 33:{
+        CHECK(g.crime);
+        int days=g.crime==1?1:5, fine=g.crime==1?350:2400;
+        g.penalties++;g.lastFine=g.money<fine?g.money:fine;
+        g.money-=g.lastFine;
+        g.crime=0;g.day+=days;g.flock=0;
+        g.minute=480;g.energy=maximum();g.jobs=g.casts=g.bonus=0;
+        g.lastSales=g.lastRent=g.lastFamily=g.lastIncome=0;
+        for(int k=0;k<6;k++)g.water[k]=0;
+        break;
+    }
     default:return 4;
     }
     return 0;

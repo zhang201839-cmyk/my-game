@@ -13,6 +13,7 @@ for s in re.findall(r'int (.*?);',Path('src/town.c').read_text().split('} Game;'
 html=Path('src/page.html').read_text()
 for key,file in [('SCRIPT','src/game.js'),('STYLE','src/style.css'),('ATLAS','atlas.json')]:
     html=html.replace('@'+key+'@',Path(file).read_text())
+html=html.replace('// @DISTRICTS@',Path('src/districts.js').read_text())
 for k,file in [('WASM','town.wasm'),('MAP','ground.png'),('ART','sprites.png')]:
     html=html.replace('@'+k+'@',base64.b64encode(Path(file).read_bytes()).decode())
 Path('public').mkdir(exist_ok=True)

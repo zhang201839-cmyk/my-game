@@ -227,7 +227,7 @@ for x,y in [(353,250),(969,306),(631,338),(1320,245)]:sign(x,y)
 rect(550,214,6,24,ink,'d48940');rect(543,211,19,14,ink,'dc4036');box(545,212,15,2,'ff8551');box(547,216,11,3,ink);box(562,205,2,14,ink);box(564,205,6,5,'fb4b26')
 im.convert('RGB').save('ground.png')
 # Sprite atlas
-atlas=Image.new('RGBA',(1024,1024))
+atlas=Image.new('RGBA',(1024,2048))
 coords={}
 ax=ay=row=0
 def save(name):
@@ -545,6 +545,7 @@ icon('ring')
 box(14,11,4,18,'35733a')
 for u,v in [(9,12),(22,9)]:ring(u,v,8,6,'31572e','75bf37');box(u-4,v-3,7,2,'dcf34d')
 icon('seed')
-assert ay+row<=1024
+exec(compile(open('src/districts.py').read(), 'src/districts.py', 'exec'))
+assert ay+row<=2048
 atlas.crop((0,0,1024,ay+row)).save('sprites.png')
 json.dump(coords,open('atlas.json','w'),separators=(',',':'))

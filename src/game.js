@@ -13,20 +13,26 @@ for(const [k,n] of fields){
   else S[k]=memory.subarray(at,at+n);
 }
 if(offset!==memory.length)throw Error('存档结构不一致');
-const saveKey='qingchuan.7', defaults={name:'小满',sound:false};
+const saveKey='qingchuan.8', defaults={name:'小满',sound:false};
 let prefs={...defaults},saved=true;
 function snapshot(){return JSON.stringify({town:[...memory],...prefs})}
 function restore(s){
   let {town,name,sound}=JSON.parse(s);
-  if(!Array.isArray(town)||town.length!==memory.length||town[0]!==7||town.some(x=>!Number.isInteger(x)||x<0||x>1000000000))throw Error();
+  if(Array.isArray(town)&&town[0]===7&&town.length===71){
+    town=[...town,...Array(memory.length-71).fill(0)];
+    town[0]=8;town[fields.slice(0,fields.findIndex(([k])=>k==='trust')).reduce((n,f)=>n+f[1],0)]=50;
+  }
+  if(!Array.isArray(town)||town.length!==memory.length||town[0]!==8||town.some(x=>!Number.isInteger(x)||x<0||x>1000000000))throw Error();
   const old=memory.slice();memory.set(town);
-  if(!S.day||S.minute<480||S.minute>1380||S.home>2||S.roof>3||S.spouse>3||S.lots.some(n=>n>4)||S.level.some(n=>n>3)||S.plots.some(n=>n>33||n%10>3||n>0&&!(n%10))){
+  if(S.residence>3||(S.residence&&!S.property[S.residence-1])||S.property.some(x=>x>1)||S.trust>100||
+    S.flock>31||S.crime>2||S.clues>7||S.openCase>1||S.solved>1||S.energy>C.maximum()||
+    S.lots.some((v,i)=>!!v!==!!S.level[i])||!S.day||S.minute<480||S.minute>1380||S.home>2||S.roof>3||S.spouse>3||S.lots.some(n=>n>4)||S.level.some(n=>n>3)||S.plots.some(n=>n>33||n%10>3||n>0&&!(n%10))){
     memory.set(old);throw Error();
   }
   prefs={name:clean(name),sound:!!sound};
 }
 function clean(s){return String(s||'').replace(/[^\u4e00-\u9fa5a-zA-Z0-9]/g,'').slice(0,5)||'小满'}
-try{const s=localStorage.getItem(saveKey);if(s)restore(s)}catch{saved=false}
+try{const s=localStorage.getItem(saveKey)||localStorage.getItem('qingchuan.7');if(s)restore(s)}catch{saved=false}
 function save(){try{localStorage.setItem(saveKey,snapshot());saved=true}catch{saved=false}}
 const tools=[['bag','背包'],['build','建造'],['work','经营'],['market','商店'],['farm','菜园'],['heart','社交'],['book','手账']];
 const crops=['番茄','卷心菜','草莓'], items=[...crops.map(x=>x+'种子'),...crops,'黄油面包','花束','钻戒','河鱼'];
@@ -76,11 +82,12 @@ function hud(){
   $('#quest').innerHTML=button('guide',icon('book',0)+'<span><b>'+(claim>=0?'领取奖励':currentQuest<0?'小镇委托':'新手任务')+'</b>'+(quests[currentQuest]||'查看今日订单')+'</span>','panel'+(claim>=0?' notice':''),false,'任务');
   $('#tools').innerHTML=tools.map(([n,label],i)=>button(n,'<small>'+(i+1)+'</small>'+icon(n,0)+label,'tool'+(n==='book'&&claim>=0?' notice':''))).join('');
   $('#rest').innerHTML=button('rest',icon('moon',0)+'休息','panel',false,'结束今天');
-  labels();
+  labels();updateCompass(true);
 }
 // World coordinates and simple waypoints along the main street.
 const hero={x:720,y:274,id:0},npcs=[{x:595,y:266,id:1},{x:862,y:263,id:2},{x:678,y:212,id:3},{x:1085,y:274,id:4},{x:268,y:267,id:5}];
 let cam=720,cx=0,cy=0,vw,vh,sx,sy,route=[],time=0,last=0,keys=new Set(),tags=[],bursts=[];
+// @DISTRICTS@
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function resize(){
   let ratio=innerWidth/innerHeight;
@@ -96,20 +103,31 @@ function label(n,cmd,x,y,cls=''){
 }
 function labels(){
   tags=[];$('#labels').replaceChildren();
-  label('我的家','home',510,116);label('镇公所','hall',720,92);label('杂货铺','market',903,111);
+  label(S.residence?'老宅':'我的家','home',510,116);label('镇公所','hall',720,92);label('杂货铺','market',903,111);
   label('菜园','farm',522,301);label('垂钓','fish',1037,322);
   plots.forEach((x,i)=>label(S.lots[i]?biz[S.lots[i]-1]:'＋ 可建造',S.lots[i]?'store:'+i:'lot:'+i,x,S.lots[i]?116:172));
+  districtLabels();
   if(!S.chatted[0])label('!','person:0',()=>npcs[0].x,()=>npcs[0].y-45,'bubble');
 }
 function placeLabels(){
   for(let t of tags){
     let x=(typeof t.x==='function'?t.x():t.x)-cx,y=(typeof t.y==='function'?t.y():t.y)-cy;
-    t.el.hidden=x<8||x>vw-8||y*sy<38;
-    t.el.style.left=Math.round(x*sx)+'px';t.el.style.top=Math.round(y*sy)+'px';
+    let hide=x<8||x>vw-8||y*sy<38;
+    if(!t.el.classList.contains('clueTag')&&y*sy<(innerHeight<460?104:innerWidth<835?120:170)){
+      if(x*sx<Math.min(innerWidth*.21,170)||x*sx>innerWidth-115)hide=true;
+    }
+    if(t.el.hidden!==hide)t.el.hidden=hide;
+    if(hide)continue;
+    let left=Math.round(x*sx),top=Math.round(y*sy);
+    if(t.left!==left||t.top!==top){
+      t.el.style.transform='translate('+left+'px,'+top+'px) translate(-50%,-100%)';
+      t.left=left;t.top=top;
+    }
   }
 }
 function draw(n,x,y){
   let [u,v,w,h]=atlas[n];
+  if(x+w/2<cx||x-w/2>cx+vw)return;
   ctx.drawImage(art,u,v,w,h,Math.round(x-cx-w/2),Math.round(y-cy-h),w,h);
 }
 function px(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.floor(x-cx),Math.floor(y-cy),w,h)}
@@ -129,15 +147,17 @@ function night(){
   if(!dusk)return;
   px(cx,cy,vw,vh,'rgba(248,95,18,'+Math.sin(dusk*Math.PI)*.25+')');
   px(cx,cy,vw,vh,'rgba(23,23,76,'+dusk*.64+')');
-  for(const [x,y] of [[635,194],[806,199],[990,214],[1135,217],[662,281],[219,209],[1290,275],[510,196],[903,193],[720,150],...plots.flatMap((x,i)=>S.lots[i]?[[x,197]]:[])]){
+  for(const [x,y] of [...districtLamps,[635,194],[806,199],[990,214],[1135,217],[662,281],[219,209],[1290,275],[510,196],[903,193],[720,150],...plots.flatMap((x,i)=>S.lots[i]?[[x,197]]:[])]){
+    if(x<cx-40||x>cx+vw+40)continue;
     let g=ctx.createRadialGradient(x-cx,y-cy,0,x-cx,y-cy,38);
     g.addColorStop(0,'rgba(255,223,105,'+.86*dusk+')');g.addColorStop(1,'rgba(255,147,36,0)');
     px(x-38,y-38,76,76,g);
   }
 }
 function render(){
-  cx=clamp(Math.round(cam-vw/2),0,1560-vw);
-  ctx.drawImage(map,-cx,-cy);
+  cx=clamp(Math.round(cam-vw/2),WEST,EAST-vw);
+  ctx.drawImage(map,cx-WEST,cy,vw,vh,0,0,vw,vh);
+  renderDistricts();
   for(let i=0;i<98;i++){
     const y=126+(i*83+time*7)%350,x=1059+31*Math.cos(y/55+1)+10*Math.sin(y/24)-Math.max(0,y-270)*.94+Math.sin(i*21)*(12+(y-120)*.13);
     if(y>234&&y<302)continue;
@@ -149,6 +169,7 @@ function render(){
     let a=(time*.39+i*.2)%1;shade(537+a*14+Math.sin(a*9)*3,117-a*38,3+a*5,3+a*4,'rgba(255,249,219,'+(.82-a*.8)+')');
   }
   draw('hall',720,195);draw('home'+S.roof+S.home,510,231);draw('shop',903,231);
+  towerClock();
   plots.forEach((x,i)=>draw(building(i),x,231));
   for(let n=0;n<6;n++){
     let v=S.plots[n],wet=S.water[n]||C.weather(S.day);
@@ -161,7 +182,7 @@ function render(){
   if(route.length){
     let p=route.at(-1);shade(p[0],p[1],10,4,'#fff6c5');shade(p[0],p[1],7,2,'#ffa531');
   }
-  for(let p of [...npcs,hero].sort((a,b)=>a.y-b.y)){
+  for(let p of [...npcs,...locals(),hero].sort((a,b)=>a.y-b.y)){
     stand(p.x,p.y,p.id,p.move,p.back);
     if(p===hero)for(let j=0;j<7;j++){
       let x=p.x-6+j,y=p.y-58+j+Math.sin(time*4)*2;
@@ -169,38 +190,46 @@ function render(){
     }
   }
   for(let i=0;i<11;i++){
-    let x=i*147+Math.sin(time*.8+i)*24,y=292+42*Math.sin(i*35+time*.38)+Math.cos(time*3+i)*6;
+    let x=Math.floor(cx/147)*147+i*147+Math.sin(time*.8+i)*24,y=292+42*Math.sin(i*35+time*.38)+Math.cos(time*3+i)*6;
     let w=1+Math.floor(Math.abs(Math.cos(time*9+i))*3);
     px(x-w,y-2,w,3,'#fffad2');px(x+1,y-2,w,3,'#fffad2');px(x,y,1,2,'#b65a22');
   }
   for(let i=0;i<7;i++){
-    let x=(i*15+time*14)%1650,y=32+Math.sin(i*68)*12+Math.cos(time+i)*3,k=Math.sin(time*5+i)>0?1:-1;
+    let x=WEST+((i*15+time*14+2250)%3800),y=32+Math.sin(i*68)*12+Math.cos(time+i)*3,k=Math.sin(time*5+i)>0?1:-1;
     px(x,y,3,1,'#466070');px(x-2,y+k,2,1,'#466070');px(x+3,y+k,2,1,'#466070');
   }
   night();
   let rain=C.weather(S.day);
-  for(let i=0;i<(rain?340:60);i++){
-    let y=(i*167+time*(rain?220:12+i%11))%490,x=(i*719+Math.sin(i+time)*7+(rain?-1:1)*y*.43+1560)%1560;
+  for(let i=0;i<(rain?780:128);i++){
+    let y=(i*167+time*(rain?220:12+i%11))%490,x=(i*719+Math.sin(i+time)*7+(rain?-1:1)*y*.43+3800)%3800+WEST;
+    if(x<cx||x>cx+vw)continue;
     if(rain){px(x,y,1,4,'#e2faff88');px(x-1,y+4,1,3,'#e2faff88')}
     else{px(x,y,3,2,'#ffd5c9');px(x+2,y-1,2,1,'#ff96a1')}
   }
   bursts=bursts.filter(b=>time-b[4]<.9);
   for(let [x,y,a,b,t,c] of bursts){let z=time-t;px(x+a*z,y+b*z+80*z*z,3,3,c)}
-  placeLabels();
+  placeLabels();updateCompass();
 }
 // Keep the main street continuous through narrow sections of the river bank.
 function floorLimit(x){
+  if(x<-778&&x>-966)return 293;
+  if(x>-774&&x<-419)return Math.abs(x+589)<23?342:301;
+  if(x>=1560)return [1575,1829,2072,2312,2623].some(p=>Math.abs(x-p)<35)?287:341;
   if(x>975&&x<1150)return 283;
   if(x>864&&x<=975)return Math.min(368,Math.round(285+(975-x)*.8));
   if(x>432&&x<625)return 305;
   if([259,390,826,1182,1446].some(t=>Math.abs(t-x)<43))return 289;
   return 369;
 }
+function ceiling(x){
+  if(x>975&&x<1150)return 255;
+  if(x<-317&&x>-736)return 177;
+  if(Math.abs(x-720)<=63)return 191;
+  return 235;
+}
 function walk(x,y){
-  route=[];
-  x=clamp(x,20,1540);y=clamp(y,191,floorLimit(x));
-  if(x>975&&x<1150)y=clamp(y,259,282);
-  if(Math.abs(x-720)>64&&y<241)y=241;
+  resetView();route=[];
+  x=clamp(x,WEST+23,EAST-23);y=clamp(y,ceiling(x),floorLimit(x));
   if(Math.abs(x-hero.x)>16&&(hero.y<240||hero.y>282||x>975||hero.x>975||Math.abs(x-hero.x)>75)){
     if(Math.abs(hero.y-268)>1)route.push([hero.x,268]);
     route.push([x,268]);
@@ -209,31 +238,30 @@ function walk(x,y){
 }
 function update(dt){
   if(menu)return;
+  moveLocals();
   let dx=+(keys.has('d')||keys.has('arrowright'))-+(keys.has('a')||keys.has('arrowleft'));
   let dy=+(keys.has('s')||keys.has('arrowdown'))-+(keys.has('w')||keys.has('arrowup'));
   hero.move=false;
   if(dx||dy){
-    route=[];
-    let x=clamp(hero.x+dx*dt*113,20,1540),y=clamp(hero.y+dy*dt*95,191,369);
-    if(Math.abs(x-720)>63&&y<232){
-      if(hero.y>=232)y=232;else x=hero.x;
-    }
-    if(x>975&&x<1150&&(y<255||y>283)){if(hero.x<=975||hero.x>=1150)x=hero.x;else y=hero.y}
-    if(y>floorLimit(x)&&x!==hero.x&&hero.y>floorLimit(x))x=hero.x;
-    hero.x=x;hero.y=Math.min(y,floorLimit(x));hero.move=true;hero.back=dy<0;
+    resetView();route=[];
+    let x=clamp(hero.x+dx*dt*154,WEST+23,EAST-23),y=hero.y+dy*dt*110;
+    if(hero.y<ceiling(x)||hero.y>floorLimit(x))x=hero.x;
+    hero.x=x;hero.y=clamp(y,ceiling(x),floorLimit(x));hero.move=true;hero.back=dy<0;
   }else if(route.length){
     let [x,y]=route[0],a=x-hero.x,b=y-hero.y,h=Math.hypot(a,b),m=dt*149;
     if(h<=m){hero.x=x;hero.y=y;route.shift();}
     else{hero.x+=a*m/h;hero.y+=b*m/h;hero.back=b<-.2;hero.move=true}
   }
   if(!hero.move)hero.back=false;
-  cam+=(hero.x-cam)*Math.min(1,dt*5.5);
-  if(Math.abs(hero.x-cam)<.1)cam=hero.x;
+  if(!detached){
+    cam+=(hero.x-cam)*Math.min(1,dt*5.5);
+    if(Math.abs(hero.x-cam)<.1)cam=hero.x;
+  }
   for(let p of npcs){
     if(!p.base)p.base=p.x;
     let a=time*.35+p.id*4;p.move=Math.abs(Math.cos(a))>.58;
     if(p.id===S.spouse){
-      p.x=547+Math.sin(a)*28;p.y=254;p.move=Math.abs(Math.cos(a))>.55;
+      p.x=homeX()+37+Math.sin(a)*28;p.y=254;p.move=Math.abs(Math.cos(a))>.55;
     }else if(p.id<=3){
       p.x=p.base+Math.sin(a)*34;p.y=[0,266,263,212][p.id];
     }else p.x=p.base+Math.sin(a)*24;
@@ -246,6 +274,7 @@ function frame(ms){
   requestAnimationFrame(frame);
 }
 function at(x,y){
+  const dest=hitDistrict(x,y);if(dest)return dest;
   for(let p of npcs)if(Math.abs(x-p.x)<20&&y>p.y-43&&y<p.y+6)return p.id<4?'person:'+(p.id-1):p.id===4?'fish':'hall';
   if(y>290&&y<382&&x>435&&x<633)return 'farm';
   if(x>953&&x<1140&&y>295)return 'fish';
@@ -258,7 +287,27 @@ function at(x,y){
   }
   return '';
 }
+// Drag to browse the whole map without moving the player.
+let pan=null,detached=false,suppressClick=false;
+function resetView(){
+  if(detached){detached=false;$('#recenter').hidden=true}
+}
+canvas.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  canvas.setPointerCapture(e.pointerId);suppressClick=false;
+  pan={id:e.pointerId,start:e.clientX,left:cx};
+};
+canvas.onpointermove=e=>{
+  if(!pan||pan.id!==e.pointerId||menu)return;
+  const delta=e.clientX-pan.start;
+  if(Math.abs(delta)<7&&!suppressClick)return;
+  suppressClick=detached=true;
+  cam=clamp(pan.left-delta/sx, WEST, EAST-vw)+vw/2;
+  $('#recenter').hidden=false;
+};
+canvas.onpointerup=canvas.onpointercancel=e=>{if(e.pointerId===pan?.id)pan=null};
 canvas.onclick=e=>{
+  if(suppressClick){suppressClick=false;return}
   let x=e.clientX/sx+cx,y=e.clientY/sy+cy,cmd=at(x,y);
   if(cmd)dispatch(cmd);else walk(x,y);
 };
@@ -273,18 +322,22 @@ window.onkeydown=e=>{
     e.preventDefault();if(!e.repeat)strike('asd'.indexOf(k));return;
   }
   if(menu){if(menu==='reel'&&k===' '&&!e.repeat){e.preventDefault();dispatch('catch')}return}
+  if(k==='m')return dispatch('travel');
+  if(k===' ') {e.preventDefault();return dispatch('center')}
   if(/^[1-7]$/.test(k))dispatch(tools[+k-1][0]);
   if(k==='e'){
+    const local=locals().find(p=>Math.hypot(hero.x-p.x,hero.y-p.y)<44);if(local)return dispatch(local.cmd);
     const near=npcs.find(p=>Math.hypot(hero.x-p.x,hero.y-p.y)<38);
     if(near)return dispatch(near.id<4?'person:'+(near.id-1):near.id===4?'fish':'hall');
     dispatch(at(hero.x,hero.y-63)||at(hero.x,hero.y+35)||'hall');
   }
   if(k.startsWith('arrow')||'wasd'.includes(k))keys.add(k);
 };
-resize();hud();
+resize();hud();if(S.residence){cam=hero.x=homeX()}
 Promise.all([art.decode(),map.decode()]).then(()=>requestAnimationFrame(frame));
-const errors=['','金币不足，可以去镇公所打工','体力不足，吃点面包或早点休息吧','太晚了，休息后再来吧','现在还不能这样做','体力已经满了','种子用完了，去商店补货吧','今天已经做过啦','需要至少一份蔬果','背包里没有这件礼物','好感度达到 30 才能约会','需要好感 90、扩建自宅并准备钻戒','今日次数已用完','背包里没有足够的蔬果'];
+const errors=['','金币不足，可以去镇公所打工','体力不足，吃点面包或早点休息吧','太晚了，休息后再来吧','现在还不能这样做','体力已经满了','种子用完了，去商店补货吧','今天已经做过啦','需要至少一份蔬果','背包里没有这件礼物','好感度达到 30 才能约会','需要好感 90、扩建老宅或入住新房，并准备钻戒','今日次数已用完','背包里没有足够的蔬果','请先处理警局的案件'];
 function closeMenu(){
+  if(S.crime)return page('custody');
   menu='';speech='';keys.clear();$('#veil').hidden=true;$('#body').replaceChildren();
 }
 function action(op,i=0,j=0,msg=''){
@@ -297,7 +350,7 @@ function action(op,i=0,j=0,msg=''){
   return true;
 }
 function go(x,y=268){
-  closeMenu();route=[];hero.x=x;hero.y=y;cam=x;
+  closeMenu();resetView();route=[];hero.x=x;hero.y=y;cam=x;
   flash(x,y-12);
 }
 function row(img,name,desc='',buttons='',size=38){
@@ -324,7 +377,7 @@ function delivery(){
 }
 function page(which,idx=0){
   let same=menu===which&&param===idx,scroll=same?$('#body').scrollTop:0;
-  if(!same)speech='';
+  if(!same){speech='';$('#body').scrollTop=0;}
   if(which==='stage'||which==='reel')$('#toast').hidden=true;
   menu=which;param=idx;keys.clear();route=[];
   let title='',html='',mark='book',i=idx,back='',a=S.items;
@@ -359,7 +412,7 @@ function page(which,idx=0){
       title='选址建造';mark='build';
       html=hint('四块地可自由选址，每块地建一座建筑。建成后可升级，选址无法撤销。');
       html+=locations.map((n,k)=>row(building(k),n,S.lots[k]?biz[S.lots[k]-1]+' · 等级 '+S.level[k]:'空地 · 可建造',btn('goto:'+plots[k],'查看')+btn((S.lots[k]?'store:':'lot:')+k,S.lots[k]?'管理':'建造','good'),62)).join('');
-      html+=strip(btn('home','改造自宅'),btn('work','经营概览'));break;
+      html+=strip(btn('estate','购买现房','good'),btn('home','改造自宅'),btn('work','经营概览'));break;
     case 'lot':
       if(S.lots[i])return page('store',i);
       title=locations[i];mark='build';back='build';
@@ -401,19 +454,19 @@ function page(which,idx=0){
     }
     case 'hall':
       title='镇公所';mark='work';
-      html=hint(stat()+'　·　今日剩余 '+(3-S.jobs)+' 次零工')+delivery()+row('bag','集市搬货','12 体力 · 90 分钟',btn('job:0','挣 210'))+row('work','整理档案','24 体力 · 3 小时',btn('job:1','挣 480','good'))+strip(btn('book','查看任务'),btn('build','选地建房'),btn('fish','去钓鱼'));break;
+      html=hint(stat()+'　·　今日剩余 '+(3-S.jobs)+' 次零工')+delivery()+row('bag','集市搬货','12 体力 · 90 分钟',btn('job:0','挣 210'))+row('work','整理档案','24 体力 · 3 小时',btn('job:1','挣 480','good'))+strip(btn('book','查看任务'),btn('build','选地建房'),btn('police','警局'),btn('fish','去钓鱼'));break;
     case 'home':
       title=prefs.name+'的家';mark='home'+S.roof+S.home;
       html=row(mark,['林间小屋','温馨双人屋','花园别墅'][S.home],'体力上限 '+C.maximum()+(S.spouse?' · 与'+people[S.spouse-1]+'同住':' · 独居'),'',112);
-      html+=hint('扩建一次即可迎接伴侣入住。每次扩建增加 15 点体力上限。')+strip(btn('expand',S.home===2?'已满级':'扩建 · '+(1200+S.home*1600)+' 金币','good',S.home===2),btn('goto:510','回家'),btn('rest','睡觉'));
+      html+=hint('扩建一次或入住购买的房屋即可迎接伴侣。每次扩建增加 15 点体力上限。')+strip(btn('expand',S.home===2?'已满级':'扩建 · '+(1200+S.home*1600)+' 金币','good',S.home===2),btn('goto:'+homeX(),'回家'),btn('rest','睡觉'));
       html+='<h3>免费改造屋顶</h3>'+strip(...['枫红','松绿','海蓝','藤紫'].map((n,k)=>btn('paint:'+k,n,S.roof===k?'good':'')));
       if(S.spouse)html+=row('p'+S.spouse+'0',people[S.spouse-1],'“早饭做好了，记得带上面包！”',btn('breakfast',S.bonus?'已领取':'领取 × 2','good',!!S.bonus),48);
-      html+=strip(btn('build','建出租房'),btn('settings','改名 / 存档'));break;
+      html+=strip(btn('estate','房产交易'),btn('build','建出租房'),btn('settings','改名 / 存档'));break;
     case 'heart':
       title='小镇居民';mark='heart';
       html=hint('聊天、送礼和约会都可增进感情。好感达到 90 后，可向一位心仪的居民求婚。');
       html+=people.map((n,k)=>row('p'+(k+1)+'0',n+' · '+loveStage(k),jobs[k]+'<br>好感 '+S.hearts[k]+' / 100',btn('person:'+k,'互动','good'),58)).join('');
-      html+=strip(btn('market','购买礼物'),btn('home','我的家'));break;
+      html+=strip(btn('market','购买礼物'),btn('home','我的家'),btn('traveler','海湾旅商'));break;
     case 'person':{
       let h=S.hearts[i],married=S.spouse===i+1;
       title=people[i];mark='heart';back='heart';
@@ -421,7 +474,7 @@ function page(which,idx=0){
       html+=dialog(speech||(married?'回来啦！今天的小镇有什么新鲜事吗？':intro[i][Math.min(2,Math.floor(h/30))]));
       html+=strip(daily(S.chatted[i],'talk:'+i,'聊天 +6'),btn('gift:'+i,S.gifted[i]===S.day?'今天已送礼':'送礼','',S.gifted[i]===S.day));
       if(!S.spouse||married)html+=row('heart','约会 · +16 好感','需好感 30 · 160 金币',daily(S.dated[i],'date:'+i,'邀请'));
-      if(!S.spouse)html+=row('ring','向'+people[i]+'求婚',(h>=90?'✓':'○')+' 好感90　'+(S.home?'✓':'○')+' 扩建自宅　'+(S.items[8]?'✓':'○')+' 钻戒',btn('propose:'+i,'求婚'));
+      if(!S.spouse)html+=row('ring','向'+people[i]+'求婚',(h>=90?'✓':'○')+' 好感90　'+(S.home||S.residence?'✓':'○')+' 双人住所　'+(S.items[8]?'✓':'○')+' 钻戒',btn('propose:'+i,'求婚'));
       if(married)html+=strip(btn('home','一起回家'));
       break;
     }
@@ -443,8 +496,7 @@ function page(which,idx=0){
         return row(C.done(k)?'gold':'book',n,got?'奖励已领取':'奖励 '+C.reward(k)+' 金币',got?'✓':C.done(k)?btn('claim:'+k,'领取','good'):btn(qlink[k],'前往'),29);
       }).join('');break;
     case 'travel':
-      title='小镇地图';html=tabs(['book','任务'],['summary','账本'],['travel','地图']);
-      html+=hint('选择要去的地点，立即抵达。')+grid([['home00','我的家',510],['hall','镇公所',720],['shop','杂货铺',903],['farm','菜园',550],['fish','木桥',1050],...plots.map((x,k)=>[building(k),locations[k],x])].map(([img,n,x])=>btn('goto:'+x,icon(img,50)+n,'cell')));break;
+      title='晴川全境';mark='scroll';html=townAtlas();break;
     case 'summary':
       title='生活账本';html=tabs(['book','任务'],['summary','账本'],['travel','地图']);
       html+=dialog('第 '+S.day+' 天 · '+(C.weather(S.day)?'小雨':'晴朗')+' · '+stat());
@@ -463,15 +515,21 @@ function page(which,idx=0){
       title='游戏设置';mark='gear';
       html=strip('<input id="nickname" aria-label="昵称" maxlength="5" value="'+prefs.name+'">',btn('rename','改名'),btn('sound',prefs.sound?'音乐开':'音乐关'));
       html+='<h3>存档</h3>'+hint(saved?'进度自动保存在当前浏览器。更换设备或移动文件前请先导出存档。':'浏览器未能保存进度，请导出存档。')+strip(btn('export','导出存档','good'),btn('import','导入存档'),btn('reset','重新开始'));
-      html+='<h3>晴川小镇 · 操作说明</h3>'+hint('点地面行走，点建筑和人物互动。键盘可用 WASD 或方向键移动，数字 1–7 打开工具，Esc 关闭。时间随行动推进，晚上 23:00 后请休息。')+strip(btn('travel','地图直达'),btn('hall','打工赚钱'),btn('fullscreen','切换全屏'));break;
+      html+='<h3>晴川小镇 · 操作说明</h3>'+hint('左右拖动可浏览全境，点地面行走，点建筑和人物互动。按 M 打开地图，空格定位角色。可用 WASD 或方向键移动，数字 1–7 打开工具，Esc 关闭。时间随行动推进，晚上 23:00 后请休息。')+strip(btn('travel','地图直达'),btn('hall','打工赚钱'),btn('fullscreen','切换全屏'));break;
     case 'reset':case 'confirmLoad':
       title='替换存档？';mark='gear';back='settings';
       html=dialog('此操作会覆盖当前进度，建议先导出存档。')+strip(btn('export','导出存档'),btn(which==='reset'?'newgame':'loadNow',which==='reset'?'确认重开':'确认导入','good'));break;
-    default:return closeMenu();
+    default:{
+      const extra=districtMenu(which,i);
+      if(!extra)return closeMenu();
+      ({title,mark,html,back=''}=extra);
+    }
   }
+  $('#modal').classList.toggle('wide',which==='travel');
   $('#heading').innerHTML=(back?button(back,'‹','close',false,'返回'):icon(mark,32))+title+'<small>'+icon('gold',24)+coins(S.money)+'</small>'+button('close','×','close',false,'关闭');
   $('#body').innerHTML=html;
   $('#veil').hidden=false;$('#body').scrollTop=scroll;
+  if(which==='travel')paintAtlas();
 }
 // A 16-note performance. Notes move by elapsed time, independent of frame rate.
 const melody=[[0,72],[1,76],[2,79],[1,76],[0,74],[1,77],[2,81],[2,79],[1,76],[0,72],[1,74],[2,79],[2,81],[1,76],[0,74],[0,72]];
@@ -513,6 +571,7 @@ function dispatch(cmd){
   if(op!=='tap')tone(68,.08,.025);
   const refresh=()=>page(menu,param);
   switch(op){
+    case 'center':resetView();cam=hero.x;return;
     case 'close':return closeMenu();
     case 'sound':prefs.sound=!prefs.sound;save();hud();tone(76);if(menu)refresh();return;
     case 'guide':return currentQuest<0?page('hall'):page(C.done(currentQuest)?'book':qlink[currentQuest]);
@@ -561,7 +620,7 @@ function dispatch(cmd){
       action(18,+hit,0,hit?'河鱼 × 2':'鱼溜走了，再试试吧');return page('fish')
     }
     case 'sleep':
-      if(action(0)){go(510);page('morning')}return;
+      if(action(0)){go(homeX());page('morning')}return;
     case 'rename':prefs.name=clean($('#nickname').value);save();hud();refresh();toast('改名成功');return;
     case 'export':{
       let link=document.createElement('a');link.download='晴川小镇-第'+S.day+'天.json';
@@ -570,14 +629,14 @@ function dispatch(cmd){
     case 'import':$('#load').click();return;
     case 'loadNow':
       try{restore(loading)}catch{toast('存档无法读取，请选择本游戏导出的文件');return page('settings')}
-      save();hud();go(720);toast('已导入存档');return;
+      save();hud();go(homeX());toast('已导入存档');return;
     case 'newgame':
       C.start();prefs={...defaults};choice=0;save();hud();go(720);toast('欢迎来到晴川小镇');return;
     case 'fullscreen':
       if(document.fullscreenElement)document.exitFullscreen();
       else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>toast('当前环境不支持全屏'));
       else toast('此浏览器不支持全屏');return;
-    default:return page(op,i);
+    default:if(!districtCommand(op,i,j))return page(op,i);
   }
 }
 document.addEventListener('click',e=>{
@@ -591,3 +650,4 @@ $('#load').onchange=async e=>{
   if(file.size>20000)return toast('文件过大，请选择游戏存档');
   loading=await file.text();page('confirmLoad');
 };
+if(S.crime)page('custody');
