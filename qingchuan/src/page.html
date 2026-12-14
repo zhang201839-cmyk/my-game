@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>晴川小镇 · 我的第二人生</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<style>@STYLE@</style>
+</head>
+<body>
+<canvas id="world" aria-label="晴川小镇，点击地面行走，点击建筑或居民互动"></canvas>
+<div id="labels"></div>
+<header id="status">
+<button class="panel" id="profile" data-do="home" aria-label="我的家">
+<span id="portrait"></span><span id="who"></span>
+<span id="energy"><i></i><b></b></span>
+</button>
+<button class="panel" id="purse" data-do="bag"></button>
+</header>
+<aside>
+<button id="calendar" class="panel" data-do="summary"></button>
+<div id="options"></div>
+</aside>
+<div id="quest"></div>
+<nav class="panel" id="tools"></nav>
+<div id="rest"></div>
+<div id="veil" hidden><section class="panel" id="modal" role="dialog" aria-modal="true"><div id="heading"></div><div id="body"></div></section></div>
+<div id="toast" role="status" hidden></div>
+<input type="file" id="load" accept=".json" hidden>
+<script>
+const fields=@FIELDS@, atlas=@ATLAS@, wasm='@WASM@', scenery='data:image/png;base64,@MAP@',sprites='data:image/png;base64,@ART@';
+@SCRIPT@
+</script>
+</body></html>
