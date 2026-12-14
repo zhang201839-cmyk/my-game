@@ -1,0 +1,8 @@
+src/
+build.py
+test.c
+README.md
+*.png
+atlas.json
+*.wasm
+*.wasm.o

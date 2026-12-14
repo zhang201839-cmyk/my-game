@@ -1,0 +1,7 @@
+*.wasm
+*.png
+atlas.json
+*.wasm.o
+.vercel/
+node_modules/
+__pycache__/

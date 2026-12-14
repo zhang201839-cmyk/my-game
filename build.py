@@ -15,4 +15,5 @@ for key,file in [('SCRIPT','src/game.js'),('STYLE','src/style.css'),('ATLAS','at
     html=html.replace('@'+key+'@',Path(file).read_text())
 for k,file in [('WASM','town.wasm'),('MAP','ground.png'),('ART','sprites.png')]:
     html=html.replace('@'+k+'@',base64.b64encode(Path(file).read_bytes()).decode())
-Path('index.html').write_text(html.replace('@FIELDS@',json.dumps(fields)))
+Path('public').mkdir(exist_ok=True)
+Path('public/index.html').write_text(html.replace('@FIELDS@',json.dumps(fields)))
