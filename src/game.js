@@ -434,13 +434,13 @@ function page(which,idx=0){
     case 'work':
       title='经营概览';mark='work';
       html=hint(stat()+'　·　每家店每天可亲自经营一次。');
-      html+=locations.map((n,k)=>!S.lots[k]?'':row(building(k),biz[S.lots[k]-1]+' · '+S.level[k]+' 级',n+' · '+(S.lots[k]===4?'每日租金 '+C.income(k):S.worked[k]===S.day?'今天已营业':'可经营 +'+C.income(k)),btn('store:'+k,'管理'),62)).join('')||dialog('还没有自己的生意。先去选一块地，或者来镇公所接零工吧。');
+      html+=locations.map((n,k)=>!S.lots[k]?'':row(building(k),biz[S.lots[k]-1]+' · '+S.level[k]+' 级',n+' · '+(S.lots[k]===4?'每周主动收租 '+C.income(k)*7:S.worked[k]===S.day?'今天已营业':'可经营 +'+C.income(k)),btn('store:'+k,'管理'),62)).join('')||dialog('还没有自己的生意。先去选一块地，或者来镇公所接零工吧。');
       html+=strip(btn('build','新建产业','good'),btn('hall','打工 / 接单'),btn('summary','账本'));break;
     case 'store':{
       let t=S.lots[i]-1,l=S.level[i],pay=C.income(i),rental=t===3;
       if(t<0)return page('lot',i);
       title=biz[t];mark='work';back='work';
-      html=row(building(i),locations[i]+' · '+l+' 级',(rental?'每日租金 ':'每日托管收入 ')+(rental?pay:Math.floor(pay/3))+' 金币','',96);
+      html=row(building(i),locations[i]+' · '+l+' 级',(rental?'每周主动收租 '+pay*7+' 金币':'实际营业收入 '+pay+' 金币；休息无收入'),'',96);
       if(!rental){
         html+=hint(stat()+'　·　亲自经营另赚 '+pay+' 金币，消耗 14 体力和 90 分钟。');
         html+=dialog(['镇上的商家想请你设计一套新招牌。','雨天外卖单增加，基础收入 +90。使用一份蔬果做招牌菜，另赚 180 金币。','每周第 5、6 天有乐队驻场，基础收入 +150。'][t]);
@@ -460,7 +460,7 @@ function page(which,idx=0){
       html=row(mark,['林间小屋','温馨双人屋','花园别墅'][S.home],'体力上限 '+C.maximum()+(S.spouse?' · 与'+people[S.spouse-1]+'同住':' · 独居'),'',112);
       html+=hint('扩建一次或入住购买的房屋即可迎接伴侣。每次扩建增加 15 点体力上限。')+strip(btn('expand',S.home===2?'已满级':'扩建 · '+(1200+S.home*1600)+' 金币','good',S.home===2),btn('enterHome','回家'),btn('rest','睡觉'));
       html+='<h3>免费改造屋顶</h3>'+strip(...['枫红','松绿','海蓝','藤紫'].map((n,k)=>btn('paint:'+k,n,S.roof===k?'good':'')));
-      if(S.spouse)html+=row('p'+S.spouse+'0',people[S.spouse-1],'“早饭做好了，记得带上面包！”',btn('breakfast',S.bonus?'已领取':'领取 × 2','good',!!S.bonus),48);
+      if(S.spouse)html+=row('p'+S.spouse+'0',people[S.spouse-1],'“早饭做好了，来吃饭吧！”',btn('breakfast',S.bonus?'已用餐':'用早餐','good',!!S.bonus),48);
       html+=strip(btn('estate','房产交易'),btn('build','建出租房'),btn('settings','改名 / 存档'));break;
     case 'heart':
       title='小镇居民';mark='heart';
@@ -483,7 +483,7 @@ function page(which,idx=0){
       html=hint('每天可以给每人送一件礼物。')+[3,4,5,6,7,9].map(k=>row(icons[k],items[k]+' × '+a[k],k===C.favorite(i)?'最爱 · +18 好感':k===7?'+14 好感':'+8 好感',btn('give:'+i+':'+k,'送出','good',!a[k]))).join('')+strip(btn('market','购买礼物'));break;
     case 'wedding':
       title='我们结婚啦';mark='ring';
-      html=row('p00',prefs.name+' ♥ '+people[i],'晴川小镇 · 第 '+S.day+' 天',icon('p'+(i+1)+'0',63),63)+dialog('“我愿意。从今天起，清晨一起去菜园，晚上就沿着河堤散步吧。”')+hint('伴侣已搬进你家。每天可在家领取两份面包，家庭每天增加 120 金币收入。')+strip(btn('home','回到新家','good'));break;
+      html=row('p00',prefs.name+' ♥ '+people[i],'晴川小镇 · 第 '+S.day+' 天',icon('p'+(i+1)+'0',63),63)+dialog('“我愿意。从今天起，清晨一起去菜园，晚上就沿着河堤散步吧。”')+hint('伴侣已搬进你家。早餐恢复体力和饱食度，不发金币或可出售物品。')+strip(btn('home','回到新家','good'));break;
     case 'fish':case 'reel':
       title='晴川河畔';mark='fish';
       html=hint(stat()+'　·　今日剩余 '+(5-S.casts)+' 次垂钓')+dialog('看准时机，在指针进入绿色区域时收竿，成功钓得两条河鱼。每次消耗 4 体力、20 分钟。');
@@ -500,17 +500,17 @@ function page(which,idx=0){
     case 'summary':
       title='生活账本';html=tabs(['book','任务'],['summary','账本'],['travel','地图']);
       html+=dialog('第 '+S.day+' 天 · '+(C.weather(S.day)?'小雨':'晴朗')+' · '+stat());
-      html+=row('gold','累计收入 '+coins(S.earnings),'昨日夜间结算 '+S.lastIncome+' 金币')+row('work','拥有 '+S.builds+' 处产业','亲自经营 '+S.shifts+' 次 · 出售 '+S.sold+' 件物品')+row('farm','收获 '+S.harvests+' 块菜地','播种 '+S.planted+' 次 · 聊天 '+S.visits+' 次')+strip(btn('hall','镇公所'),btn('rest','结束今天'));break;
+      html+=row('gold','累计收入 '+coins(S.earnings),'睡觉不产生收入')+row('work','拥有 '+S.builds+' 处产业','亲自经营 '+S.shifts+' 次 · 出售 '+S.sold+' 件物品')+row('farm','收获 '+S.harvests+' 块菜地','播种 '+S.planted+' 次 · 聊天 '+S.visits+' 次')+strip(btn('hall','镇公所'),btn('rest','结束今天'));break;
     case 'rest':{
       title='结束今天？';mark='moon';
       const dry=S.plots.filter((v,k)=>v>=10&&!S.water[k]&&!C.weather(S.day)).length;
-      html=row('moon','第 '+S.day+' 天 · '+clock(),'睡到明早 08:00，恢复全部体力。')+hint('明日天气 · '+(C.weather(S.day+1)?'小雨，自动浇水':'晴朗')+'。店铺托管收入与租金将在夜间结算。');
+      html=row('moon','第 '+S.day+' 天 · '+clock(),'睡到明早 08:00，恢复全部体力。')+hint('明日天气 · '+(C.weather(S.day+1)?'小雨，自动浇水':'晴朗')+'。休息只推进日期、恢复体力，不发金币。管家与酒店员工仍需支付工资。');
       if(dry)html+=dialog('有 '+dry+' 块地还没浇水，今晚不会生长。');
       html+=strip(btn('sleep','睡到明天','good'),btn(dry?'farm':'close',dry?'去浇水':'再逛一会儿'));break;
     }
     case 'morning':
       title='第 '+S.day+' 天 · 早安';mark=C.weather(S.day)?'rain':'sun';
-      html=dialog((C.weather(S.day)?'今早下起了小雨，菜园已经浇好水了。':'阳光照进窗户，新的一天开始了。')+'有 '+S.plots.filter(v=>v&&v<10).length+' 块菜地可以收获。')+row('gold','昨夜收入 '+S.lastIncome+' 金币','店铺 '+S.lastSales+' · 租金 '+S.lastRent+' · 家庭 '+S.lastFamily)+delivery()+strip(btn('close','开始新的一天','good'),btn('farm','去菜园'));break;
+      html=dialog((C.weather(S.day)?'今早下起了小雨，菜园已经浇好水了。':'阳光照进窗户，新的一天开始了。')+'有 '+S.plots.filter(v=>v&&v<10).length+' 块菜地可以收获。')+row('gold','休息收入 0 金币','营业、任务、主动收租才有收入')+delivery()+strip(btn('close','开始新的一天','good'),btn('farm','去菜园'));break;
     case 'settings':
       title='游戏设置';mark='gear';
       html=strip('<input id="nickname" aria-label="昵称" maxlength="5" value="'+prefs.name+'">',btn('rename','改名'),btn('sound',prefs.sound?'音乐开':'音乐关'));
@@ -609,7 +609,7 @@ function dispatch(cmd){
     case 'propose':
       if(action(15,i)){go(720);page('wedding',i);[72,76,79,84,88].forEach((n,k)=>setTimeout(()=>tone(n,.8),150*k))}
       return;
-    case 'breakfast':if(action(20,0,0,'面包 × 2'))refresh();return;
+    case 'breakfast':if(action(20,0,0,'早餐完成'))refresh();return;
     case 'job':if(action(16,i,0,'工作完成'))refresh();return;
     case 'deliver':if(action(17,0,0,'交货成功'))refresh();return;
     case 'cast':
@@ -656,13 +656,14 @@ if(S.crime)page('custody');
 // Interactive interiors and daily life expansion. The original WASM save is retained.
 (function(){
 const oldPage=page,oldDispatch=dispatch,oldRestore=restore,oldAction=action;
-const fresh=()=>({pet:null,lastDay:S.day,jail:0,jailTask:0,arrest:0,dirty:Array(36).fill(0),butler:false,wages:0,goods:Array(10).fill(0),health:100,incidentDay:-1,incidentOpen:false,chats:Array(8).fill(0),journey:Array(4).fill(0),hotelUntil:0,hotelType:0,hotelOwned:false,hotelStock:0,hotelIncome:0,hotelStaff:false,hunger:85,fun:75,hygiene:85,bank:0,deadMask:0,crimeTarget:0,choices:Array(8).fill(0),npcSpent:[0,0,0,0,0,0]});
+const fresh=()=>({pet:null,lastDay:S.day,jail:0,jailTask:0,arrest:0,dirty:Array(36).fill(0),butler:false,wages:0,goods:Array(10).fill(0),health:100,incidentDay:-1,incidentOpen:false,chats:Array(8).fill(0),journey:Array(4).fill(0),hotelUntil:0,hotelType:0,hotelOwned:false,hotelStock:0,hotelIncome:0,hotelStaff:false,hunger:85,fun:75,hygiene:85,bank:0,deadMask:0,crimeTarget:0,choices:Array(8).fill(0),rentDates:Array(7).fill(S.day),npcSpent:[0,0,0,0,0,0]});
 const clampLife=(n,max)=>Number.isInteger(n)?Math.max(0,Math.min(max,n)):0;
 function normalize(v){
  const x=fresh();if(!v||typeof v!=='object')return x;
  x.lastDay=Math.min(S.day,Math.max(1,clampLife(v.lastDay,1000000000)));
  x.jail=S.crime?clampLife(v.jail,S.crime===2?5:1):0; x.jailTask=S.crime?clampLife(v.jailTask,2):0; x.arrest=S.crime?clampLife(v.arrest,4):0; x.dirty=x.dirty.map((_,i)=>clampLife(v.dirty?.[i],100));x.butler=!!v.butler;x.wages=clampLife(v.wages,1000000000);x.goods=x.goods.map((_,i)=>clampLife(v.goods?.[i],999));x.health=v.health===undefined?100:clampLife(v.health,100);x.incidentDay=Number.isInteger(v.incidentDay)?Math.max(-1,Math.min(5,v.incidentDay)):-1;x.incidentOpen=!!v.incidentOpen&&!!S.crime;x.chats=x.chats.map((_,i)=>clampLife(v.chats?.[i],1000000));
  x.journey=x.journey.map((_,i)=>clampLife(v.journey?.[i],[5,5,5,5][i]));x.hotelUntil=clampLife(v.hotelUntil,1000000000);x.hotelType=clampLife(v.hotelType,2);x.hotelOwned=!!v.hotelOwned;x.hotelStock=clampLife(v.hotelStock,30);x.hotelIncome=clampLife(v.hotelIncome,1000000000);x.hotelStaff=!!v.hotelStaff;x.hunger=v.hunger===undefined?85:clampLife(v.hunger,100);x.fun=v.fun===undefined?75:clampLife(v.fun,100);x.hygiene=v.hygiene===undefined?85:clampLife(v.hygiene,100);x.bank=clampLife(v.bank,1000000000);x.deadMask=clampLife(v.deadMask,7);x.crimeTarget=S.crime?clampLife(v.crimeTarget,3):0;x.choices=x.choices.map((_,i)=>clampLife(v.choices?.[i],2));
+ x.rentDates=x.rentDates.map((_,i)=>v.rentDates?.[i]===undefined?S.day:Math.max(1,Math.min(S.day,clampLife(v.rentDates[i],1000000000))));
  x.npcSpent=x.npcSpent.map((_,i)=>clampLife(v.npcSpent?.[i],100000000));
  if(v.pet&&['猫','狗'].includes(v.pet.type))x.pet={type:v.pet.type,food:clampLife(v.pet.food,100),health:clampLife(v.pet.health,100),mood:clampLife(v.pet.mood,100),sick:!!v.pet.sick,clean:v.pet.clean===undefined?90:clampLife(v.pet.clean,100),ill:clampLife(v.pet.ill,3)};
  return x;
@@ -682,12 +683,23 @@ function tickLife(){
  if(p.food<30||p.clean<25||l.dirty[start+4]>=75){p.health=Math.max(0,p.health-20*Math.min(days,5));p.sick=true;p.ill=p.food<30?1:p.clean<25?2:3}}
  l.hunger=Math.max(0,l.hunger-22*days);l.fun=Math.max(0,l.fun-12*days);l.hygiene=Math.max(0,l.hygiene-18*days);
  if(!S.crime){l.health=Math.max(0,Math.min(100,l.health+(l.hunger<20||l.hygiene<20?-6:4)*Math.min(days,20)));
- if(l.hotelOwned){let booked=Math.min(l.hotelStock,Math.min(days,30)*(l.hotelStaff?3:1));let profit=booked*165;let wage=l.hotelStaff?Math.min(S.money+profit,Math.min(days,30)*60):0;set('money',S.money+profit-wage);set('earnings',S.earnings+profit);l.hotelStock-=booked;l.hotelIncome=Math.min(1000000000,l.hotelIncome+profit-wage)}
+ if(l.hotelOwned&&l.hotelStaff){const paidDays=Math.min(days,Math.floor(S.money/60));set('money',S.money-paidDays*60);l.hotelIncome=Math.max(0,l.hotelIncome-paidDays*60);if(paidDays<days)l.hotelStaff=false}
  }
  }
  l.lastDay=S.day;
 }
-action=function(op,i=0,j=0,msg=''){let ok=oldAction(op,i,j,msg);if(ok){tickLife();save();hud()}return ok};
+// Compatibility with the previously compiled core: cancel idle payouts before any save.
+action=function(op,i=0,j=0,msg=''){
+ if(op===0||op===20){
+  const cash=S.money,earned=S.earnings,bread=S.items[6],energy=S.energy;
+  const error=C.act(op,i,j);if(error){toast(errors[error]);return false}
+  if(op===0){set('money',cash);set('earnings',earned);for(const k of ['lastIncome','lastRent','lastFamily','lastSales'])set(k,0)}
+  else{S.items[6]=bread;set('energy',Math.min(C.maximum(),energy+20));life().hunger=Math.min(100,life().hunger+25)}
+  tickLife();save();hud();return true;
+ }
+ let ok=oldAction(op,i,j,msg);
+ if(ok){if(op===7&&j===3)life().rentDates[i]=S.day;if(op===21||op===23)life().rentDates[4+i]=S.day;if(op===22&&i>0)life().rentDates[3+i]=S.day;tickLife();save();hud()}return ok
+};
 const offsets=Object.fromEntries(fields.map(([k,n],i)=>[k,fields.slice(0,i).reduce((a,f)=>a+f[1],0)]));
 function set(k,v){memory[offsets[k]]=v}
 function spend(gold,minutes,stamina=0){
@@ -901,7 +913,7 @@ dispatch=function(cmd){
  const hotelPrices=[120,240,420],hotelNames=['标准间','海景房','套房'];
  function hotelPage(){
  let l=life(),active=l.hotelUntil>S.day;
- custom('白帆酒店 · 前台',scene('hotel',[[20,35,'hotelLobby','前台'],[85,25,active?'hotelRoom':'hotelLobby','客房入口']],'酒店大堂与前台')+(active?hint('已入住 '+hotelNames[l.hotelType]+'，有效至第'+l.hotelUntil+'天。')+strip(btn('hotelRoom','进入客房','good'),btn('hotelCheckout','退房')):hotelNames.map((n,i)=>row('home00',n,hotelPrices[i]+' 金币 / 晚',btn('hotelBook:'+i,'办理入住','good'))).join(''))+ '<h3>酒店经营</h3>'+ (l.hotelOwned?row('gold','酒店累计净收入 '+coins(l.hotelIncome),'客房物资 '+l.hotelStock+'/30 · '+(l.hotelStaff?'已雇用员工':'自行管理'))+strip(btn('hotelSupply','采购3份 · 150'),btn('hotelStaff',l.hotelStaff?'解聘员工':'雇员 · 60/日'),btn('hotelWork','前台接待 · 赚120')):strip(btn('hotelBuy','购买酒店 · 4500','good')))+strip(btn('site:dine','酒店餐饮'),btn('questsLife','经营委托')));
+ custom('白帆酒店 · 前台',scene('hotel',[[20,35,'hotelLobby','前台'],[85,25,active?'hotelRoom':'hotelLobby','客房入口']],'酒店大堂与前台')+(active?hint('已入住 '+hotelNames[l.hotelType]+'，有效至第'+l.hotelUntil+'天。')+strip(btn('hotelRoom','进入客房','good'),btn('hotelCheckout','退房')):hotelNames.map((n,i)=>row('home00',n,hotelPrices[i]+' 金币 / 晚',btn('hotelBook:'+i,'办理入住','good'))).join(''))+ '<h3>酒店经营</h3>'+ (l.hotelOwned?row('gold','酒店累计净收入 '+coins(l.hotelIncome),'客房物资 '+l.hotelStock+'/30 · '+(l.hotelStaff?'已雇用员工':'自行管理')+' · 休息不产生营业收入')+strip(btn('hotelSupply','采购3份 · 150'),btn('hotelStaff',l.hotelStaff?'解聘员工':'雇员 · 60/日'),btn('hotelWork','接待客人 · 收入120')):strip(btn('hotelBuy','购买酒店 · 4500','good')))+strip(btn('site:dine','酒店餐饮'),btn('questsLife','经营委托')));
  }
  function hotelRoom(){let l=life();if(l.hotelUntil<=S.day)return hotelPage();custom('白帆酒店 · '+hotelNames[l.hotelType],scene('hotelroom',[[18,48,'hotelSleep','床铺'],[82,41,'hotelWash','浴室'],[50,94,'hotelLobby','大堂']],'酒店独立客房')+strip(btn('hotelSleep','住宿过夜','good'),btn('hotelWash','洗澡'),btn('hotelLobby','回大堂'),btn('site:dine','用餐')))}
  function dailyLife(){let l=life();custom('生活状态',row('heart','健康 '+l.health+'/100','饱食 '+l.hunger+'/100 · 卫生 '+l.hygiene+'/100 · 娱乐 '+l.fun+'/100')+hint('每日消耗生活状态，长期缺乏食物或清洁会损失健康。')+strip(btn('site:dine','吃饭'),btn('enterHome','回家'),btn('site:clinic','看病'),btn('lifeLeisure','散步娱乐'),btn('site:hotel','酒店'),btn('site:bank','银行'),btn('inventoryLife','物品背包'),btn('questsLife','任务')))}
@@ -925,11 +937,19 @@ dispatch=function(cmd){
  at=function(x,y){let cmd=priorAt(x,y);return cmd.startsWith('person:')&&isDead(Number(cmd.split(':')[1]))?'':cmd};
  const previousStand=stand;stand=function(x,y,id,moving,back){if(id>=1&&id<=3&&isDead(id-1))return;return previousStand(x,y,id,moving,back)};
  const prevLabels=labels;labels=function(){prevLabels();for(let t of tags){let d=t.el.dataset.do;if(d?.startsWith('person:')&&isDead(Number(d.split(':')[1]))){t.el.remove()}}tags=tags.filter(t=>t.el.isConnected)};
- page=function(which,i=0){if(S.crime)return custody();if(which==='hotel')return hotelPage();if(which==='clinic')return clinic();if(which==='bank')return bankPage();if(which==='person'&&isDead(i))return toast('这位居民已经离世');priorPage(which,i);if(which==='heart'){for(let b of $('#body').querySelectorAll('[data-do^="person:"]'))if(isDead(Number(b.dataset.do.split(':')[1]))){b.disabled=true;b.textContent='已离世'}}if(which==='person'&&!isDead(i)&&S.spouse!==i+1)add(strip(btn('storyConflict:'+i,'虚构冲突剧情')),false);if(which==='book')add(strip(btn('questsLife','多阶段委托','good')),false);if(which==='travel')add(strip(btn('site:hotel','酒店'),btn('site:clinic','诊所'),btn('site:bank','银行'),btn('questsLife','委托')),false)};
+ page=function(which,i=0){if(S.crime)return custody();if(which==='hotel')return hotelPage();if(which==='clinic')return clinic();if(which==='bank')return bankPage();if(which==='person'&&isDead(i))return toast('这位居民已经离世');priorPage(which,i);if((which==='store'&&S.lots[i]===4)||(which==='house'&&S.property[i]&&S.residence!==i+1)){let slot=which==='store'?i:4+i,left=Math.max(0,7-S.day+life().rentDates[slot]);add(row('gold','主动收租 · 每7天一次',left?'距离下次收租 '+left+' 天':'租金已到期 · 巡检耗时60分钟、8体力',btn('collectRent:'+slot,left?'未到期':'巡检并收租','good',!!left)),false)}if(which==='heart'){for(let b of $('#body').querySelectorAll('[data-do^="person:"]'))if(isDead(Number(b.dataset.do.split(':')[1]))){b.disabled=true;b.textContent='已离世'}}if(which==='person'&&!isDead(i)&&S.spouse!==i+1)add(strip(btn('storyConflict:'+i,'虚构冲突剧情')),false);if(which==='book')add(strip(btn('questsLife','多阶段委托','good')),false);if(which==='travel')add(strip(btn('site:hotel','酒店'),btn('site:clinic','诊所'),btn('site:bank','银行'),btn('questsLife','委托')),false)};
  dispatch=function(cmd){
  let [op,a,b]=cmd.split(':'),i=Number(a||0),j=Number(b||0),l=life();
  if(S.crime)return priorDispatch(cmd);
  if(['person','talk','give','gift','date','propose','npcChat','chatNext','chatChoice'].includes(op)&&isDead(i))return toast('这位居民已经离世');
+ if(op==='collectRent'){
+ if(!Number.isInteger(i)||i<0||i>=7)return;
+ const eligible=i<4?S.lots[i]===4:!!S.property[i-4]&&S.residence!==i-3;
+ if(!eligible)return toast('没有可出租的房屋');
+ if(S.day-l.rentDates[i]<7)return toast('距离下次收租还有 '+(7-S.day+l.rentDates[i])+' 天');
+ const amount=7*(i<4?C.income(i):C.houseRent(i-4));
+ if(spend(0,60,8)){l.rentDates[i]=S.day;set('money',S.money+amount);set('earnings',S.earnings+amount);save();hud();toast('完成租务巡检并收租 +'+amount+' 金币');return page(i<4?'store':'house',i<4?i:i-4)}return;
+ }
  if(op==='questsLife')return questsLife();
  if(op==='questStep')return questStep(i);
  if(op==='dailyLife')return dailyLife();
@@ -940,7 +960,7 @@ dispatch=function(cmd){
  if(op==='hotelWash'){if(l.hotelUntil>S.day&&spend(0,20)){l.hygiene=Math.min(100,l.hygiene+65);save();hud();return hotelRoom()}return}
  if(op==='hotelSleep'){if(l.hotelUntil<=S.day)return hotelPage();if(action(0)){l.hotelUntil=0;set('energy',C.maximum());l.fun=Math.min(100,l.fun+15);hero.x=-1010;cam=-1010;save();hud();return hotelPage()}return}
  if(op==='hotelBuy'){if(!l.hotelOwned&&spend(4500,30)){l.hotelOwned=true;l.hotelStock=3;save();hud()}return hotelPage()}
- if(op==='hotelSupply'){if(l.hotelOwned&&l.hotelStock<=27&&spend(150,15)){l.hotelStock+=3;save();hud()}return hotelPage()}
+ if(op==='hotelSupply'){if(l.hotelOwned&&l.hotelStock<=27&&spend(150,15)){l.hotelStock+=3;l.hotelIncome=Math.max(0,l.hotelIncome-150);save();hud()}return hotelPage()}
  if(op==='hotelStaff'){if(l.hotelOwned){l.hotelStaff=!l.hotelStaff;save()}return hotelPage()}
  if(op==='hotelWork'){if(l.hotelOwned&&l.hotelStock>0&&spend(0,60,10)){l.hotelStock--;set('money',S.money+120);set('earnings',S.earnings+120);l.hotelIncome+=120;save();hud()}return hotelPage()}
  if(op==='clinicTreat'){if(l.health<100&&spend(180,45)){l.health=100;save();hud()}return clinic()}
@@ -955,6 +975,6 @@ dispatch=function(cmd){
  };
 
 document.addEventListener('click',e=>{let v=e.target.closest('.life-scene');if(!v||e.target.closest('button'))return;let p=v.querySelector('.life-player');if(!p)return;let r=v.getBoundingClientRect();p.style.left=Math.max(5,Math.min(95,(e.clientX-r.left)*100/r.width))+'%';p.style.top=Math.max(58,Math.min(96,(e.clientY-r.top)*100/r.height))+'%'});
-const quick=document.createElement('div');quick.id='lifeQuick';quick.innerHTML=[['enterHome','回家'],['site:adopt','宠物商店'],['pets','我的宠物'],['site:vet','宠物医院'],['site:dine','餐厅'],['police','警局'],['site:prison','监狱'],['traveler','旅商剧情'],['butler','管家'],['site:goods','百货'],['site:court','法院'],['site:hotel','酒店'],['questsLife','委托'],['dailyLife','生活']].map(([cmd,n])=>button(cmd,n,'')).join('')+'<span class="version">生活经营 v8.4</span>';document.body.append(quick);
+const quick=document.createElement('div');quick.id='lifeQuick';quick.innerHTML=[['enterHome','回家'],['site:adopt','宠物商店'],['pets','我的宠物'],['site:vet','宠物医院'],['site:dine','餐厅'],['police','警局'],['site:prison','监狱'],['traveler','旅商剧情'],['butler','管家'],['site:goods','百货'],['site:court','法院'],['site:hotel','酒店'],['questsLife','委托'],['dailyLife','生活']].map(([cmd,n])=>button(cmd,n,'')).join('')+'<span class="version">生活经营 v8.5</span>';document.body.append(quick);
 tickLife();save();labels();if(S.crime)custody();
 })();

@@ -28,7 +28,7 @@ int main(void){
     assert(act(9,0,0)==7);
     OK(7,1,3);
     OK(0,0,0);
-    assert(g.lastSales==110 && g.lastRent==135);
+    assert(g.lastSales==0 && g.lastRent==0 && g.money==610);
     start();
     OK(7,0,2);
     OK(9,0,16);
@@ -39,7 +39,7 @@ int main(void){
     OK(7,1,0);
     OK(0,0,0);
     OK(9,1,1);
-    assert(g.lastSales==286 && g.money==1226);
+    assert(g.lastSales==0 && g.money==940);
     start();
     assert(act(15,0,0)==11);
     OK(6,2,0);
@@ -56,7 +56,7 @@ int main(void){
     OK(15,0,0);
     assert(g.spouse==1 && !g.items[8]);
     OK(0,0,0);
-    assert(g.lastFamily==120 && g.energy==115);
+    assert(g.lastFamily==0 && g.energy==115);
     OK(20,0,0);
     assert(act(20,0,0)!=0);
     start();
@@ -68,11 +68,11 @@ int main(void){
     OK(0,0,0);
     assert(!g.lastRent && g.energy==110);
     OK(22,0,0);OK(0,0,0);
-    assert(g.lastRent==90 && g.energy==100);
+    assert(g.lastRent==0 && g.energy==100);
     OK(23,0,0);
-    assert(!g.property[0] && g.money==2730);
+    assert(!g.property[0] && g.money==2640);
     for(int i=0;i<5;i++)OK(24,i,0);
-    assert(g.flock==31 && g.money==3090 && act(24,0,0)!=0);
+    assert(g.flock==31 && g.money==3000 && act(24,0,0)!=0);
     OK(25,0,0);OK(26,0,0);
     assert(g.items[6]==5 && act(26,0,0)==7);
     OK(27,0,0);
@@ -87,5 +87,8 @@ int main(void){
     assert(g.lastFine==350 && g.day==4 && !g.crime && !g.flock);
     OK(32,2,0);OK(33,0,0);
     assert(g.grave==4 && g.day==9 && g.penalties==2 && act(32,2,0)!=0);
+    start();g.lots[0]=1;g.level[0]=1;g.lots[1]=4;g.level[1]=1;g.property[0]=1;g.spouse=1;
+    int idle_cash=g.money, idle_earnings=g.earnings, idle_bread=g.items[6];
+    for(int day=0;day<30;day++){OK(0,0,0);OK(20,0,0);assert(g.money==idle_cash && g.earnings==idle_earnings && g.items[6]==idle_bread && !g.lastIncome);}
     puts("Qingchuan: all simulation checks passed.");
 }

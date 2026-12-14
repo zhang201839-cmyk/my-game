@@ -52,3 +52,6 @@ CC="python -m ziglang" python build.py --art
 cc -std=c11 -Wall -Wextra test.c -o /tmp/q-test
 /tmp/q-test
 ```
+
+## v8.5 经济规则（替代旧版自动结算）
+休息不产生金币；店铺酒店实际营业、房租每7天主动巡检才收取。管家及酒店员工工资仍结算。
