@@ -716,16 +716,59 @@ let residenceView=S.residence,locationTitle='',previewHome=false; const styles=d
 const worldStyle=document.createElement('style');worldStyle.textContent=
 '#veil.life-world{background:#3a514b;backdrop-filter:none;z-index:20}#veil.life-world #modal{width:100%;height:100%;max-height:100%;border-radius:0;border:0;padding:0;background:#f9ecd1;box-shadow:none;animation:none}#veil.life-world #heading{flex:none;padding:8px max(10px,env(safe-area-inset-left));background:#f7e4b9;min-height:44px}#veil.life-world #body{flex:1;min-height:0;padding:8px max(10px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-bottom));touch-action:pan-y}#veil.life-world .life-scene{width:100%;max-width:1020px;max-height:58dvh;margin:0 auto 8px;aspect-ratio:16/9;min-height:150px}#veil.life-world .life-nav,#veil.life-world .strip{justify-content:center}#veil.life-world .life-player{width:clamp(25px,6vw,58px);font-size:0;z-index:2;display:flex;align-items:flex-end;justify-content:center}#veil.life-world .life-player .icon{flex:none;filter:drop-shadow(0 3px 2px #0006)}#veil.life-world .life-hot{z-index:3;min-height:30px;touch-action:manipulation}#lifeQuick{position:fixed;z-index:4;top:max(105px,calc(env(safe-area-inset-top) + 90px));left:8px;display:flex;flex-wrap:wrap;gap:4px;max-width:min(62vw,400px)}#lifeQuick button{font-size:12px;padding:5px 8px;min-height:28px;background:#fff2c8;color:#62442c;border:1px solid #ad804b;border-radius:8px;box-shadow:0 2px 3px #0004}#lifeQuick .version{font:10px system-ui;align-self:center;color:#fff9db;text-shadow:0 1px 2px #000;background:#564c3ab0;border-radius:4px;padding:3px 5px}@media(max-height:500px){#lifeQuick{top:68px;max-width:46vw}#veil.life-world #body{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-content:start;align-items:start;gap:5px 12px}#veil.life-world .life-scene{grid-row:span 8;max-height:74dvh;align-self:start;position:sticky;top:0}#veil.life-world .life-note{display:none}#veil.life-world .life-nav{grid-column:2}#veil.life-world #body>h3{margin:4px 0}}';
 document.head.append(worldStyle);
-const setWorld=()=>{
- const b=$('#body'),sceneNode=b.querySelector('.life-scene');$('#veil').classList.toggle('life-world',!!sceneNode);
- // Keep the rendered room and its controls in separate panels, without replacing interactive nodes.
- if(!sceneNode||!b.children||b.querySelector('.sceneLayout'))return;
- const frame=document.createElement('div'),visual=document.createElement('div'),controls=document.createElement('div');
- frame.className='sceneLayout';visual.className='sceneVisual';controls.className='sceneControls';
- for(const node of Array.from(b.children)){if(node.classList.contains('life-scene')||node.classList.contains('life-note'))visual.append(node);else controls.append(node)}
- frame.append(visual,controls);b.append(frame);
-};
-const baseClose=closeMenu;closeMenu=function(){baseClose();if(!S.crime)$('#veil').classList.remove('life-world')};
+
+let activeRoom=null,roomPanelOpen=false;
+function resetIndoor(){
+ document.body.classList.remove('insideWorld','insideCustody');
+ $('#veil').classList.remove('life-world');
+ $('#veil').setAttribute?.('aria-modal','true');
+ $('#modal').setAttribute?.('aria-modal','true');
+ activeRoom=null;
+}
+function setWorld(roomIndex=null){
+ const b=$('#body'),sceneNode=b.querySelector('.life-scene'),has=!!sceneNode;
+ if(!has){resetIndoor();return}
+ $('#veil').classList.add('life-world');document.body.classList.add('insideWorld');document.body.classList.toggle('insideCustody',!!S.crime);
+ $('#modal').setAttribute?.('aria-modal',S.crime?'true':'false');
+ activeRoom=roomIndex;
+ if(!b.children||b.querySelector('.sceneLayout'))return;
+ const frame=document.createElement('div'),stage=document.createElement('div'),visual=document.createElement('div'),controls=document.createElement('div'),rail=document.createElement('div'),bar=document.createElement('div');
+ frame.className='sceneLayout indoorWorld';stage.className='indoorStage';visual.className='sceneVisual';controls.className='sceneControls';rail.className='indoorRail';bar.className='indoorBar';
+ const roomMode=roomIndex!==null;
+ frame.classList.toggle('roomMode',roomMode);
+ frame.classList.toggle('panelClosed',roomMode&&!roomPanelOpen);
+ // Move existing controls, not copies: event handlers, game minigames, and data-do stay intact.
+ for(const node of Array.from(b.children)){
+  if(node.classList.contains('life-scene'))visual.append(node);
+  else if(node.classList.contains('life-note')){if(!roomMode)controls.append(node)}
+  else if(roomMode&&node.classList.contains('life-nav'))rail.append(node);
+  else controls.append(node);
+ }
+ if(roomMode){
+  const domestic=roomIndex<=4||roomIndex>=19;
+  if(domestic&&!previewHome){
+   const dirt=dirtyLevel(roomIndex),chip=document.createElement('span');
+   chip.className='indoorStatus';chip.textContent='卫生 · '+dirtyWord(dirt);bar.append(chip);
+  }
+  const tip=document.createElement('span');tip.className='indoorTip';tip.textContent='点击地面移动 · 点击设施互动';bar.append(tip);
+ }else{
+  const tip=document.createElement('span');tip.className='indoorTip';tip.textContent=S.crime?'按当前剧情继续':'点击场景设施或操作面板';bar.append(tip);
+ }
+ const toggle=document.createElement('div');toggle.className='indoorToggle';toggle.innerHTML=btn('indoorToggle',roomMode&&!roomPanelOpen?'更多操作 ▴':'收起操作 ▾','good');bar.append(toggle);
+ if(!S.crime){const out=document.createElement('div');out.className='indoorExit';out.innerHTML=btn('exitInterior','返回室外');bar.append(out)}
+ const panelTitle=document.createElement('div');panelTitle.className='indoorPanelTitle';panelTitle.innerHTML='<strong>场景操作</strong>'+btn('indoorToggle','收起');
+ controls.insertBefore(panelTitle,controls.firstChild);
+ stage.append(visual,controls);frame.append(stage,bar);
+ if(roomMode&&rail.children.length){rail.setAttribute('aria-label','房间切换');frame.append(rail)}
+ b.append(frame);
+}
+function toggleIndoor(){
+ const frame=$('#body').querySelector('.indoorWorld');if(!frame)return;
+ const closed=frame.classList.toggle('panelClosed');
+ if(activeRoom!==null)roomPanelOpen=!closed;
+ const control=frame.querySelector('.indoorToggle button');if(control){control.textContent=closed?'更多操作 ▴':'收起操作 ▾';control.setAttribute('aria-expanded',String(!closed))}
+}
+const baseClose=closeMenu;closeMenu=function(){baseClose();if(!S.crime)resetIndoor()};
 const homeNames=['晴川老宅',...houses];const domesticIds=[0,1,2,3,4,19,20,21,22];const dirtyIndex=i=>residenceView*9+domesticIds.indexOf(i);const dirtyLevel=i=>life().dirty[dirtyIndex(i)]||0;const dirtyWord=n=>n>=75?'非常脏':n>=45?'脏乱':n>=20?'有灰尘':'干净';
 const rect=(x,y,w,h,c,rx=0)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+rx+'" fill="'+c+'"/>';
 const ellipse=(x,y,rx,ry,c,cls='')=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="'+c+'" class="'+cls+'"/>';
@@ -767,14 +810,15 @@ function scene(kind,spots=[],detail=''){
  }
  return '<div class="life-scene" data-life-scene="'+kind+'"><svg viewBox="0 0 640 360" aria-label="'+detail+'" role="img">'+z+'</svg>'+(player?'<div class="life-player" aria-hidden="true">'+icon('p00',42)+'</div>':'')+(['police','case','patrol','arrest','jail'].includes(kind)?'<div style="position:absolute;left:74%;top:52%;pointer-events:none;z-index:2">'+icon('p60',42)+'</div>':'')+(kind==='court'?'<div style="position:absolute;left:46%;top:23%;pointer-events:none">'+icon('p50',42)+'</div>':'')+(kind==='jail'&&S.crime?'<div style="position:absolute;left:32%;top:55%;pointer-events:none">'+icon('p70',42)+'</div><div style="position:absolute;left:57%;top:54%;pointer-events:none">'+icon('p80',42)+'</div>':'')+(homeKind&&life().butler&&!previewHome?'<div style="position:absolute;left:15%;top:50%;pointer-events:none">'+icon('p50',42)+'</div>':'')+spots.map(a=>hot(...a)).join('')+'</div><div class="life-note">'+(player?'点击室内地面移动，点击设施互动。':'鱼漂随水波浮动，观察下方时机条收竿。')+'</div>';
 }
-const nav=(list)=>'<div class="life-nav">'+list.map(i=>btn('room:'+i,rooms[i][0])).join('')+'</div>';
-function add(html,prepend=true){let b=$('#body');b.insertAdjacentHTML(prepend?'afterbegin':'beforeend',html)}
-function custom(title,html){menu='life';param=0;keys.clear();route=[];$('#modal').classList.remove('wide');$('#heading').innerHTML=(S.crime?icon('badge',28):button('lifeDirectory','菜单','close menuBack',false,'全部功能'))+'<span class="screenTitle">'+title+'</span><small>'+icon('gold',22)+coins(S.money)+'</small>'+button('close','×','close',false,'关闭');$('#body').innerHTML=html;$('#veil').hidden=false;$('#body').scrollTop=0;setWorld()}
+const nav=(list,selected=-1)=>'<div class="life-nav">'+list.map(i=>btn('room:'+i,rooms[i][0],i===selected?'good roomSelected':'')).join('')+'</div>';
+function add(html,prepend=true){let b=$('#body'),c=b.querySelector('.sceneControls');if(c?.insertAdjacentHTML&&!html.includes('class="life-scene"'))b=c;b.insertAdjacentHTML(prepend?'afterbegin':'beforeend',html)}
+function custom(title,html,roomIndex=null){menu='life';param=0;keys.clear();route=[];$('#modal').classList.remove('wide','hubModal');$('#heading').innerHTML=(S.crime?icon('badge',28):button('lifeDirectory','菜单','close menuBack',false,'全部功能'))+'<span class="screenTitle">'+title+'</span><small>'+icon('gold',22)+coins(S.money)+'</small>'+button('close','×','close',false,'关闭');$('#body').innerHTML=html;$('#veil').hidden=false;$('#body').scrollTop=0;setWorld(roomIndex)}
 let currentRoom=0;
 function room(i){if(!rooms[i])return;currentRoom=i;const [name,kind,obj,act]=rooms[i];let cmd=kind;
  if(kind==='office'||kind==='karaoke'||kind==='rental'){const index=[...S.lots].findIndex(x=>x===({office:1,karaoke:3,rental:4}[kind]));cmd=index>=0?'store:'+index:'build'}
  if(kind==='patrol')cmd='police';
  if(kind==='home')cmd='roomUse:'+i;
+ if(kind==='rest')cmd='rest';
  if(kind==='kitchen')cmd=i===2?'roomUse:'+i:'meal:0';
  if(['bath','balcony','study','laundry','guestroom'].includes(kind))cmd='roomUse:'+i;
  const domestic=i<=4||i>=19;
@@ -784,7 +828,7 @@ function room(i){if(!rooms[i])return;currentRoom=i;const [name,kind,obj,act]=roo
  if(i===0)hotspots.push([20,42,'room:1','卧室门'],[80,42,'room:2','厨房门']);
  if(i===1)hotspots.push([80,43,'room:0','客厅门']);
  if(i===4&&!previewHome)hotspots.push([77,63,'pets','照料宠物']);if(domestic&&!previewHome)hotspots.push([14,78,'cleanRoom:'+i,'打扫']);
- custom(entry,scene(kind,hotspots,entry)+hint(domestic&&previewHome?'样板房参观，购买并入住后才能使用设施。':act)+strip(btn(cmd,domestic&&previewHome?'参观':act,'good'),btn('exitInterior','返回室外'),domestic&&!previewHome?btn('homeManage','房屋管理'):'')+(domestic&&!previewHome?row('home00','卫生 '+dirtyWord(dirtyLevel(i)),'脏乱 '+dirtyLevel(i)+'/100',btn('cleanRoom:'+i,'打扫')+btn('butler','管家')):'')+nav(domestic?[0,1,2,3,4,19,20,21,22]:i>=7&&i<=9?[7,8,9]:[5,6,10,11,12,13,14,15,16,17,18]));
+ custom(entry,scene(kind,hotspots,entry)+hint(domestic&&previewHome?'样板房参观，购买并入住后才能使用设施。':act)+strip(btn(cmd,domestic&&previewHome?'参观':act,'good'),btn('exitInterior','返回室外'),domestic&&!previewHome?btn('homeManage','房屋管理'):'')+(domestic&&!previewHome?row('home00','卫生 '+dirtyWord(dirtyLevel(i)),'脏乱 '+dirtyLevel(i)+'/100',btn('cleanRoom:'+i,'打扫')+btn('butler','管家')):'')+nav(domestic?[0,1,2,3,4,19,20,21,22]:i>=7&&i<=9?[7,8,9]:[5,6,10,11,12,13,14,15,16,17,18],i),i);
 }
 const dishes=[['番茄汤',65,22],['招牌套餐',135,55],['海湾晚餐',230,80]];
 function dining(){custom('河畔餐厅',scene('dine',[[20,50,'meal:0','番茄汤'],[80,50,'meal:1','招牌套餐'],[50,76,'meal:2','海湾晚餐']],'餐厅餐桌')+dishes.map((d,i)=>row('bread',d[0],d[1]+' 金币 · 恢复 '+d[2]+' 体力',btn('meal:'+i,'入座用餐','good'))).join('')+nav([5,6]))}
@@ -804,8 +848,8 @@ function custody(){
  const done=l.jail>=total,task=['用餐','监区劳动','夜间休息'][l.jailTask];if(l.incidentOpen){custom('监区冲突',scene('jail',[[74,53,'jailSafe','呼叫狱警']],'监区犯人与狱警')+dialog('一名犯人推搡并打了你。健康下降12点。')+strip(btn('jailSafe','请求狱警帮助','good')));menu='custody';return}
  custom('晴川监狱 · 第 '+Math.min(total,l.jail+1)+' 天',scene('jail',[[19,53,'jailTask:2','床铺'],[80,52,'jailTask:0','用餐'],[80,72,'jailTask:1','劳动']],'监室、铁栏、床铺及值班警官')+hint('刑期 '+l.jail+' / '+total+' 天 · '+(done?'刑期已满':task+'（'+(l.jailTask+1)+'/3）')+' · 模拟日期 第 '+(S.day+l.jail)+' 天 · 健康 '+l.health+'/100')+strip(btn(done?'serve':'jailTask:'+l.jailTask,done?'办理释放':task,'good'))+strip(btn('export','导出存档')));menu='custody';
 }
-function enterHome(){residenceView=S.residence;previewHome=false;go(homeX());return room(0)}
-function enterHouse(i){if(i<0||i>=houses.length)return;residenceView=i+1;previewHome=S.residence!==i+1;go(lotsX[i]);return room(0)}
+function enterHome(){residenceView=S.residence;previewHome=false;roomPanelOpen=false;go(homeX());return room(0)}
+function enterHouse(i){if(i<0||i>=houses.length)return;residenceView=i+1;previewHome=S.residence!==i+1;roomPanelOpen=false;go(lotsX[i]);return room(0)}
 function enterSite(x,which){go(x);return page(which)}
 const newSites=[['宠物商店',-400,128,'adopt'],['宠物医院',1460,128,'vet'],['河畔餐厅',1140,110,'dine'],['晴川监狱',2600,122,'prison'],['晴川法院',1860,128,'court'],['综合百货',395,128,'goods'],['白帆酒店',-1010,128,'hotel'],['社区诊所',-95,128,'clinic'],['晴川银行',800,128,'bank'],['晴川车行',-720,128,'dealer'],['加油维修站',2330,128,'garage']];
 const originalLabels=labels;labels=function(){originalLabels();for(const [n,x,y,cmd] of newSites)label(n,'site:'+cmd,x,y)};
@@ -1095,11 +1139,12 @@ dispatch=function(cmd){
  const [name,_,links]=directoryGroups[directoryIndex],l=life();
  const tabsHtml='<div class="hubTabs">'+directoryGroups.map(([n,img],i)=>button('hubTab:'+i,icon(img,22)+'<span>'+n+'</span>','hubTab'+(directoryIndex===i?' selected':''),false,n)).join('')+'</div>';
  const cards=links.map(([cmd,img,label,desc])=>button(cmd,'<span class="hubIcon">'+icon(img,32)+'</span><span class="hubText"><strong>'+label+'</strong><small>'+desc+'</small></span><span class="hubArrow">›</span>','hubCard',false,label)).join('');
- custom('晴川小镇 · 全部功能','<div class="hubIntro"><div><strong>今天想做什么？</strong><small>第 '+S.day+' 天 · '+clock()+'</small></div><span class="hubVersion">v8.8</span></div><div class="hubVitals">'+[['健康',l.health],['饱食',l.hunger],['卫生',l.hygiene],['娱乐',l.fun]].map(([n,v])=>'<div><small>'+n+'</small><b>'+v+'</b><span><i style="width:'+v+'%"></i></span></div>').join('')+'</div>'+tabsHtml+'<h3 class="hubSection">'+name+'</h3><div class="lifeDirectoryGrid">'+cards+'</div>');
+ custom('晴川小镇 · 全部功能','<div class="hubIntro"><div><strong>今天想做什么？</strong><small>第 '+S.day+' 天 · '+clock()+'</small></div><span class="hubVersion">v8.9</span></div><div class="hubVitals">'+[['健康',l.health],['饱食',l.hunger],['卫生',l.hygiene],['娱乐',l.fun]].map(([n,v])=>'<div><small>'+n+'</small><b>'+v+'</b><span><i style="width:'+v+'%"></i></span></div>').join('')+'</div>'+tabsHtml+'<h3 class="hubSection">'+name+'</h3><div class="lifeDirectoryGrid">'+cards+'</div>');
  $('#modal').classList.add('hubModal');
  }
  const directoryDispatch=dispatch;
  dispatch=function(cmd){
+ if(cmd==='indoorToggle')return toggleIndoor();
  if(S.crime)return directoryDispatch(cmd);
  if(cmd==='lifeDirectory')return lifeDirectory();
  if(cmd.startsWith('hubTab:'))return lifeDirectory(Number(cmd.split(':')[1]));
@@ -1107,7 +1152,26 @@ dispatch=function(cmd){
  return directoryDispatch(cmd)
  };
 
-document.addEventListener('click',e=>{let v=e.target.closest('.life-scene');if(!v||e.target.closest('button'))return;let p=v.querySelector('.life-player');if(!p)return;let r=v.getBoundingClientRect();p.style.left=Math.max(5,Math.min(95,(e.clientX-r.left)*100/r.width))+'%';p.style.top=Math.max(58,Math.min(96,(e.clientY-r.top)*100/r.height))+'%'});
-const quick=document.createElement('div');quick.id='lifeQuick';quick.innerHTML='<span class="version">晴川小镇 · v8.8</span>';document.body.append(quick);
+
+function moveIndoorPlayer(p,x,y){
+ p.style.left=Math.max(7,Math.min(93,x))+'%';
+ p.style.top=Math.max(59,Math.min(95,y))+'%';
+}
+document.addEventListener('click',e=>{
+ const v=e.target.closest('.life-scene');if(!v||e.target.closest('button'))return;
+ const p=v.querySelector('.life-player');if(!p)return;
+ const r=v.getBoundingClientRect();if(!r.width||!r.height)return;
+ moveIndoorPlayer(p,(e.clientX-r.left)*100/r.width,(e.clientY-r.top)*100/r.height)
+});
+const outdoorKey=window.onkeydown;
+window.onkeydown=e=>{
+ if(document.body.classList.contains('insideWorld')&&!S.crime&&e.target?.tagName!=='INPUT'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+  const moves={arrowleft:[-4,0],a:[-4,0],arrowright:[4,0],d:[4,0],arrowup:[0,-4],w:[0,-4],arrowdown:[0,4],s:[0,4]},delta=moves[e.key.toLowerCase()],p=$('#body').querySelector('.life-player');
+  if(delta&&p?.style&&menu!=='stage'&&menu!=='reel'){e.preventDefault();moveIndoorPlayer(p,(parseFloat(p.style.left)||48)+delta[0],(parseFloat(p.style.top)||80)+delta[1]);return}
+ }
+ return outdoorKey?.(e)
+};
+
+const quick=document.createElement('div');quick.id='lifeQuick';quick.innerHTML='<span class="version">晴川小镇 · v8.9</span>';document.body.append(quick);
 tickLife();save();labels();if(S.crime)custody();
 })();
