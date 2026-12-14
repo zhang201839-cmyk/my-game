@@ -717,56 +717,80 @@ const worldStyle=document.createElement('style');worldStyle.textContent=
 '#veil.life-world{background:#3a514b;backdrop-filter:none;z-index:20}#veil.life-world #modal{width:100%;height:100%;max-height:100%;border-radius:0;border:0;padding:0;background:#f9ecd1;box-shadow:none;animation:none}#veil.life-world #heading{flex:none;padding:8px max(10px,env(safe-area-inset-left));background:#f7e4b9;min-height:44px}#veil.life-world #body{flex:1;min-height:0;padding:8px max(10px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-bottom));touch-action:pan-y}#veil.life-world .life-scene{width:100%;max-width:1020px;max-height:58dvh;margin:0 auto 8px;aspect-ratio:16/9;min-height:150px}#veil.life-world .life-nav,#veil.life-world .strip{justify-content:center}#veil.life-world .life-player{width:clamp(25px,6vw,58px);font-size:0;z-index:2;display:flex;align-items:flex-end;justify-content:center}#veil.life-world .life-player .icon{flex:none;filter:drop-shadow(0 3px 2px #0006)}#veil.life-world .life-hot{z-index:3;min-height:30px;touch-action:manipulation}#lifeQuick{position:fixed;z-index:4;top:max(105px,calc(env(safe-area-inset-top) + 90px));left:8px;display:flex;flex-wrap:wrap;gap:4px;max-width:min(62vw,400px)}#lifeQuick button{font-size:12px;padding:5px 8px;min-height:28px;background:#fff2c8;color:#62442c;border:1px solid #ad804b;border-radius:8px;box-shadow:0 2px 3px #0004}#lifeQuick .version{font:10px system-ui;align-self:center;color:#fff9db;text-shadow:0 1px 2px #000;background:#564c3ab0;border-radius:4px;padding:3px 5px}@media(max-height:500px){#lifeQuick{top:68px;max-width:46vw}#veil.life-world #body{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-content:start;align-items:start;gap:5px 12px}#veil.life-world .life-scene{grid-row:span 8;max-height:74dvh;align-self:start;position:sticky;top:0}#veil.life-world .life-note{display:none}#veil.life-world .life-nav{grid-column:2}#veil.life-world #body>h3{margin:4px 0}}';
 document.head.append(worldStyle);
 
-let activeRoom=null,roomPanelOpen=false;
+
+let activeRoom=null,roomPanelOpen=false,indoorObserver=null,indoorResizeToken=0;
 function resetIndoor(){
- document.body.classList.remove('insideWorld','insideCustody');
+ indoorObserver?.disconnect();indoorObserver=null;indoorResizeToken++;
+ document.body.classList.remove('insideWorld','insideCustody','indoorFallback');
  $('#veil').classList.remove('life-world');
- $('#veil').setAttribute?.('aria-modal','true');
  $('#modal').setAttribute?.('aria-modal','true');
  activeRoom=null;
 }
+function fitIndoor(frame){
+ if(!frame?.isConnected||!frame.querySelector)return false;
+ const visual=frame.querySelector('.sceneVisual'),pic=visual?.querySelector('.life-scene');
+ if(!visual||!pic||!visual.getBoundingClientRect)return false;
+ const r=visual.getBoundingClientRect();
+ if(r.width<24||r.height<24)return false;
+ const w=Math.floor(Math.min(r.width,r.height*16/9)),h=Math.floor(w*9/16);
+ if(w<24||h<16)return false;
+ pic.style.setProperty('--fit-width',w+'px');pic.style.setProperty('--fit-height',h+'px');
+ return true;
+}
+function showIndoorFallback(){
+ indoorObserver?.disconnect();indoorObserver=null;indoorResizeToken++;
+ document.body.classList.add('insideWorld','indoorFallback');
+ $('#veil').classList.add('life-world');
+ const frame=$('#body').querySelector('.indoorWorld');
+ if(frame)frame.classList.remove('panelClosed');
+}
+function watchIndoor(frame){
+ indoorObserver?.disconnect();indoorObserver=null;
+ const token=++indoorResizeToken;
+ const run=()=>{if(token!==indoorResizeToken||!frame.isConnected)return;fitIndoor(frame)};
+ run();
+ if(typeof ResizeObserver==='function'){indoorObserver=new ResizeObserver(run);const visual=frame.querySelector('.sceneVisual');if(visual)indoorObserver.observe(visual)}
+ requestAnimationFrame(()=>{if(token!==indoorResizeToken||!frame.isConnected)return;if(!fitIndoor(frame))showIndoorFallback()});
+}
 function setWorld(roomIndex=null){
- const b=$('#body'),sceneNode=b.querySelector('.life-scene'),has=!!sceneNode;
- if(!has){resetIndoor();return}
- $('#veil').classList.add('life-world');document.body.classList.add('insideWorld');document.body.classList.toggle('insideCustody',!!S.crime);
- $('#modal').setAttribute?.('aria-modal',S.crime?'true':'false');
- activeRoom=roomIndex;
- if(!b.children||b.querySelector('.sceneLayout'))return;
- const frame=document.createElement('div'),stage=document.createElement('div'),visual=document.createElement('div'),controls=document.createElement('div'),rail=document.createElement('div'),bar=document.createElement('div');
- frame.className='sceneLayout indoorWorld';stage.className='indoorStage';visual.className='sceneVisual';controls.className='sceneControls';rail.className='indoorRail';bar.className='indoorBar';
- const roomMode=roomIndex!==null;
- frame.classList.toggle('roomMode',roomMode);
- frame.classList.toggle('panelClosed',roomMode&&!roomPanelOpen);
- // Move existing controls, not copies: event handlers, game minigames, and data-do stay intact.
- for(const node of Array.from(b.children)){
-  if(node.classList.contains('life-scene'))visual.append(node);
-  else if(node.classList.contains('life-note')){if(!roomMode)controls.append(node)}
-  else if(roomMode&&node.classList.contains('life-nav'))rail.append(node);
-  else controls.append(node);
- }
- if(roomMode){
-  const domestic=roomIndex<=4||roomIndex>=19;
-  if(domestic&&!previewHome){
-   const dirt=dirtyLevel(roomIndex),chip=document.createElement('span');
-   chip.className='indoorStatus';chip.textContent='卫生 · '+dirtyWord(dirt);bar.append(chip);
+ const b=$('#body'),sceneNode=b.querySelector('.life-scene');
+ if(!sceneNode){resetIndoor();return}
+ if(!b.children)return; // lightweight test shim; real DOM always has children
+ if(b.querySelector('.indoorWorld'))return;
+ const original=b.innerHTML;
+ const roomMode=roomIndex!==null,domestic=roomMode&&(roomIndex<=4||roomIndex>=19);
+ try{
+  resetIndoor();activeRoom=roomIndex;
+  const frame=document.createElement('div');frame.className='indoorWorld'+(roomMode?' roomMode':'')+(roomMode&&!roomPanelOpen?' panelClosed':'');
+  // Construct and attach the complete layout before moving a single scene or control.
+  frame.innerHTML='<div class="indoorStage"><div class="sceneVisual"></div><div class="sceneControls"><div class="indoorPanelTitle"><strong>场景操作</strong>'+btn('indoorToggle','收起')+'</div></div></div><div class="indoorBar">'+(domestic&&!previewHome?'<span class="indoorStatus">卫生 · '+dirtyWord(dirtyLevel(roomIndex))+'</span>':'')+'<span class="indoorTip">'+(S.crime?'按当前剧情继续':'点击地面移动 · 点击设施互动')+'</span><div class="indoorToggle">'+btn('indoorToggle',roomMode&&!roomPanelOpen?'更多操作 ▴':'收起操作 ▾','good')+'</div>'+(S.crime?'':'<div class="indoorExit">'+btn('exitInterior','返回室外')+'</div>')+'</div>'+(roomMode?'<div class="indoorRail" aria-label="房间切换"></div>':'');
+  const visual=frame.querySelector('.sceneVisual'),controls=frame.querySelector('.sceneControls'),rail=frame.querySelector('.indoorRail');
+  if(!visual||!controls)throw Error('indoor layout creation failed');
+  const nodes=Array.from(b.children);
+  b.append(frame);
+  for(const node of nodes){
+   if(node.classList.contains('life-scene'))visual.append(node);
+   else if(node.classList.contains('life-note'))controls.append(node);
+   else if(rail&&node.classList.contains('life-nav'))rail.append(node);
+   else controls.append(node);
   }
-  const tip=document.createElement('span');tip.className='indoorTip';tip.textContent='点击地面移动 · 点击设施互动';bar.append(tip);
- }else{
-  const tip=document.createElement('span');tip.className='indoorTip';tip.textContent=S.crime?'按当前剧情继续':'点击场景设施或操作面板';bar.append(tip);
+  if(!visual.querySelector('svg'))throw Error('indoor SVG missing');
+  if(rail&&!rail.children.length)rail.remove();
+  $('#veil').classList.add('life-world');
+  document.body.classList.add('insideWorld');document.body.classList.toggle('insideCustody',!!S.crime);
+  $('#modal').setAttribute?.('aria-modal',S.crime?'true':'false');
+  watchIndoor(frame);
+ }catch(error){
+  console.error('Indoor layout recovered',error);
+  b.innerHTML=original;showIndoorFallback();
  }
- const toggle=document.createElement('div');toggle.className='indoorToggle';toggle.innerHTML=btn('indoorToggle',roomMode&&!roomPanelOpen?'更多操作 ▴':'收起操作 ▾','good');bar.append(toggle);
- if(!S.crime){const out=document.createElement('div');out.className='indoorExit';out.innerHTML=btn('exitInterior','返回室外');bar.append(out)}
- const panelTitle=document.createElement('div');panelTitle.className='indoorPanelTitle';panelTitle.innerHTML='<strong>场景操作</strong>'+btn('indoorToggle','收起');
- controls.insertBefore(panelTitle,controls.firstChild);
- stage.append(visual,controls);frame.append(stage,bar);
- if(roomMode&&rail.children.length){rail.setAttribute('aria-label','房间切换');frame.append(rail)}
- b.append(frame);
 }
 function toggleIndoor(){
  const frame=$('#body').querySelector('.indoorWorld');if(!frame)return;
  const closed=frame.classList.toggle('panelClosed');
  if(activeRoom!==null)roomPanelOpen=!closed;
  const control=frame.querySelector('.indoorToggle button');if(control){control.textContent=closed?'更多操作 ▴':'收起操作 ▾';control.setAttribute('aria-expanded',String(!closed))}
+ requestAnimationFrame(()=>fitIndoor(frame));
 }
 const baseClose=closeMenu;closeMenu=function(){baseClose();if(!S.crime)resetIndoor()};
 const homeNames=['晴川老宅',...houses];const domesticIds=[0,1,2,3,4,19,20,21,22];const dirtyIndex=i=>residenceView*9+domesticIds.indexOf(i);const dirtyLevel=i=>life().dirty[dirtyIndex(i)]||0;const dirtyWord=n=>n>=75?'非常脏':n>=45?'脏乱':n>=20?'有灰尘':'干净';
@@ -1139,7 +1163,7 @@ dispatch=function(cmd){
  const [name,_,links]=directoryGroups[directoryIndex],l=life();
  const tabsHtml='<div class="hubTabs">'+directoryGroups.map(([n,img],i)=>button('hubTab:'+i,icon(img,22)+'<span>'+n+'</span>','hubTab'+(directoryIndex===i?' selected':''),false,n)).join('')+'</div>';
  const cards=links.map(([cmd,img,label,desc])=>button(cmd,'<span class="hubIcon">'+icon(img,32)+'</span><span class="hubText"><strong>'+label+'</strong><small>'+desc+'</small></span><span class="hubArrow">›</span>','hubCard',false,label)).join('');
- custom('晴川小镇 · 全部功能','<div class="hubIntro"><div><strong>今天想做什么？</strong><small>第 '+S.day+' 天 · '+clock()+'</small></div><span class="hubVersion">v8.9</span></div><div class="hubVitals">'+[['健康',l.health],['饱食',l.hunger],['卫生',l.hygiene],['娱乐',l.fun]].map(([n,v])=>'<div><small>'+n+'</small><b>'+v+'</b><span><i style="width:'+v+'%"></i></span></div>').join('')+'</div>'+tabsHtml+'<h3 class="hubSection">'+name+'</h3><div class="lifeDirectoryGrid">'+cards+'</div>');
+ custom('晴川小镇 · 全部功能','<div class="hubIntro"><div><strong>今天想做什么？</strong><small>第 '+S.day+' 天 · '+clock()+'</small></div><span class="hubVersion">v8.9.1</span></div><div class="hubVitals">'+[['健康',l.health],['饱食',l.hunger],['卫生',l.hygiene],['娱乐',l.fun]].map(([n,v])=>'<div><small>'+n+'</small><b>'+v+'</b><span><i style="width:'+v+'%"></i></span></div>').join('')+'</div>'+tabsHtml+'<h3 class="hubSection">'+name+'</h3><div class="lifeDirectoryGrid">'+cards+'</div>');
  $('#modal').classList.add('hubModal');
  }
  const directoryDispatch=dispatch;
@@ -1172,6 +1196,6 @@ window.onkeydown=e=>{
  return outdoorKey?.(e)
 };
 
-const quick=document.createElement('div');quick.id='lifeQuick';quick.innerHTML='<span class="version">晴川小镇 · v8.9</span>';document.body.append(quick);
+const quick=document.createElement('div');quick.id='lifeQuick';quick.innerHTML='<span class="version">晴川小镇 · v8.9.1</span>';document.body.append(quick);
 tickLife();save();labels();if(S.crime)custody();
 })();
