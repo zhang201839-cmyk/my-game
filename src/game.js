@@ -70,17 +70,17 @@ setInterval(()=>{
 },370);
 let menu='',param=0,choice=0,fishStart=0,fishTarget=0,speech='',currentQuest=0;
 function hud(){
-  $('#portrait').innerHTML=icon('p00',70);
-  $('#who').innerHTML=prefs.name+icon('seed',21);
+  $('#portrait').innerHTML=icon('p00',46);
+  $('#who').innerHTML=prefs.name;
   $('#energy i').style.width=S.energy/C.maximum()*100+'%';
   $('#energy b').textContent=S.energy+' / '+C.maximum();
-  $('#purse').innerHTML=icon('gold',32)+coins(S.money);
-  $('#calendar').innerHTML=icon(C.weather(S.day)?'rain':'sun',47)+'<span>第 '+S.day+' 天</span><b>'+clock()+'</b>';
+  $('#purse').innerHTML=icon('gold',24)+'<span>'+coins(S.money)+'</span>';
+  $('#calendar').innerHTML=icon(C.weather(S.day)?'rain':'sun',30)+'<span>第 '+S.day+' 天</span><b>'+clock()+'</b>';
   $('#options').innerHTML=button('sound',icon('music',24),'panel'+(prefs.sound?'':' off'),false,prefs.sound?'关闭音乐':'开启音乐')+button('settings',icon('gear',26),'panel',false,'设置和存档');
   let claim=quests.findIndex((x,i)=>C.done(i)&&!(S.quests>>i&1));
   currentQuest=claim>=0?claim:quests.findIndex((x,i)=>!C.done(i));
   $('#quest').innerHTML=button('guide',icon('book',0)+'<span><b>'+(claim>=0?'领取奖励':currentQuest<0?'小镇委托':'新手任务')+'</b>'+(quests[currentQuest]||'查看今日订单')+'</span>','panel'+(claim>=0?' notice':''),false,'任务');
-  $('#tools').innerHTML=tools.map(([n,label],i)=>button(n,'<small>'+(i+1)+'</small>'+icon(n,0)+label,'tool'+(n==='book'&&claim>=0?' notice':''))).join('');
+  $('#tools').innerHTML=[['enterHome','home00','回家'],['inventoryLife','bag','背包'],['work','work','经营'],['travel','scroll','地图'],['questsLife','book','任务'],['rest','moon','休息'],['lifeDirectory','market','全部功能']].map(([cmd,img,name])=>button(cmd,icon(img,0)+'<span>'+name+'</span>','tool'+(cmd==='lifeDirectory'?' dockMain':'')+(cmd==='questsLife'&&claim>=0?' notice':''),false,name)).join('');
   $('#rest').innerHTML=button('rest',icon('moon',0)+'休息','panel',false,'结束今天');
   labels();updateCompass(true);
 }
@@ -526,7 +526,7 @@ function page(which,idx=0){
     }
   }
   $('#modal').classList.toggle('wide',which==='travel');
-  $('#heading').innerHTML=(back?button(back,'‹','close',false,'返回'):icon(mark,32))+title+'<small>'+icon('gold',24)+coins(S.money)+'</small>'+button('close','×','close',false,'关闭');
+  $('#heading').innerHTML=(back?button(back,'‹','close',false,'返回'):icon(mark,28))+'<span class="screenTitle">'+title+'</span><small>'+icon('gold',22)+coins(S.money)+'</small>'+button('close','×','close',false,'关闭');
   $('#body').innerHTML=html;
   $('#veil').hidden=false;$('#body').scrollTop=scroll;
   if(which==='travel')paintAtlas();
@@ -716,7 +716,15 @@ let residenceView=S.residence,locationTitle='',previewHome=false; const styles=d
 const worldStyle=document.createElement('style');worldStyle.textContent=
 '#veil.life-world{background:#3a514b;backdrop-filter:none;z-index:20}#veil.life-world #modal{width:100%;height:100%;max-height:100%;border-radius:0;border:0;padding:0;background:#f9ecd1;box-shadow:none;animation:none}#veil.life-world #heading{flex:none;padding:8px max(10px,env(safe-area-inset-left));background:#f7e4b9;min-height:44px}#veil.life-world #body{flex:1;min-height:0;padding:8px max(10px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-bottom));touch-action:pan-y}#veil.life-world .life-scene{width:100%;max-width:1020px;max-height:58dvh;margin:0 auto 8px;aspect-ratio:16/9;min-height:150px}#veil.life-world .life-nav,#veil.life-world .strip{justify-content:center}#veil.life-world .life-player{width:clamp(25px,6vw,58px);font-size:0;z-index:2;display:flex;align-items:flex-end;justify-content:center}#veil.life-world .life-player .icon{flex:none;filter:drop-shadow(0 3px 2px #0006)}#veil.life-world .life-hot{z-index:3;min-height:30px;touch-action:manipulation}#lifeQuick{position:fixed;z-index:4;top:max(105px,calc(env(safe-area-inset-top) + 90px));left:8px;display:flex;flex-wrap:wrap;gap:4px;max-width:min(62vw,400px)}#lifeQuick button{font-size:12px;padding:5px 8px;min-height:28px;background:#fff2c8;color:#62442c;border:1px solid #ad804b;border-radius:8px;box-shadow:0 2px 3px #0004}#lifeQuick .version{font:10px system-ui;align-self:center;color:#fff9db;text-shadow:0 1px 2px #000;background:#564c3ab0;border-radius:4px;padding:3px 5px}@media(max-height:500px){#lifeQuick{top:68px;max-width:46vw}#veil.life-world #body{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-content:start;align-items:start;gap:5px 12px}#veil.life-world .life-scene{grid-row:span 8;max-height:74dvh;align-self:start;position:sticky;top:0}#veil.life-world .life-note{display:none}#veil.life-world .life-nav{grid-column:2}#veil.life-world #body>h3{margin:4px 0}}';
 document.head.append(worldStyle);
-const setWorld=()=>$('#veil').classList.toggle('life-world',!!$('#body').querySelector('.life-scene'));
+const setWorld=()=>{
+ const b=$('#body'),sceneNode=b.querySelector('.life-scene');$('#veil').classList.toggle('life-world',!!sceneNode);
+ // Keep the rendered room and its controls in separate panels, without replacing interactive nodes.
+ if(!sceneNode||!b.children||b.querySelector('.sceneLayout'))return;
+ const frame=document.createElement('div'),visual=document.createElement('div'),controls=document.createElement('div');
+ frame.className='sceneLayout';visual.className='sceneVisual';controls.className='sceneControls';
+ for(const node of Array.from(b.children)){if(node.classList.contains('life-scene')||node.classList.contains('life-note'))visual.append(node);else controls.append(node)}
+ frame.append(visual,controls);b.append(frame);
+};
 const baseClose=closeMenu;closeMenu=function(){baseClose();if(!S.crime)$('#veil').classList.remove('life-world')};
 const homeNames=['晴川老宅',...houses];const domesticIds=[0,1,2,3,4,19,20,21,22];const dirtyIndex=i=>residenceView*9+domesticIds.indexOf(i);const dirtyLevel=i=>life().dirty[dirtyIndex(i)]||0;const dirtyWord=n=>n>=75?'非常脏':n>=45?'脏乱':n>=20?'有灰尘':'干净';
 const rect=(x,y,w,h,c,rx=0)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+rx+'" fill="'+c+'"/>';
@@ -729,7 +737,7 @@ function bed(x,y){return rect(x,y,133,92,'#a26e4e',8)+rect(x+6,y+8,120,75,'#faf0
 function shelves(x,y){let z=rect(x,y,112,120,'#8c654b',5);for(let r=0;r<3;r++){z+=rect(x+6,y+8+r*36,100,30,'#c6a57f');for(let j=0;j<6;j++)z+=rect(x+9+j*15,y+14+r*36,12,24,['#788f83','#c07963','#d8bd70'][j%3],2)}return z}
 function plant(x,y){return rect(x-15,y,30,26,'#b67551',3)+ellipse(x,y-10,12,26,'#69896a')+ellipse(x-13,y-7,10,18,'#86a873')+ellipse(x+13,y-7,10,18,'#789d73')}
 function animalArt(x,y,p){if(!p)return ellipse(x,y,40,15,'#ae8b70')+ellipse(x,y-4,34,13,'#f0d4aa');let col=p.type==='猫'?'#d5a16b':'#b98d69';return ellipse(x,y,30,18,col)+ellipse(x+20,y-18,20,18,col)+ellipse(x+7,y-32,7,10,col)+ellipse(x+31,y-32,7,10,col)+ellipse(x+15,y-19,2,3,'#3a3129')+ellipse(x+26,y-19,2,3,'#3a3129')+ellipse(x+22,y-12,4,3,'#584236')+line(x-26,y,x-42,y-20,col,9)}
-function hot(x,y,cmd,t){return '<button type="button" class="life-hot" style="left:'+x+'%;top:'+y+'%" data-do="'+cmd+'">'+t+'</button>'}
+function hot(x,y,cmd,t){return '<button type="button" class="life-hot" style="left:'+Math.max(10,Math.min(90,x))+'%;top:'+Math.max(12,Math.min(87,y))+'%" data-do="'+cmd+'">'+t+'</button>'}
 function scene(kind,spots=[],detail=''){
  let z='',player=true; const homeKind=['home','rest','kitchen','bath','pets','balcony','study','laundry','guestroom'].includes(kind);
  if(kind==='fish'){
@@ -761,7 +769,7 @@ function scene(kind,spots=[],detail=''){
 }
 const nav=(list)=>'<div class="life-nav">'+list.map(i=>btn('room:'+i,rooms[i][0])).join('')+'</div>';
 function add(html,prepend=true){let b=$('#body');b.insertAdjacentHTML(prepend?'afterbegin':'beforeend',html)}
-function custom(title,html){menu='life';param=0;keys.clear();route=[];$('#modal').classList.remove('wide');$('#heading').innerHTML=button('close','‹','close')+title+'<small>'+icon('gold',24)+coins(S.money)+'</small>'+button('close','×','close');$('#body').innerHTML=html;$('#veil').hidden=false;$('#body').scrollTop=0;setWorld()}
+function custom(title,html){menu='life';param=0;keys.clear();route=[];$('#modal').classList.remove('wide');$('#heading').innerHTML=(S.crime?icon('badge',28):button('lifeDirectory','菜单','close menuBack',false,'全部功能'))+'<span class="screenTitle">'+title+'</span><small>'+icon('gold',22)+coins(S.money)+'</small>'+button('close','×','close',false,'关闭');$('#body').innerHTML=html;$('#veil').hidden=false;$('#body').scrollTop=0;setWorld()}
 let currentRoom=0;
 function room(i){if(!rooms[i])return;currentRoom=i;const [name,kind,obj,act]=rooms[i];let cmd=kind;
  if(kind==='office'||kind==='karaoke'||kind==='rental'){const index=[...S.lots].findIndex(x=>x===({office:1,karaoke:3,rental:4}[kind]));cmd=index>=0?'store:'+index:'build'}
@@ -993,7 +1001,7 @@ dispatch=function(cmd){
  else{z+=windowArt(70,36)+windowArt(460,36)+rect(190,38,260,45,'#82715b',4)+labelArt(320,65,kind==='dealer'?'晴川汽车销售中心':'车辆维护中心')+rect(40,228,560,6,'#f1e8cf')}
  z+=carArt(320,248,color,1.3);return '<div class="life-scene"><svg viewBox="0 0 640 360" role="img" aria-label="汽车场景">'+z+'</svg></div>';
  }
- function dealer(){let l=life();custom('晴川车行',carScene('dealer',carInfo())+hint('购买一辆车后可跨区驾驶、接运输委托。每辆车初始油量80、车况100。现有车辆需先出售。')+carModels.map((m,i)=>row('gold',m.name,coins(m.price)+' 金币 · 速度 '+m.speed+' · '+(m.burn<=1?'节油':m.burn>=1.4?'耗油较高':'普通油耗'),btn('buyCar:'+(i+1),l.car===i+1?'已拥有':'购买','good',!!l.car))).join('')+strip(btn('myCar','我的车辆'),btn('site:garage','加油维修')))}
+ function dealer(){let l=life();custom('晴川车行',carScene('dealer',carInfo())+hint('购买一辆车后可跨区驾驶、接运输委托。每辆车初始油量80、车况100。现有车辆需先出售。')+carModels.map((m,i)=>row('gold',m.name,coins(m.price)+' 金币 · 速度 '+m.speed+' · '+(m.burn<=1?'节油':m.burn>=1.4?'耗油较高':'普通油耗'),btn('buyCar:'+(i+1),l.car===i+1?'已拥有':l.car?'先出售旧车':S.money<m.price?'金币不足':'购买','good',!!l.car||S.money<m.price))).join('')+strip(btn('myCar','我的车辆'),btn('site:garage','加油维修')))}
  function garage(){let l=life(),m=carInfo();custom('加油维修站',carScene('garage',m)+(m?row('gold',m.name,'油量 '+l.fuel+'/100 · 车况 '+l.carCondition+'/100')+strip(btn('refuel:25','加油25 · 75','good',l.fuel===100),btn('refuel:100','加满 · '+((100-l.fuel)*3), '',l.fuel===100),btn('repairCar','维修 · '+((100-l.carCondition)*4),'good',l.carCondition===100)):hint('你还没有车辆。'))+strip(btn('myCar','我的车辆'),btn('site:dealer','车行')))}
  function carPage(){let l=life(),m=carInfo();if(!m)return dealer();custom('我的车辆 · '+m.name,carScene('garage',m)+row('gold','油量 '+l.fuel+'/100','车况 '+l.carCondition+'/100 · 累计出行 '+l.driveCount+' 次 · 行驶 '+l.mileage+' 游戏距离单位')+hint('点击目的地查看预计时间、油耗与车况损耗。车辆在上次停车地点，步行取车需耗时。')+driveStops.map(([n,x],i)=>{let q=carQuote(m,l.carX,x());return row(null,n,q.minutes+' 分钟 · 油耗 '+q.fuel+' · 车况 -'+q.wear,btn('driveConfirm:'+i,'前往','good'))}).join('')+strip(btn('carDelivery','运输委托'),btn('site:garage','加油维修'),btn('sellCarConfirm','出售车辆')))}
  function driveConfirm(i){let m=carInfo(),l=life(),d=driveStops[i];if(!m||!d)return;let q=carQuote(m,l.carX,d[1]()),walk=Math.ceil(Math.abs(hero.x-l.carX)/120);custom('驾驶前往 '+d[0],carScene('drive',m)+hint('取车步行 '+walk+' 分钟 · 驾驶 '+q.minutes+' 分钟 · 油量 -'+q.fuel+' · 车况 -'+q.wear)+strip(btn('driveGo:'+i,'确认出发','good'),btn('myCar','返回')))}
@@ -1001,8 +1009,12 @@ dispatch=function(cmd){
  function deliveryCar(){let l=life();custom('运输委托 · 城镇配送',carScene('drive',carInfo())+hint('每天一次：将2份番茄从菜园送往酒店。奖励320金币，消耗车辆油量、车况和游戏时间。')+strip(btn('carDeliveryRun','接受并配送','good',!l.car||l.deliveryDay===S.day||S.items[3]<2),btn('farm','准备番茄'),btn('myCar','返回')))}
  const itemTargets={0:'enterHome',1:'pets',2:'pets',9:'inventoryLife',16:'farm',17:'farm',18:'fish'};
  const usable=new Set([3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27]);
- function itemsShop(){let l=life();custom('综合百货 · 生活道具',scene('goods',[[50,50,'inventoryLife','我的背包']],'商品货架')+catalog.map((d,i)=>row('bag',d[0],d[2]+' · '+d[1]+' 金币 · 持有 '+l.goods[i],btn('goodsBuy:'+i,'购买','good'))).join('')+strip(btn('inventoryLife','我的道具'),btn('close','离开')))}
- function itemsBag(){let l=life();custom('道具背包',catalog.map((d,i)=>row('bag',d[0]+' × '+l.goods[i],d[2],(l.goods[i]?(usable.has(i)?btn('itemUse:'+i,'使用','good'):btn(itemTargets[i]||'dailyLife','前往使用','good')):'')+btn('goodsSell:'+i,'出售','',!l.goods[i]))).join('')+strip(btn('site:goods','购买道具'),btn('bag','原有背包')))}
+ let shopFilter=0;
+ const shopGroups=[['全部',null],['食物',[10,11,13,24]],['生活',[0,3,4,5,9,12,20,23,26]],['宠物',[1,2,14,15,25]],['农业',[6,16,17,18]],['社交收藏',[7,8,19]],['汽车',[21,22,27]]];
+ const goodsIcon=i=>[10,11,13,24].includes(i)?'bread':[1,2,14,15,25].includes(i)?'heart':[6,18].includes(i)?'fish':[16,17].includes(i)?'farm':i===19?'gift':[21,22,27].includes(i)?'work':'bag';
+ function shopTabs(){return '<div class="shopTabs">'+shopGroups.map(([name],i)=>button('shopFilter:'+i,name,'shopChip'+(shopFilter===i?' selected':''))).join('')+'</div>'}
+ function itemsShop(){let l=life(),chosen=shopGroups[shopFilter]?.[1];custom('综合百货 · 生活道具',scene('goods',[],'商品货架')+'<div class="shopLead"><b>生活用品商店</b><small>金币 '+coins(S.money)+' · '+catalog.length+'种商品</small></div>'+shopTabs()+catalog.map((d,i)=>chosen&&!chosen.includes(i)?'':row(goodsIcon(i),d[0],d[2]+' · 持有 '+l.goods[i],btn('goodsBuy:'+i,d[1]+' 金币购买','good',S.money<d[1]||l.goods[i]>=999))).join('')+strip(btn('inventoryLife','我的道具'),btn('close','离开')))}
+ function itemsBag(){let l=life();const owned=catalog.map((d,i)=>!l.goods[i]?'':row(goodsIcon(i),d[0]+' × '+l.goods[i],d[2],(usable.has(i)?btn('itemUse:'+i,'使用','good'):btn(itemTargets[i]||'dailyLife','前往使用','good'))+btn('goodsSell:'+i,'出售'))).join('');custom('道具背包','<div class="shopLead"><b>我的物品</b><small>'+l.goods.reduce((a,b)=>a+b,0)+'件道具</small></div>'+ (owned||hint('背包里暂时没有生活道具。可以去综合百货购买，也可查看原有农产品与种子。'))+strip(btn('site:goods','购买道具','good'),btn('bag','农产品与种子')) )}
  function itemUse(i,k=-1){let l=life(),p=l.pet;if(!catalog[i]||!l.goods[i])return toast('没有该道具');
  if(i===16&&k<0)return custom('选择施肥地块',Array.from(S.plots,(v,n)=>row('seed','地块 '+(n+1),v>=10?'生长中':'无需施肥',btn('itemUse:16:'+n,'施肥','good',v<10))).join(''));
  if(i===19&&k<0)return custom('选择礼物对象',people.map((n,j)=>row('gift',n,'好感 '+S.hearts[j]+'/100',btn('itemUse:19:'+j,'送礼','good',isDead(j)||S.gifted[j]===S.day))).join(''));
@@ -1056,6 +1068,7 @@ dispatch=function(cmd){
  if(op==='driveGo')return arrive(i);
  if(op==='carDelivery')return deliveryCar();
  if(op==='carDeliveryRun'){let m=carInfo();if(!m||l.deliveryDay===S.day||S.items[3]<2)return deliveryCar();let q=carQuote(m,550,-1010);if(l.fuel<q.fuel||l.carCondition<q.wear+10)return toast('油量或车况不足');if(spend(0,q.minutes+45+Math.ceil(Math.abs(l.carX-550)/120),8)){S.items[3]-=2;l.fuel-=q.fuel;l.carCondition-=q.wear;l.carX=-1010;l.deliveryDay=S.day;l.driveCount=Math.min(1000000,l.driveCount+1);l.mileage=Math.min(1000000000,l.mileage+q.distance);set('money',S.money+320);set('earnings',S.earnings+320);go(-1010);save();hud();toast('配送完成 +320 金币');return deliveryCar()}return}
+ if(op==='shopFilter'){shopFilter=Math.max(0,Math.min(shopGroups.length-1,i));return itemsShop()}
  if(op==='inventoryLife')return itemsBag();
  if(op==='itemUse')return itemUse(i,j);
  if(op==='goodsBuy'||op==='goodsSell'){let d=catalog[i];if(!d)return;if(op==='goodsBuy'&&l.goods[i]<999&&spend(d[1],5)){l.goods[i]++;save();hud();toast('购买 '+d[0]);return itemsShop()}if(op==='goodsSell'&&l.goods[i]&&spend(0,5)){l.goods[i]--;set('money',S.money+Math.floor(d[1]/2));save();hud();return itemsBag()}return}
@@ -1067,17 +1080,34 @@ dispatch=function(cmd){
 
 
  // V8.7: a single reliable touch-friendly directory and visible release identifier.
+
  const directoryGroups=[
- ['住宅与家庭',[['enterHome','回家 · 进入客厅'],['homeManage','房屋管理'],['estate','房产交易'],['butler','管家与清洁'],['pets','我的宠物'],['site:adopt','宠物商店'],['site:vet','宠物医院']]],
- ['消费与经营',[['site:goods','综合百货 · 购买道具'],['inventoryLife','道具背包 · 使用道具'],['site:dine','饭店用餐'],['site:hotel','酒店住宿与经营'],['work','产业经营'],['site:bank','银行'],['site:clinic','社区诊所']]],
- ['交通与探索',[['site:dealer','车行 · 买车'],['myCar','我的车辆 · 驾驶'],['site:garage','加油与维修'],['carDelivery','汽车运输委托'],['fish','钓鱼'],['travel','世界地图']]],
- ['社交与剧情',[['heart','居民与NPC对话'],['questsLife','多阶段任务'],['police','警局'],['site:court','法院'],['site:prison','监狱'],['traveler','旅商剧情'],['dailyLife','人物生活状态']]]
+ ['家庭生活','home00',[['enterHome','home00','回家','进入客厅与房间'],['homeManage','key','房屋管理','装修与家庭'],['estate','villa0','房产交易','买房、搬家、出租'],['butler','p50','家政管家','雇佣与卫生'],['pets','heart','我的宠物','喂食、陪伴、健康'],['site:adopt','shop','宠物商店','领养猫狗'],['site:vet','heart','宠物医院','诊断与治疗'],['dailyLife','p00','人物状态','饱食、卫生、健康']]],
+ ['商店消费','market',[['site:goods','market','综合百货','购买生活道具'],['inventoryLife','bag','道具背包','使用或出售'],['market','seed','杂货铺','种子与食物'],['sell','gold','出售物品','回收商品'],['site:dine','bread','河畔餐厅','点餐与用餐'],['site:hotel','villa1','白帆酒店','住宿与经营'],['site:clinic','heart','社区诊所','人物治疗'],['site:bank','gold','晴川银行','存款与取款']]],
+ ['商业经营','work',[['work','work','产业管理','公司、餐馆、KTV'],['build','build','建筑开发','购买地块建设'],['hall','hall','镇公所','工作和委托'],['farm','farm','我的菜园','种植和收获'],['ranch','barn','牧场','照顾羊群'],['mill','mill','风车磨坊','加工与工作'],['site:hotel','villa1','经营酒店','库存、员工、营业'],['questsLife','book','经营委托','多阶段任务']]],
+ ['交通探索','scroll',[['site:dealer','gold','汽车销售','四款汽车'],['myCar','key','我的车辆','驾驶、油量、车况'],['site:garage','work','加油维修','车辆维护'],['carDelivery','bag','运输委托','驾驶配送赚金币'],['fish','fish','钓鱼','抛竿和收竿'],['lake','sail','月牙湖','野餐和休闲'],['travel','scroll','世界地图','浏览各个区域']]],
+ ['社交剧情','heart',[['heart','heart','居民社交','对话、礼物、关系'],['questsLife','book','多阶段委托','任务与奖励'],['guide','scroll','新手任务','游戏进度'],['book','book','手账','订单和成就'],['police','badge','晴川警局','案件调查'],['site:court','hall','晴川法院','法庭参观'],['site:prison','station','晴川监狱','监区探访'],['traveler','p80','旅商剧情','小镇故事']]],
+ ['设置存档','gear',[['summary','gold','资产统计','查看经营记录'],['settings','gear','设置与存档','导入、导出、设置'],['sound','music','音乐开关','切换背景音乐'],['rest','moon','结束今天','推进游戏日期']]]
  ];
- function lifeDirectory(){custom('晴川小镇 · 全部功能',hint('v8.7 · 点击任意地点直接进入可操作界面。')+directoryGroups.map(([title,links])=>'<h3>'+title+'</h3><div class="lifeDirectoryGrid">'+links.map(([cmd,label])=>btn(cmd,label,'good')).join('')+'</div>').join('')+strip(btn('close','返回小镇'),btn('settings','存档与设置')))}
+ let directoryIndex=0;
+ function lifeDirectory(index=directoryIndex){
+ directoryIndex=Math.max(0,Math.min(directoryGroups.length-1,Number(index)||0));
+ const [name,_,links]=directoryGroups[directoryIndex],l=life();
+ const tabsHtml='<div class="hubTabs">'+directoryGroups.map(([n,img],i)=>button('hubTab:'+i,icon(img,22)+'<span>'+n+'</span>','hubTab'+(directoryIndex===i?' selected':''),false,n)).join('')+'</div>';
+ const cards=links.map(([cmd,img,label,desc])=>button(cmd,'<span class="hubIcon">'+icon(img,32)+'</span><span class="hubText"><strong>'+label+'</strong><small>'+desc+'</small></span><span class="hubArrow">›</span>','hubCard',false,label)).join('');
+ custom('晴川小镇 · 全部功能','<div class="hubIntro"><div><strong>今天想做什么？</strong><small>第 '+S.day+' 天 · '+clock()+'</small></div><span class="hubVersion">v8.8</span></div><div class="hubVitals">'+[['健康',l.health],['饱食',l.hunger],['卫生',l.hygiene],['娱乐',l.fun]].map(([n,v])=>'<div><small>'+n+'</small><b>'+v+'</b><span><i style="width:'+v+'%"></i></span></div>').join('')+'</div>'+tabsHtml+'<h3 class="hubSection">'+name+'</h3><div class="lifeDirectoryGrid">'+cards+'</div>');
+ $('#modal').classList.add('hubModal');
+ }
  const directoryDispatch=dispatch;
- dispatch=function(cmd){if(S.crime)return directoryDispatch(cmd);if(cmd==='lifeDirectory')return lifeDirectory();return directoryDispatch(cmd)};
+ dispatch=function(cmd){
+ if(S.crime)return directoryDispatch(cmd);
+ if(cmd==='lifeDirectory')return lifeDirectory();
+ if(cmd.startsWith('hubTab:'))return lifeDirectory(Number(cmd.split(':')[1]));
+ $('#modal').classList.remove('hubModal');
+ return directoryDispatch(cmd)
+ };
 
 document.addEventListener('click',e=>{let v=e.target.closest('.life-scene');if(!v||e.target.closest('button'))return;let p=v.querySelector('.life-player');if(!p)return;let r=v.getBoundingClientRect();p.style.left=Math.max(5,Math.min(95,(e.clientX-r.left)*100/r.width))+'%';p.style.top=Math.max(58,Math.min(96,(e.clientY-r.top)*100/r.height))+'%'});
-const quick=document.createElement('div');quick.id='lifeQuick';quick.innerHTML=[['lifeDirectory','全部功能 ☰'],['enterHome','回家'],['site:dealer','买车'],['site:goods','买道具']].map(([cmd,n])=>button(cmd,n,cmd==='lifeDirectory'?'lifeMain':'')).join('')+'<span class="version">v8.7</span>';document.body.append(quick);
+const quick=document.createElement('div');quick.id='lifeQuick';quick.innerHTML='<span class="version">晴川小镇 · v8.8</span>';document.body.append(quick);
 tickLife();save();labels();if(S.crime)custody();
 })();

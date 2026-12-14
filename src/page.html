@@ -10,7 +10,7 @@
 <canvas id="world" aria-label="晴川小镇，点击地面行走，点击建筑或居民互动"></canvas>
 <div id="labels"></div>
 <header id="status">
-<button class="panel" id="profile" data-do="home" aria-label="我的家">
+<button class="panel" id="profile" data-do="home" aria-label="回家">
 <span id="portrait"></span><span id="who"></span>
 <span id="energy"><i></i><b></b></span>
 </button>
@@ -22,7 +22,7 @@
 </aside>
 <div id="compass"></div><div id="desk"></div><button hidden id="recenter" data-do="center" class="action">◎ 定位角色</button>
 <div id="quest"></div>
-<nav class="panel" id="tools"></nav>
+<nav class="panel" id="tools" aria-label="游戏主导航"></nav>
 <div id="rest"></div>
 <div id="veil" hidden><section class="panel" id="modal" role="dialog" aria-modal="true"><div id="heading"></div><div id="body"></div></section></div>
 <div id="toast" role="status" hidden></div>
@@ -30,7 +30,7 @@
 <script>
 (function(){
  var failed=false;
- function report(){if(failed)return;failed=true;var n=document.createElement('div');n.id='gameLoadError';n.style.cssText='position:fixed;z-index:1000;left:5%;right:5%;top:12%;background:#fff4d9;color:#5c3428;padding:16px;border:2px solid #a64d3a;border-radius:8px;font:16px system-ui';n.textContent='游戏 v8.7 加载失败。请刷新页面，确认浏览器支持 WebAssembly；不要清除存档。';document.body.appendChild(n)}
+ function report(){if(failed)return;failed=true;var n=document.createElement('div');n.id='gameLoadError';n.style.cssText='position:fixed;z-index:1000;left:5%;right:5%;top:12%;background:#fff4d9;color:#5c3428;padding:16px;border:2px solid #a64d3a;border-radius:8px;font:16px system-ui';n.textContent='游戏 v8.8 加载失败。请刷新页面，确认浏览器支持 WebAssembly；不要清除存档。';document.body.appendChild(n)}
  window.addEventListener('error',function(){if(!document.getElementById('lifeQuick'))report()});
  window.addEventListener('unhandledrejection',function(){if(!document.getElementById('lifeQuick'))report()});
 })();

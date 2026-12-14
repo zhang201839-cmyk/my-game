@@ -15,7 +15,7 @@ function boot(storage=new Map()){
  const g=run(document,{},class{decode(){return new Promise(()=>{})}},WebAssembly,atob,wasm,'','',fields,atlas,{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},()=>0,()=>0,()=>{},()=>{},926,428,{now:()=>0});
  return {...g,storage,click(cmd){const button={dataset:{do:cmd},disabled:false};for(const fn of listeners)fn({target:{closest:q=>q==='button[data-do]'||q==='button'?button:null}})},screen:()=>document.querySelector('#heading').innerHTML+document.querySelector('#body').innerHTML}
 }
-let g=boot();g.click('lifeDirectory');assert.match(g.screen(),/全部功能/);
+let g=boot();g.click('lifeDirectory');assert.match(g.screen(),/全部功能/);g.click('hubTab:3');assert.match(g.screen(),/汽车销售/);g.click('hubTab:1');assert.match(g.screen(),/综合百货/);
 g.click('enterHome');assert.match(g.screen(),/晴川老宅 · 客厅/);
 g.click('room:1');assert.match(g.screen(),/卧室/);
 g.click('site:dealer');g.click('buyCar:1');assert.equal(g.state().money,200);assert.equal(g.state().life.car,1);
@@ -32,4 +32,4 @@ g.click('questsLife');assert.match(g.screen(),/海湾美食节/);
 g.click('storyConflict:1');g.click('storyDeath:1');assert.equal(g.state().crime,2);g.click('policeHearing');g.click('courtHearing');assert.match(g.screen(),/法院/);g.click('enterJail');assert.match(g.screen(),/监狱/);
 for(let day=0;day<5;day++){g.click('jailTask:0');g.click('jailTask:1');g.click('jailSafe');g.click('jailTask:1');g.click('jailTask:2')}
 g.click('serve');assert.equal(g.state().crime,0);assert.equal(g.state().life.deadMask,2);
-console.log('Qingchuan v8.7 smoke tests passed');
+console.log('Qingchuan v8.8 smoke tests passed');
