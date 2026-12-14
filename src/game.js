@@ -44,7 +44,7 @@ const quests=['收获第一块菜地','播下新的种子','卖出一件物品',
 const qlink=['farm','farm','sell','heart','build','work','home','heart'];
 const coins=n=>n.toLocaleString('en-US'),clock=()=>[Math.floor(S.minute/60),S.minute%60].map(x=>('0'+x).slice(-2)).join(':');
 function icon(n,s=32){
-  const [x,y,w,h]=atlas[n],u=s?s+'px':'var(--s)';
+  const [x,y,w,h]=atlas[n]||atlas.book,u=s?s+'px':'var(--s)';
   return '<i aria-hidden="true" class="icon" style="width:'+u+';height:calc('+u+' * '+h/w+');background-size:calc('+u+' * '+1024/w+') auto;background-position:calc('+u+' * '+(-x/w)+') calc('+u+' * '+(-y/w)+')"></i>';
 }
 function button(cmd,label,style='action',dis=false,title=''){
@@ -269,7 +269,7 @@ function update(dt){
 }
 function frame(ms){
   time=ms/1000;update(Math.min(.06,time-last));last=time;render();
-  if(menu==='reel')$('#needle').style.left=needle()+'%';
+  if(menu==='reel'&&$('#needle'))$('#needle').style.left=needle()+'%';
   if(menu==='stage')playSong(ms);
   requestAnimationFrame(frame);
 }
@@ -566,8 +566,7 @@ function playSong(ms){
 let plan=0,loading='';
 function dispatch(cmd){
   const [op,st,jt]=cmd.split(':'),i=Number(st||0),j=Number(jt||0);
-  if(!audio&&window.AudioContext)audio=new AudioContext();
-  if(audio&&audio.state==='suspended')audio.resume();
+  try{if(!audio&&window.AudioContext)audio=new AudioContext();if(audio&&audio.state==='suspended')audio.resume().catch(()=>{});}catch{}
   if(op!=='tap')tone(68,.08,.025);
   const refresh=()=>page(menu,param);
   switch(op){
@@ -641,7 +640,7 @@ function dispatch(cmd){
 }
 document.addEventListener('click',e=>{
   const key=e.target.closest('button[data-do]');
-  if(key)dispatch(key.dataset.do);
+  if(key&&!key.disabled){try{dispatch(key.dataset.do)}catch(error){console.error('Game interaction failed',key.dataset.do,error);toast('操作出错，请重新打开功能或导出存档。');}}
   else if(e.target===$('#veil')&&menu!=='stage')closeMenu();
 });
 $('#load').onchange=async e=>{
@@ -870,7 +869,7 @@ dispatch=function(cmd){
  if(op==='police')return enterSite(1730,'police');
  if(op==='traveler')return enterSite(2090,'traveler');
  if(op==='move'){let before=S.residence;oldDispatch(cmd);if(S.residence!==before)return enterHome();return}
- if(op==='sleep'){oldDispatch(cmd);if(!S.crime){residenceView=S.residence;previewHome=false;return room(1)}return}
+ if(op==='sleep'){const before=S.day;oldDispatch(cmd);if(!S.crime&&S.day>before){residenceView=S.residence;previewHome=false;return room(1)}return}
  if(op==='room')return room(i);
  if(['dine','pets','adopt','vet'].includes(op))return page(op);
  if(op==='roomUse'){if(spend(0,20)){if(i===3||i===21)l.hygiene=Math.min(100,l.hygiene+45);if(i===0||i===19||i===20)l.fun=Math.min(100,l.fun+18);if(i===2)l.hunger=Math.min(100,l.hunger+12);set('energy',Math.min(C.maximum(),S.energy+8));save();hud();toast('活动完成 · 体力 +8');room(i)}return}
@@ -1066,7 +1065,19 @@ dispatch=function(cmd){
  };
  render=function(){v86Render();let l=life(),m=carInfo();if(!m||l.carX<cx-40||l.carX>cx+vw+40)return;let x=l.carX,y=282;px(x-32,y-17,64,20,m.color);px(x-20,y-29,38,14,m.color);px(x-17,y-26,14,10,'#bad8df');px(x+1,y-26,14,10,'#bad8df');shade(x-20,y+3,7,7,'#343a3b');shade(x+20,y+3,7,7,'#343a3b')};
 
+
+ // V8.7: a single reliable touch-friendly directory and visible release identifier.
+ const directoryGroups=[
+ ['住宅与家庭',[['enterHome','回家 · 进入客厅'],['homeManage','房屋管理'],['estate','房产交易'],['butler','管家与清洁'],['pets','我的宠物'],['site:adopt','宠物商店'],['site:vet','宠物医院']]],
+ ['消费与经营',[['site:goods','综合百货 · 购买道具'],['inventoryLife','道具背包 · 使用道具'],['site:dine','饭店用餐'],['site:hotel','酒店住宿与经营'],['work','产业经营'],['site:bank','银行'],['site:clinic','社区诊所']]],
+ ['交通与探索',[['site:dealer','车行 · 买车'],['myCar','我的车辆 · 驾驶'],['site:garage','加油与维修'],['carDelivery','汽车运输委托'],['fish','钓鱼'],['travel','世界地图']]],
+ ['社交与剧情',[['heart','居民与NPC对话'],['questsLife','多阶段任务'],['police','警局'],['site:court','法院'],['site:prison','监狱'],['traveler','旅商剧情'],['dailyLife','人物生活状态']]]
+ ];
+ function lifeDirectory(){custom('晴川小镇 · 全部功能',hint('v8.7 · 点击任意地点直接进入可操作界面。')+directoryGroups.map(([title,links])=>'<h3>'+title+'</h3><div class="lifeDirectoryGrid">'+links.map(([cmd,label])=>btn(cmd,label,'good')).join('')+'</div>').join('')+strip(btn('close','返回小镇'),btn('settings','存档与设置')))}
+ const directoryDispatch=dispatch;
+ dispatch=function(cmd){if(S.crime)return directoryDispatch(cmd);if(cmd==='lifeDirectory')return lifeDirectory();return directoryDispatch(cmd)};
+
 document.addEventListener('click',e=>{let v=e.target.closest('.life-scene');if(!v||e.target.closest('button'))return;let p=v.querySelector('.life-player');if(!p)return;let r=v.getBoundingClientRect();p.style.left=Math.max(5,Math.min(95,(e.clientX-r.left)*100/r.width))+'%';p.style.top=Math.max(58,Math.min(96,(e.clientY-r.top)*100/r.height))+'%'});
-const quick=document.createElement('div');quick.id='lifeQuick';quick.innerHTML=[['enterHome','回家'],['site:adopt','宠物商店'],['pets','我的宠物'],['site:vet','宠物医院'],['site:dine','餐厅'],['police','警局'],['site:prison','监狱'],['traveler','旅商剧情'],['butler','管家'],['site:goods','百货'],['site:court','法院'],['site:hotel','酒店'],['questsLife','委托'],['dailyLife','生活'],['site:dealer','车行'],['myCar','车辆']].map(([cmd,n])=>button(cmd,n,'')).join('')+'<span class="version">生活经营 v8.6</span>';document.body.append(quick);
+const quick=document.createElement('div');quick.id='lifeQuick';quick.innerHTML=[['lifeDirectory','全部功能 ☰'],['enterHome','回家'],['site:dealer','买车'],['site:goods','买道具']].map(([cmd,n])=>button(cmd,n,cmd==='lifeDirectory'?'lifeMain':'')).join('')+'<span class="version">v8.7</span>';document.body.append(quick);
 tickLife();save();labels();if(S.crime)custody();
 })();

@@ -28,6 +28,14 @@
 <div id="toast" role="status" hidden></div>
 <input type="file" id="load" accept=".json" hidden>
 <script>
+(function(){
+ var failed=false;
+ function report(){if(failed)return;failed=true;var n=document.createElement('div');n.id='gameLoadError';n.style.cssText='position:fixed;z-index:1000;left:5%;right:5%;top:12%;background:#fff4d9;color:#5c3428;padding:16px;border:2px solid #a64d3a;border-radius:8px;font:16px system-ui';n.textContent='游戏 v8.7 加载失败。请刷新页面，确认浏览器支持 WebAssembly；不要清除存档。';document.body.appendChild(n)}
+ window.addEventListener('error',function(){if(!document.getElementById('lifeQuick'))report()});
+ window.addEventListener('unhandledrejection',function(){if(!document.getElementById('lifeQuick'))report()});
+})();
+</script>
+<script>
 const fields=@FIELDS@, atlas=@ATLAS@, wasm='@WASM@', scenery='data:image/png;base64,@MAP@',sprites='data:image/png;base64,@ART@';
 @SCRIPT@
 </script>
