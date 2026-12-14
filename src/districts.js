@@ -131,7 +131,7 @@ function townAtlas(){
     if(img==='p80'&&S.grave){n='纪念碑';img='stone'}
     return btn('goto:'+x+':'+(y||268),icon(img,36)+n,'spot');
   }).join('')+'</div>';
-  return h+strip(btn('goto:'+homeX(),'回家'),btn('estate','买房'),btn('police','警局'),btn('ranch','放牧'));
+  return h+strip(btn('enterHome','回家'),btn('estate','买房'),btn('police','警局'),btn('ranch','放牧'));
 }
 function paintAtlas(){
   const c=$('#overview'),g=c.getContext('2d'),start=[WEST,0,1560][atlasRegion];

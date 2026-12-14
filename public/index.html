@@ -448,7 +448,7 @@ function townAtlas(){
     if(img==='p80'&&S.grave){n='纪念碑';img='stone'}
     return btn('goto:'+x+':'+(y||268),icon(img,36)+n,'spot');
   }).join('')+'</div>';
-  return h+strip(btn('goto:'+homeX(),'回家'),btn('estate','买房'),btn('police','警局'),btn('ranch','放牧'));
+  return h+strip(btn('enterHome','回家'),btn('estate','买房'),btn('police','警局'),btn('ranch','放牧'));
 }
 function paintAtlas(){
   const c=$('#overview'),g=c.getContext('2d'),start=[WEST,0,1560][atlasRegion];
@@ -951,7 +951,7 @@ function page(which,idx=0){
     case 'home':
       title=prefs.name+'的家';mark='home'+S.roof+S.home;
       html=row(mark,['林间小屋','温馨双人屋','花园别墅'][S.home],'体力上限 '+C.maximum()+(S.spouse?' · 与'+people[S.spouse-1]+'同住':' · 独居'),'',112);
-      html+=hint('扩建一次或入住购买的房屋即可迎接伴侣。每次扩建增加 15 点体力上限。')+strip(btn('expand',S.home===2?'已满级':'扩建 · '+(1200+S.home*1600)+' 金币','good',S.home===2),btn('goto:'+homeX(),'回家'),btn('rest','睡觉'));
+      html+=hint('扩建一次或入住购买的房屋即可迎接伴侣。每次扩建增加 15 点体力上限。')+strip(btn('expand',S.home===2?'已满级':'扩建 · '+(1200+S.home*1600)+' 金币','good',S.home===2),btn('enterHome','回家'),btn('rest','睡觉'));
       html+='<h3>免费改造屋顶</h3>'+strip(...['枫红','松绿','海蓝','藤紫'].map((n,k)=>btn('paint:'+k,n,S.roof===k?'good':'')));
       if(S.spouse)html+=row('p'+S.spouse+'0',people[S.spouse-1],'“早饭做好了，记得带上面包！”',btn('breakfast',S.bonus?'已领取':'领取 × 2','good',!!S.bonus),48);
       html+=strip(btn('estate','房产交易'),btn('build','建出租房'),btn('settings','改名 / 存档'));break;
@@ -1149,12 +1149,12 @@ if(S.crime)page('custody');
 // Interactive interiors and daily life expansion. The original WASM save is retained.
 (function(){
 const oldPage=page,oldDispatch=dispatch,oldRestore=restore,oldAction=action;
-const fresh=()=>({pet:null,lastDay:S.day,jail:0,npcSpent:[0,0,0,0,0,0]});
+const fresh=()=>({pet:null,lastDay:S.day,jail:0,jailTask:0,arrest:0,npcSpent:[0,0,0,0,0,0]});
 const clampLife=(n,max)=>Number.isInteger(n)?Math.max(0,Math.min(max,n)):0;
 function normalize(v){
  const x=fresh();if(!v||typeof v!=='object')return x;
  x.lastDay=Math.min(S.day,Math.max(1,clampLife(v.lastDay,1000000000)));
- x.jail=S.crime?clampLife(v.jail,S.crime===2?5:1):0;
+ x.jail=S.crime?clampLife(v.jail,S.crime===2?5:1):0; x.jailTask=S.crime?clampLife(v.jailTask,2):0; x.arrest=S.crime?clampLife(v.arrest,2):0;
  x.npcSpent=x.npcSpent.map((_,i)=>clampLife(v.npcSpent?.[i],100000000));
  if(v.pet&&['猫','狗'].includes(v.pet.type))x.pet={type:v.pet.type,food:clampLife(v.pet.food,100),health:clampLife(v.pet.health,100),mood:clampLife(v.pet.mood,100),sick:!!v.pet.sick};
  return x;
@@ -1180,7 +1180,13 @@ const rooms=[
  ['餐厅大厅','dine','餐桌','点菜'],['餐厅厨房','kitchen','操作台','烹饪'],['警局接待厅','police','前台','办理案件'],['警局档案室','case','档案柜','调查案件'],['巡逻值班室','patrol','警车','参加巡逻'],
  ['杂货铺','market','货架','购买物品'],['镇公所','hall','办公桌','接受工作'],['磨坊','mill','磨盘','开始磨面'],['牧场谷仓','ranch','干草堆','照料羊群'],['公司办公室','office','电脑','办公'],['KTV包厢','karaoke','麦克风','演出'],['出租住宅','rental','租赁桌','房屋管理'],['宠物医院','vet','诊疗台','治疗'],['宠物商店','adopt','展示柜','领养'],['阳台','balcony','花盆','观景'],['书房','study','书柜','读书'],['洗衣房','laundry','洗衣机','洗衣'],['客房','guestroom','客床','休息']
 ];
-const styles=document.createElement('style');styles.textContent='.life-scene{position:relative;margin:8px 0 12px;border:2px solid #a58a68;border-radius:12px;overflow:hidden;background:#e8d3af;aspect-ratio:16/9;isolation:isolate}.life-scene svg{display:block;width:100%;height:100%;touch-action:manipulation}.life-hot{position:absolute!important;transform:translate(-50%,-50%);font-size:12px!important;padding:5px 8px!important;white-space:nowrap;max-width:45%;background:#fff8e6!important;color:#463728!important;box-shadow:0 2px 5px #0003}.life-hero{position:absolute;width:9%;height:26%;left:48%;top:76%;transform:translate(-50%,-100%);transition:left .35s,top .35s;pointer-events:none;background-image:var(--sprites);background-repeat:no-repeat}.life-player{position:absolute;left:48%;top:80%;transform:translate(-50%,-100%);transition:left .3s,top .3s;pointer-events:none;filter:drop-shadow(0 3px 1px #0004);font-size:clamp(21px,5vw,44px)}.life-bob{animation:lifeBob 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes lifeBob{50%{transform:translateY(4px)}}.life-wave{animation:lifeWave 3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes lifeWave{50%{transform:translateX(10px)}}.life-note{font-size:12px;color:inherit;opacity:.8;margin:4px 0}.life-nav{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}.life-nav button{flex:1;min-width:80px}@media(prefers-reduced-motion:reduce){.life-scene *{animation:none!important;transition:none!important}}';document.head.append(styles);
+let residenceView=S.residence,locationTitle='',previewHome=false; const styles=document.createElement('style');styles.textContent='.life-scene{position:relative;margin:8px 0 12px;border:2px solid #a58a68;border-radius:12px;overflow:hidden;background:#e8d3af;aspect-ratio:16/9;isolation:isolate}.life-scene svg{display:block;width:100%;height:100%;touch-action:manipulation}.life-hot{position:absolute!important;transform:translate(-50%,-50%);font-size:12px!important;padding:5px 8px!important;white-space:nowrap;max-width:45%;background:#fff8e6!important;color:#463728!important;box-shadow:0 2px 5px #0003}.life-hero{position:absolute;width:9%;height:26%;left:48%;top:76%;transform:translate(-50%,-100%);transition:left .35s,top .35s;pointer-events:none;background-image:var(--sprites);background-repeat:no-repeat}.life-player{position:absolute;left:48%;top:80%;transform:translate(-50%,-100%);transition:left .3s,top .3s;pointer-events:none;filter:drop-shadow(0 3px 1px #0004);font-size:clamp(21px,5vw,44px)}.life-bob{animation:lifeBob 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes lifeBob{50%{transform:translateY(4px)}}.life-wave{animation:lifeWave 3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes lifeWave{50%{transform:translateX(10px)}}.life-note{font-size:12px;color:inherit;opacity:.8;margin:4px 0}.life-nav{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}.life-nav button{flex:1;min-width:80px}@media(prefers-reduced-motion:reduce){.life-scene *{animation:none!important;transition:none!important}}';document.head.append(styles);
+const worldStyle=document.createElement('style');worldStyle.textContent=
+'#veil.life-world{background:#3a514b;backdrop-filter:none;z-index:20}#veil.life-world #modal{width:100%;height:100%;max-height:100%;border-radius:0;border:0;padding:0;background:#f9ecd1;box-shadow:none;animation:none}#veil.life-world #heading{flex:none;padding:8px max(10px,env(safe-area-inset-left));background:#f7e4b9;min-height:44px}#veil.life-world #body{flex:1;min-height:0;padding:8px max(10px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-bottom));touch-action:pan-y}#veil.life-world .life-scene{width:100%;max-width:1020px;max-height:58dvh;margin:0 auto 8px;aspect-ratio:16/9;min-height:150px}#veil.life-world .life-nav,#veil.life-world .strip{justify-content:center}#veil.life-world .life-player{width:clamp(25px,6vw,58px);font-size:0;z-index:2;display:flex;align-items:flex-end;justify-content:center}#veil.life-world .life-player .icon{flex:none;filter:drop-shadow(0 3px 2px #0006)}#veil.life-world .life-hot{z-index:3;min-height:30px;touch-action:manipulation}#lifeQuick{position:fixed;z-index:4;top:max(105px,calc(env(safe-area-inset-top) + 90px));left:8px;display:flex;flex-wrap:wrap;gap:4px;max-width:min(62vw,400px)}#lifeQuick button{font-size:12px;padding:5px 8px;min-height:28px;background:#fff2c8;color:#62442c;border:1px solid #ad804b;border-radius:8px;box-shadow:0 2px 3px #0004}#lifeQuick .version{font:10px system-ui;align-self:center;color:#fff9db;text-shadow:0 1px 2px #000;background:#564c3ab0;border-radius:4px;padding:3px 5px}@media(max-height:500px){#lifeQuick{top:68px;max-width:46vw}#veil.life-world #body{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-content:start;align-items:start;gap:5px 12px}#veil.life-world .life-scene{grid-row:span 8;max-height:74dvh;align-self:start;position:sticky;top:0}#veil.life-world .life-note{display:none}#veil.life-world .life-nav{grid-column:2}#veil.life-world #body>h3{margin:4px 0}}';
+document.head.append(worldStyle);
+const setWorld=()=>$('#veil').classList.toggle('life-world',!!$('#body').querySelector('.life-scene'));
+const baseClose=closeMenu;closeMenu=function(){baseClose();if(!S.crime)$('#veil').classList.remove('life-world')};
+const homeNames=['晴川老宅',...houses];
 const rect=(x,y,w,h,c,rx=0)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+rx+'" fill="'+c+'"/>';
 const ellipse=(x,y,rx,ry,c,cls='')=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="'+c+'" class="'+cls+'"/>';
 const line=(x,y,a,b,c,w=3)=>'<path d="M'+x+' '+y+' L'+a+' '+b+'" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" fill="none"/>';
@@ -1193,7 +1199,7 @@ function plant(x,y){return rect(x-15,y,30,26,'#b67551',3)+ellipse(x,y-10,12,26,'
 function animalArt(x,y,p){if(!p)return ellipse(x,y,40,15,'#ae8b70')+ellipse(x,y-4,34,13,'#f0d4aa');let col=p.type==='猫'?'#d5a16b':'#b98d69';return ellipse(x,y,30,18,col)+ellipse(x+20,y-18,20,18,col)+ellipse(x+7,y-32,7,10,col)+ellipse(x+31,y-32,7,10,col)+ellipse(x+15,y-19,2,3,'#3a3129')+ellipse(x+26,y-19,2,3,'#3a3129')+ellipse(x+22,y-12,4,3,'#584236')+line(x-26,y,x-42,y-20,col,9)}
 function hot(x,y,cmd,t){return '<button type="button" class="life-hot" style="left:'+x+'%;top:'+y+'%" data-do="'+cmd+'">'+t+'</button>'}
 function scene(kind,spots=[],detail=''){
- let z='',player=true;
+ let z='',player=true; const homeKind=['home','rest','kitchen','bath','pets','balcony','study','laundry','guestroom'].includes(kind);
  if(kind==='fish'){
   player=false;z=rect(0,0,640,360,'#c4e0dd')+ellipse(95,55,38,38,'#fff0b0')+'<path d="M0 160L100 77 180 145 288 61 390 160 515 86 640 152V230H0Z" fill="#8dac83"/>'+rect(0,161,640,199,'#73aeb7')+rect(0,160,640,17,'#b3cb88');
   for(let i=0;i<12;i++)z+='<path class="life-wave" d="M'+(i%4*172+16)+' '+(185+Math.floor(i/4)*62)+'q24 -7 48 0t48 0" fill="none" stroke="#cce9e5" stroke-width="3" opacity=".7"/>';
@@ -1201,34 +1207,41 @@ function scene(kind,spots=[],detail=''){
   z+=ellipse(159,260,30,10,'#785c49')+rect(145,209,29,48,'#678d79',7)+ellipse(160,197,20,20,'#e6b88b')+ellipse(160,185,23,9,'#bb925e')+line(171,221,301,119,'#664b39',5)+line(301,119,401,263,'#e8f3ed',1)+ellipse(401,263,6,9,'#d95e4e','life-bob');
   for(let i=0;i<3;i++)z+=ellipse(330+i*100,307-i*14,14,5,'#58909c','life-wave');
  }else{
-  let jail=kind==='jail';z=rect(0,0,640,360,jail?'#a8a9a4':'#e6d4b4')+rect(0,0,640,20,jail?'#686d70':'#a38265')+rect(0,210,640,150,jail?'#929895':'#c4aa86');
+  let jail=kind==='jail';const palette=[['#e6d4b4','#c4aa86','#a38265'],['#dce8d6','#b4c7ab','#749878'],['#e8d9e1','#c8a9bc','#9b718f'],['#d7e4ee','#a7bfcf','#6f95a7']][homeKind?residenceView:0];z=rect(0,0,640,360,jail?'#a8a9a4':palette[0])+rect(0,0,640,20,jail?'#686d70':palette[2])+rect(0,210,640,150,jail?'#929895':palette[1]);
   for(let i=0;i<6;i++)z+=line(0,218+i*27,640,218+i*27,jail?'#858b89':'#b29a7a',1);
   for(let i=0;i<8;i++)z+=line(320+(i-4)*45,210,i*110-65,360,jail?'#858b89':'#b29a7a',1);
   z+=jail?rect(250,40,140,75,'#6f797d',3)+rect(259,49,122,57,'#c3d3d4'):windowArt(264,39);
   if(jail){z+=bed(35,150)+rect(460,150,100,75,'#777f80',4)+ellipse(510,158,33,13,'#d3d8d2');for(let i=0;i<7;i++)z+=rect(254+i*21,40,5,75,'#646b6e');z+=line(402,54,402,240,'#525b5c',6);for(let i=0;i<6;i++)z+=line(411+i*32,52,411+i*32,240,'#626b6d',5);z+=labelArt(496,43,'监区');}
   else if(['dine','kitchen'].includes(kind)){z+=table(65,146)+table(442,146)+table(255,235)+rect(27,41,160,60,'#a97c59',6)+rect(32,45,150,13,'#ebd8b9');if(kind==='kitchen')z+=rect(439,36,160,65,'#849b93',5)+ellipse(473,55,13,10,'#384746')+ellipse(518,55,13,10,'#384746')+ellipse(563,55,13,10,'#384746');else z+=shelves(475,24);}
-  else if(['police','case','patrol','office','hall','rental'].includes(kind)){z+=shelves(36,43)+shelves(489,43)+table(258,165,'#96785c')+rect(285,124,60,38,'#50686d',4)+rect(312,160,7,12,'#50686d')+rect(38,196,134,45,'#6f9296',5)+rect(465,196,134,45,'#6f9296',5);if(['police','case','patrol'].includes(kind))z+=labelArt(320,25,'晴川警局');}
+  else if(['police','case','patrol','arrest','office','hall','rental'].includes(kind)){z+=shelves(36,43)+shelves(489,43)+table(258,165,'#96785c')+rect(285,124,60,38,'#50686d',4)+rect(312,160,7,12,'#50686d')+rect(38,196,134,45,'#6f9296',5)+rect(465,196,134,45,'#6f9296',5);if(['police','case','patrol','arrest'].includes(kind))z+=labelArt(320,25,'晴川警局');}
   else if(['pets','adopt','vet'].includes(kind)){z+=rect(36,56,150,82,'#9eb99a',8)+ellipse(110,111,55,22,'#e9c99b')+animalArt(110,96,life().pet)+animalArt(490,218,life().pet)+ellipse(215,225,23,10,'#789ba2')+ellipse(215,221,18,5,'#d5e7e1')+rect(442,56,150,82,'#b3c8bb',8)+shelves(262,104);if(kind==='vet')z+=rect(425,147,170,32,'#f1eadc',4)+rect(506,65,17,48,'#bc6256')+rect(490,81,49,16,'#bc6256');}
   else if(['market','mill','ranch','study','laundry'].includes(kind)){z+=shelves(36,42)+shelves(492,42)+table(257,179)+plant(217,144)+plant(421,144);if(kind==='mill')z+=ellipse(320,130,44,44,'#9c8c7e')+ellipse(320,130,14,14,'#615f58');if(kind==='laundry')z+=rect(445,173,70,65,'#e1e5dc',5)+ellipse(480,204,21,21,'#829d9c');}
   else if(kind==='karaoke'){z+=rect(185,42,270,100,'#453f5c',8)+rect(205,53,230,72,'#9b86b7')+rect(25,148,170,55,'#8d728f',9)+rect(445,148,170,55,'#8d728f',9)+table(260,220)+line(320,124,320,193,'#5c4f62',6)+ellipse(320,124,10,10,'#454053');}
   else if(kind==='bath'){z+=rect(47,93,194,92,'#f1efe2',18)+rect(59,104,170,70,'#a7d3d5',18)+rect(453,103,106,54,'#efe8d7',7)+ellipse(506,125,34,14,'#c4dce1')+rect(478,43,56,48,'#8fb5c1',6);}
   else if(['rest','guestroom'].includes(kind)){z+=bed(47,109)+bed(455,109)+shelves(265,116)+plant(222,182)}
   else {z+=rect(42,126,168,76,'#839f91',10)+rect(42,117,168,27,'#a2b7a2',10)+rect(52,147,148,39,'#b8c8ad',7)+table(262,212)+shelves(486,55)+plant(447,190);if(kind==='balcony')z+=plant(132,215)+plant(515,220)}
-  z+=rect(277,326,86,34,'#8a7159',4)+line(284,332,356,332,'#e6c8a3',2);
+  z+=rect(277,326,86,34,'#8a7159',4)+line(284,332,356,332,'#e6c8a3',2);if(homeKind)z+=labelArt(320,27,homeNames[residenceView]);
  }
- return '<div class="life-scene" data-life-scene="'+kind+'"><svg viewBox="0 0 640 360" aria-label="'+detail+'" role="img">'+z+'</svg>'+(player?'<div class="life-player" aria-hidden="true">🚶</div>':'')+spots.map(a=>hot(...a)).join('')+'</div><div class="life-note">'+(player?'点击室内地面移动，点击设施互动。':'鱼漂随水波浮动，观察下方时机条收竿。')+'</div>';
+ return '<div class="life-scene" data-life-scene="'+kind+'"><svg viewBox="0 0 640 360" aria-label="'+detail+'" role="img">'+z+'</svg>'+(player?'<div class="life-player" aria-hidden="true">'+icon('p00',42)+'</div>':'')+(['police','case','patrol','arrest','jail'].includes(kind)?'<div style="position:absolute;left:74%;top:52%;pointer-events:none;z-index:2">'+icon('p60',42)+'</div>':'')+spots.map(a=>hot(...a)).join('')+'</div><div class="life-note">'+(player?'点击室内地面移动，点击设施互动。':'鱼漂随水波浮动，观察下方时机条收竿。')+'</div>';
 }
 const nav=(list)=>'<div class="life-nav">'+list.map(i=>btn('room:'+i,rooms[i][0])).join('')+'</div>';
 function add(html,prepend=true){let b=$('#body');b.insertAdjacentHTML(prepend?'afterbegin':'beforeend',html)}
-function custom(title,html){menu='life';param=0;keys.clear();route=[];$('#modal').classList.remove('wide');$('#heading').innerHTML=button('close','‹','close')+title+'<small>'+icon('gold',24)+coins(S.money)+'</small>'+button('close','×','close');$('#body').innerHTML=html;$('#veil').hidden=false;$('#body').scrollTop=0}
+function custom(title,html){menu='life';param=0;keys.clear();route=[];$('#modal').classList.remove('wide');$('#heading').innerHTML=button('close','‹','close')+title+'<small>'+icon('gold',24)+coins(S.money)+'</small>'+button('close','×','close');$('#body').innerHTML=html;$('#veil').hidden=false;$('#body').scrollTop=0;setWorld()}
 let currentRoom=0;
 function room(i){if(!rooms[i])return;currentRoom=i;const [name,kind,obj,act]=rooms[i];let cmd=kind;
  if(kind==='office'||kind==='karaoke'||kind==='rental'){const index=[...S.lots].findIndex(x=>x===({office:1,karaoke:3,rental:4}[kind]));cmd=index>=0?'store:'+index:'build'}
  if(kind==='patrol')cmd='police';
- if(kind==='home')cmd='home';
- if(kind==='kitchen')cmd='meal:0';
+ if(kind==='home')cmd='roomUse:'+i;
+ if(kind==='kitchen')cmd=i===2?'roomUse:'+i:'meal:0';
  if(['bath','balcony','study','laundry','guestroom'].includes(kind))cmd='roomUse:'+i;
- custom(name,scene(kind,[[50,43,cmd,obj]],name)+hint(act)+strip(btn(cmd,act,'good'),btn('close','离开房间'))+nav(i<=4||i>=19?[0,1,2,3,4,19,20,21,22]:i>=7&&i<=9?[7,8,9]:[5,6,10,11,12,13,14,15,16,17,18]));
+ const domestic=i<=4||i>=19;
+ if(domestic&&previewHome)cmd='viewOnly';
+ const entry=domestic?homeNames[residenceView]+' · '+name:name;
+ let hotspots=[[50,43,cmd,obj],[50,94,'exitInterior','出门']];
+ if(i===0)hotspots.push([20,42,'room:1','卧室门'],[80,42,'room:2','厨房门']);
+ if(i===1)hotspots.push([80,43,'room:0','客厅门']);
+ if(i===4&&!previewHome)hotspots.push([77,63,'pets','照料宠物']);
+ custom(entry,scene(kind,hotspots,entry)+hint(domestic&&previewHome?'样板房参观，购买并入住后才能使用设施。':act)+strip(btn(cmd,domestic&&previewHome?'参观':act,'good'),btn('exitInterior','返回室外'),domestic&&!previewHome?btn('homeManage','房屋管理'):'')+nav(domestic?[0,1,2,3,4,19,20,21,22]:i>=7&&i<=9?[7,8,9]:[5,6,10,11,12,13,14,15,16,17,18]));
 }
 const dishes=[['番茄汤',65,22],['招牌套餐',135,55],['海湾晚餐',230,80]];
 function dining(){custom('河畔餐厅',scene('dine',[[20,50,'meal:0','番茄汤'],[80,50,'meal:1','招牌套餐'],[50,76,'meal:2','海湾晚餐']],'餐厅餐桌')+dishes.map((d,i)=>row('bread',d[0],d[1]+' 金币 · 恢复 '+d[2]+' 体力',btn('meal:'+i,'入座用餐','good'))).join('')+nav([5,6]))}
@@ -1238,30 +1251,67 @@ function petPage(kind){tickLife();let p=life().pet,html='';
  else html=scene('pets',[[34,65,'feedPet','食盆'],[77,63,'playPet','陪伴']],'宠物房')+(p?row('heart',p.type+(p.sick?' · 生病':' · 健康'),'饱食 '+p.food+'/100 · 健康 '+p.health+'/100 · 心情 '+p.mood+'/100',btn('feedPet','喂食 · 25','good')+btn('playPet','陪玩')):hint('还没有宠物，去宠物商店领养。'));
  custom(kind==='vet'?'宠物医院':kind==='adopt'?'宠物商店':'我的宠物',html+strip(btn('pets','宠物房'),btn('adopt','宠物商店'),btn('vet','宠物医院')));
 }
-function custody(){let l=life(),total=S.crime===2?5:1;custom('拘留所 · 服刑',scene('jail',[[18,54,'jailDay','床铺'],[80,56,'jailDay','每日作息']],'监室床铺与铁栏')+hint('服刑进度 '+l.jail+' / '+total+' 天。每完成一次作息记录推进一日；最终统一执行原判罚款和游戏日期结算。')+strip(btn(l.jail>=total?'serve':'jailDay',l.jail>=total?'办理释放':'完成本日作息','good')));menu='custody'}
+function custody(){
+ let l=life(),total=S.crime===2?5:1;
+ if(l.arrest===1){
+   custom('晴川警局 · 案件处理',scene('arrest',[[77,62,'enterJail','周警官'],[50,94,'enterJail','前往监区']],'警察、办案桌和监区入口')+dialog(S.crime===2?'虚构剧情：顾平已死亡。警官宣布判决，服刑五天。':'虚构剧情：失窃事件已处理，拘留一天。')+hint('判决罚款 '+Math.min(S.money,S.crime===2?2400:350)+' 金币。')+strip(btn('enterJail','接受判决 · 进入监狱','good')));menu='custody';return;
+ }
+ const done=l.jail>=total,task=['用餐','监区劳动','夜间休息'][l.jailTask];
+ custom('晴川监狱 · 第 '+Math.min(total,l.jail+1)+' 天',scene('jail',[[19,53,'jailTask:2','床铺'],[80,52,'jailTask:0','用餐'],[80,72,'jailTask:1','劳动']],'监室、铁栏、床铺及值班警官')+hint('刑期 '+l.jail+' / '+total+' 天 · '+(done?'刑期已满':task+'（'+(l.jailTask+1)+'/3）')+' · 模拟日期 第 '+(S.day+l.jail)+' 天')+strip(btn(done?'serve':'jailTask:'+l.jailTask,done?'办理释放':task,'good'))+strip(btn('export','导出存档')));menu='custody';
+}
+function enterHome(){residenceView=S.residence;previewHome=false;go(homeX());return room(0)}
+function enterHouse(i){if(i<0||i>=houses.length)return;residenceView=i+1;previewHome=S.residence!==i+1;go(lotsX[i]);return room(0)}
+function enterSite(x,which){go(x);return page(which)}
+const newSites=[['宠物商店',-400,128,'adopt'],['宠物医院',1460,128,'vet'],['河畔餐厅',1140,110,'dine'],['晴川监狱',2600,122,'prison']];
+const originalLabels=labels;labels=function(){originalLabels();for(const [n,x,y,cmd] of newSites)label(n,'site:'+cmd,x,y)};
+const originalRender=render;render=function(){originalRender();for(const [n,x,y,cmd] of newSites){
+ if(x<cx-90||x>cx+vw+90)continue;
+ const colors={adopt:['#b87561','#f4d9aa'],vet:['#6e9796','#ebead5'],dine:['#aa7353','#f4dbac'],prison:['#687780','#b5bbb3']}[cmd];
+ px(x-47,143,94,70,colors[1]);px(x-51,133,102,16,colors[0]);px(x-39,159,23,23,'#99c0c4');px(x+16,159,23,23,'#99c0c4');px(x-12,177,24,36,'#826e5d');px(x-50,212,100,5,'#b49f86');
+ if(cmd==='vet'){px(x-4,139,8,19,'#bf5a52');px(x-9,145,18,7,'#bf5a52')}
+ if(cmd==='prison')for(let j=0;j<3;j++){px(x-36+j*8,159,3,23,'#667079');px(x+18+j*8,159,3,23,'#667079')}
+ }};
+const originalAt=at;at=function(x,y){if(y>132&&y<215){let v=newSites.find(a=>Math.abs(x-a[1])<50);if(v)return 'site:'+v[3]}return originalAt(x,y)};
+function prisonVisit(){custom('晴川监狱 · 探访区',scene('jail',[[50,94,'exitInterior','离开']],'监狱探访区')+hint('这里可以探访，只有触发违法剧情并接受判决才会进入服刑状态。')+strip(btn('police','前往警局'),btn('exitInterior','离开')))}
+
 page=function(which,i=0){
  if(S.crime&&which!=='custody')return custody();
  if(which==='custody')return custody();
- if(which==='room')return room(i);
+ if(which==='room')return room(i);if(which==='prison')return prisonVisit();
  if(which==='dine')return dining();
  if(['pets','adopt','vet'].includes(which))return petPage(which);
  oldPage(which,i);
  if(which==='fish'||which==='reel')add(scene('fish',which==='fish'?[[62,75,'cast','抛竿']]:[[62,75,'catch','收竿']],'河边垂钓'));
- if(which==='home')add(scene('home',[[21,47,'room:0','客厅'],[50,32,'room:1','卧室'],[78,47,'room:4','宠物房']],'住宅内景')+nav([0,1,2,3,4,19,20,21,22]));
- if(which==='house')add(scene('home',[[50,46,'room:0','参观客厅']],'房屋样板间')+nav([0,1,2,3,19,20,21,22]));
+ if(which==='home')add(strip(btn('enterHome','进入我的家','good'))+scene('home',[[21,47,'enterHome','进入客厅']],'住宅内景'));
+ if(which==='house'){residenceView=i+1;add(scene('home',[[50,46,'enterHouse:'+i,'进入室内']],'房屋内景')+strip(btn('enterHouse:'+i,'进入这栋房子','good')))}
  if(which==='police')add(scene('police',[[50,46,'case','案卷'],[18,62,'service','巡逻'],[79,62,'room:8','档案室']],'警局办公室')+nav([7,8,9]));
  if(which==='case'||which==='inspect')add(scene('case',[[18,40,which==='inspect'?'readClue:'+i:'case','档案柜']],'案件调查室'));
  if(which==='store'&&S.lots[i]){let k=['office','dine','karaoke','rental'][S.lots[i]-1];add(scene(k,[[50,46,S.lots[i]===2?'dine':'store:'+i,'进入营业区']],'产业内部')+nav([[14],[5,6],[15],[16]][S.lots[i]-1]))}
  const more={market:[10],hall:[11],mill:[12],ranch:[13],lake:[5],work:[5,14,15,16],estate:[0,19],heart:[4,18],book:[4,5,17,18],travel:[5,7,17,18]};
  if(more[which])add(nav(more[which]),false);
  if(['market','hall','mill','ranch'].includes(which)){let k={market:10,hall:11,mill:12,ranch:13}[which];add(scene(rooms[k][1],[[50,46,'room:'+k,'进入室内']],'营业场所'))}
- if(which==='person'||which==='traveler'||which==='thief'||which==='police'){let n=which==='person'?i:which==='police'?3:which==='traveler'?4:5; if(which!=='traveler'||!S.grave){let wealth=[780,1250,960,1800,540,90][n]+Math.max(0,S.day-1)*[46,62,53,75,38,4][n];add(row('gold','人物持有金币 '+coins(Math.max(0,wealth-life().npcSpent[n])),'居民个人模拟钱包 · 随游戏日期增长'),false)}}
+ if(which==='traveler'&&!S.grave)add(strip(btn('conflict','冲突剧情（虚构）')),false);if(which==='travel')add(strip(btn('enterHome','回家'),btn('site:adopt','宠物商店'),btn('site:vet','宠物医院'),btn('site:dine','餐厅'),btn('police','警局'),btn('site:prison','监狱')),false);if(which==='person'||which==='traveler'||which==='thief'||which==='police'){let n=which==='person'?i:which==='police'?3:which==='traveler'?4:5; if(which!=='traveler'||!S.grave){let wealth=[780,1250,960,1800,540,90][n]+Math.max(0,S.day-1)*[46,62,53,75,38,4][n];add(row('gold','人物持有金币 '+coins(Math.max(0,wealth-life().npcSpent[n])),'居民个人模拟钱包 · 随游戏日期增长'),false)}}
+ setWorld();
 };
 dispatch=function(cmd){
  let [op,st]=cmd.split(':'),i=Number(st||0),l=life(),p=l.pet;
- if(S.crime&&!['jailDay','serve','export'].includes(op))return custody();
- if(op==='jailDay'){if(!S.crime)return; l.jail=Math.min(S.crime===2?5:1,l.jail+1);save();return custody()}
- if(op==='serve'){if(S.crime&&l.jail<(S.crime===2?5:1))return custody();l.jail=0;let result=oldDispatch(cmd);save();return result}
+ if(S.crime&&!['enterJail','jailTask','serve','export'].includes(op))return custody();
+ if(op==='enterJail'){if(!S.crime)return;l.arrest=2;hero.x=2600;hero.y=268;cam=2600;save();return custody()}
+ if(op==='jailTask'){if(!S.crime||l.arrest===1||l.jail>=(S.crime===2?5:1))return custody();if(i!==l.jailTask)return toast('请按今日作息顺序完成');l.jailTask++;if(l.jailTask===3){l.jailTask=0;l.jail++}save();return custody()}
+ if(op==='serve'){if(!S.crime||l.jail<(S.crime===2?5:1))return custody();l.jail=0;l.jailTask=0;l.arrest=0;let result=oldDispatch(cmd);save();return result}
+ if(op==='crime'){if(action(32,i)){l.arrest=1;l.jail=0;l.jailTask=0;hero.x=1730;hero.y=268;cam=1730;save();return custody()}return}
+ if(op==='enterHome'||op==='home')return enterHome();
+ if(op==='homeManage')return page('home');
+ if(op==='enterHouse')return enterHouse(i);
+ if(op==='house'&&S.residence===i+1)return enterHouse(i);
+ if(op==='goto'&&i===homeX())return enterHome();
+ if(op==='exitInterior'){previewHome=false;return closeMenu()}
+ if(op==='viewOnly')return toast('当前是参观模式，请先购买并入住');
+ if(op==='site'){const site=newSites.find(v=>v[3]===st);if(site)return enterSite(site[1],st);return}
+ if(op==='police')return enterSite(1730,'police');
+ if(op==='traveler')return enterSite(2090,'traveler');
+ if(op==='move'){let before=S.residence;oldDispatch(cmd);if(S.residence!==before)return enterHome();return}
+ if(op==='sleep'){oldDispatch(cmd);if(!S.crime){residenceView=S.residence;previewHome=false;return room(1)}return}
  if(op==='room')return room(i);
  if(['dine','pets','adopt','vet'].includes(op))return page(op);
  if(op==='roomUse'){if(spend(0,20)){set('energy',Math.min(C.maximum(),S.energy+8));save();hud();toast('活动完成 · 体力 +8');room(i)}return}
@@ -1273,8 +1323,8 @@ dispatch=function(cmd){
  return oldDispatch(cmd)
 };
 document.addEventListener('click',e=>{let v=e.target.closest('.life-scene');if(!v||e.target.closest('button'))return;let p=v.querySelector('.life-player');if(!p)return;let r=v.getBoundingClientRect();p.style.left=Math.max(5,Math.min(95,(e.clientX-r.left)*100/r.width))+'%';p.style.top=Math.max(58,Math.min(96,(e.clientY-r.top)*100/r.height))+'%'});
-const navBar=$('#tools');if(navBar){const b=document.createElement('button');b.className='panel';b.dataset.do='pets';b.textContent='宠物';navBar.after(b);b.style.cssText='position:fixed;bottom:calc(88px + env(safe-area-inset-bottom));right:10px;z-index:5;padding:8px 12px;'}
-tickLife();save();if(S.crime)custody();
+const quick=document.createElement('div');quick.id='lifeQuick';quick.innerHTML=[['enterHome','回家'],['site:adopt','宠物商店'],['pets','我的宠物'],['site:vet','宠物医院'],['site:dine','餐厅'],['police','警局'],['site:prison','监狱'],['traveler','旅商剧情']].map(([cmd,n])=>button(cmd,n,'')).join('')+'<span class="version">场景更新 v8.2</span>';document.body.append(quick);
+tickLife();save();labels();if(S.crime)custody();
 })();
 
 </script>
