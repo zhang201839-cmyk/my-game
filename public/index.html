@@ -1149,12 +1149,13 @@ if(S.crime)page('custody');
 // Interactive interiors and daily life expansion. The original WASM save is retained.
 (function(){
 const oldPage=page,oldDispatch=dispatch,oldRestore=restore,oldAction=action;
-const fresh=()=>({pet:null,lastDay:S.day,jail:0,jailTask:0,arrest:0,dirty:Array(36).fill(0),butler:false,wages:0,goods:Array(10).fill(0),health:100,incidentDay:-1,incidentOpen:false,chats:Array(8).fill(0),npcSpent:[0,0,0,0,0,0]});
+const fresh=()=>({pet:null,lastDay:S.day,jail:0,jailTask:0,arrest:0,dirty:Array(36).fill(0),butler:false,wages:0,goods:Array(10).fill(0),health:100,incidentDay:-1,incidentOpen:false,chats:Array(8).fill(0),journey:Array(4).fill(0),hotelUntil:0,hotelType:0,hotelOwned:false,hotelStock:0,hotelIncome:0,hotelStaff:false,hunger:85,fun:75,hygiene:85,bank:0,deadMask:0,crimeTarget:0,choices:Array(8).fill(0),npcSpent:[0,0,0,0,0,0]});
 const clampLife=(n,max)=>Number.isInteger(n)?Math.max(0,Math.min(max,n)):0;
 function normalize(v){
  const x=fresh();if(!v||typeof v!=='object')return x;
  x.lastDay=Math.min(S.day,Math.max(1,clampLife(v.lastDay,1000000000)));
  x.jail=S.crime?clampLife(v.jail,S.crime===2?5:1):0; x.jailTask=S.crime?clampLife(v.jailTask,2):0; x.arrest=S.crime?clampLife(v.arrest,4):0; x.dirty=x.dirty.map((_,i)=>clampLife(v.dirty?.[i],100));x.butler=!!v.butler;x.wages=clampLife(v.wages,1000000000);x.goods=x.goods.map((_,i)=>clampLife(v.goods?.[i],999));x.health=v.health===undefined?100:clampLife(v.health,100);x.incidentDay=Number.isInteger(v.incidentDay)?Math.max(-1,Math.min(5,v.incidentDay)):-1;x.incidentOpen=!!v.incidentOpen&&!!S.crime;x.chats=x.chats.map((_,i)=>clampLife(v.chats?.[i],1000000));
+ x.journey=x.journey.map((_,i)=>clampLife(v.journey?.[i],[5,5,5,5][i]));x.hotelUntil=clampLife(v.hotelUntil,1000000000);x.hotelType=clampLife(v.hotelType,2);x.hotelOwned=!!v.hotelOwned;x.hotelStock=clampLife(v.hotelStock,30);x.hotelIncome=clampLife(v.hotelIncome,1000000000);x.hotelStaff=!!v.hotelStaff;x.hunger=v.hunger===undefined?85:clampLife(v.hunger,100);x.fun=v.fun===undefined?75:clampLife(v.fun,100);x.hygiene=v.hygiene===undefined?85:clampLife(v.hygiene,100);x.bank=clampLife(v.bank,1000000000);x.deadMask=clampLife(v.deadMask,7);x.crimeTarget=S.crime?clampLife(v.crimeTarget,3):0;x.choices=x.choices.map((_,i)=>clampLife(v.choices?.[i],2));
  x.npcSpent=x.npcSpent.map((_,i)=>clampLife(v.npcSpent?.[i],100000000));
  if(v.pet&&['猫','狗'].includes(v.pet.type))x.pet={type:v.pet.type,food:clampLife(v.pet.food,100),health:clampLife(v.pet.health,100),mood:clampLife(v.pet.mood,100),sick:!!v.pet.sick,clean:v.pet.clean===undefined?90:clampLife(v.pet.clean,100),ill:clampLife(v.pet.ill,3)};
  return x;
@@ -1172,7 +1173,10 @@ function tickLife(){
  for(let k=0;k<9;k++)l.dirty[start+k]=Math.min(100,Math.max(0,l.dirty[start+k]-paid*50)+(days-paid)*(k>=2&&k<=4?22:15));
  if(p){p.food=Math.max(0,Math.min(100,p.food+paid*20)-(days-paid)*30);p.mood=Math.max(0,Math.min(100,p.mood+paid*10)-(days-paid)*15);p.clean=Math.max(0,Math.min(100,(p.clean??90)+paid*25)-(days-paid)*18);
  if(p.food<30||p.clean<25||l.dirty[start+4]>=75){p.health=Math.max(0,p.health-20*Math.min(days,5));p.sick=true;p.ill=p.food<30?1:p.clean<25?2:3}}
- if(!S.crime)l.health=Math.min(100,l.health+Math.min(days,20)*4);
+ l.hunger=Math.max(0,l.hunger-22*days);l.fun=Math.max(0,l.fun-12*days);l.hygiene=Math.max(0,l.hygiene-18*days);
+ if(!S.crime){l.health=Math.max(0,Math.min(100,l.health+(l.hunger<20||l.hygiene<20?-6:4)*Math.min(days,20)));
+ if(l.hotelOwned){let booked=Math.min(l.hotelStock,Math.min(days,30)*(l.hotelStaff?3:1));let profit=booked*165;let wage=l.hotelStaff?Math.min(S.money+profit,Math.min(days,30)*60):0;set('money',S.money+profit-wage);set('earnings',S.earnings+profit);l.hotelStock-=booked;l.hotelIncome=Math.min(1000000000,l.hotelIncome+profit-wage)}
+ }
  }
  l.lastDay=S.day;
 }
@@ -1222,7 +1226,7 @@ function scene(kind,spots=[],detail=''){
   z+=jail?rect(250,40,140,75,'#6f797d',3)+rect(259,49,122,57,'#c3d3d4'):windowArt(264,39);
   if(jail){z+=bed(35,150)+rect(460,150,100,75,'#777f80',4)+ellipse(510,158,33,13,'#d3d8d2');for(let i=0;i<7;i++)z+=rect(254+i*21,40,5,75,'#646b6e');z+=line(402,54,402,240,'#525b5c',6);for(let i=0;i<6;i++)z+=line(411+i*32,52,411+i*32,240,'#626b6d',5);z+=labelArt(496,43,'监区');}
   else if(['dine','kitchen'].includes(kind)){z+=table(65,146)+table(442,146)+table(255,235)+rect(27,41,160,60,'#a97c59',6)+rect(32,45,150,13,'#ebd8b9');if(kind==='kitchen')z+=rect(439,36,160,65,'#849b93',5)+ellipse(473,55,13,10,'#384746')+ellipse(518,55,13,10,'#384746')+ellipse(563,55,13,10,'#384746');else z+=shelves(475,24);}
-  else if(kind==='court'){z+=rect(190,52,260,91,'#8b614a',5)+rect(206,48,228,14,'#bc9263')+labelArt(320,39,'晴川法院')+rect(48,154,150,55,'#a47953',5)+rect(443,154,150,55,'#a47953',5)+rect(232,232,176,42,'#866849',5);for(let j=0;j<3;j++){z+=rect(52+j*52,270,42,24,'#9d785a',3)+rect(430+j*52,270,42,24,'#9d785a',3)}}else if(kind==='goods'){z+=shelves(38,45)+shelves(490,45)+table(258,170)+labelArt(320,30,'百货与收藏品')}else if(['police','case','patrol','arrest','office','hall','rental'].includes(kind)){z+=shelves(36,43)+shelves(489,43)+table(258,165,'#96785c')+rect(285,124,60,38,'#50686d',4)+rect(312,160,7,12,'#50686d')+rect(38,196,134,45,'#6f9296',5)+rect(465,196,134,45,'#6f9296',5);if(['police','case','patrol','arrest'].includes(kind))z+=labelArt(320,25,'晴川警局');}
+  else if(kind==='court'){z+=rect(190,52,260,91,'#8b614a',5)+rect(206,48,228,14,'#bc9263')+labelArt(320,39,'晴川法院')+rect(48,154,150,55,'#a47953',5)+rect(443,154,150,55,'#a47953',5)+rect(232,232,176,42,'#866849',5);for(let j=0;j<3;j++){z+=rect(52+j*52,270,42,24,'#9d785a',3)+rect(430+j*52,270,42,24,'#9d785a',3)}}else if(kind==='hotel'){z+=rect(35,50,185,92,'#a78262',8)+rect(42,48,172,18,'#d5c19b')+labelArt(124,37,'前台')+rect(450,100,135,86,'#789b94',10)+table(260,220)+plant(420,178)+plant(220,160)+rect(520,25,66,70,'#c4a17a',3)+labelArt(550,65,'电梯')}else if(kind==='hotelroom'){z+=bed(45,105)+table(266,196)+rect(468,85,108,96,'#e3e2d6',8)+ellipse(521,126,36,23,'#a8ccd1')+plant(419,186)+labelArt(320,30,'海湾客房')}else if(kind==='clinic'){z+=bed(40,120)+rect(445,65,135,135,'#d4e2df',5)+rect(502,80,20,55,'#b75750')+rect(485,97,55,20,'#b75750')+table(260,180)}else if(kind==='bank'){z+=rect(40,55,560,70,'#9b8168',7)+rect(60,48,520,17,'#dec8a2')+rect(260,145,120,80,'#737d7e',6)+ellipse(320,185,25,25,'#c4c6b7')+labelArt(320,35,'晴川银行')}else if(kind==='goods'){z+=shelves(38,45)+shelves(490,45)+table(258,170)+labelArt(320,30,'百货与收藏品')}else if(['police','case','patrol','arrest','office','hall','rental'].includes(kind)){z+=shelves(36,43)+shelves(489,43)+table(258,165,'#96785c')+rect(285,124,60,38,'#50686d',4)+rect(312,160,7,12,'#50686d')+rect(38,196,134,45,'#6f9296',5)+rect(465,196,134,45,'#6f9296',5);if(['police','case','patrol','arrest'].includes(kind))z+=labelArt(320,25,'晴川警局');}
   else if(['pets','adopt','vet'].includes(kind)){z+=rect(36,56,150,82,'#9eb99a',8)+ellipse(110,111,55,22,'#e9c99b')+animalArt(110,96,life().pet)+animalArt(490,218,life().pet)+ellipse(215,225,23,10,'#789ba2')+ellipse(215,221,18,5,'#d5e7e1')+rect(442,56,150,82,'#b3c8bb',8)+shelves(262,104);if(kind==='vet')z+=rect(425,147,170,32,'#f1eadc',4)+rect(506,65,17,48,'#bc6256')+rect(490,81,49,16,'#bc6256');}
   else if(['market','mill','ranch','study','laundry'].includes(kind)){z+=shelves(36,42)+shelves(492,42)+table(257,179)+plant(217,144)+plant(421,144);if(kind==='mill')z+=ellipse(320,130,44,44,'#9c8c7e')+ellipse(320,130,14,14,'#615f58');if(kind==='laundry')z+=rect(445,173,70,65,'#e1e5dc',5)+ellipse(480,204,21,21,'#829d9c');}
   else if(kind==='karaoke'){z+=rect(185,42,270,100,'#453f5c',8)+rect(205,53,230,72,'#9b86b7')+rect(25,148,170,55,'#8d728f',9)+rect(445,148,170,55,'#8d728f',9)+table(260,220)+line(320,124,320,193,'#5c4f62',6)+ellipse(320,124,10,10,'#454053');}
@@ -1268,7 +1272,7 @@ function custody(){
  if(l.arrest===4){custom('警察到达 · 逮捕',scene('arrest',[[77,62,'policeHearing','周警官']],'警察与被捕人物')+dialog('警察已介入虚构冲突事件，角色被带往警局。')+strip(btn('policeHearing','前往警局','good')));menu='custody';return}
  if(l.arrest===3){custom('晴川法院 · 审理',scene('court',[[50,38,'enterJail','法官宣判']],'法院审判席、法官和旁听区')+dialog('法官作出游戏判决：'+(S.crime===2?'服刑五个游戏日，罚款上限2400金币。':'拘留一个游戏日，罚款上限350金币。'))+strip(btn('enterJail','接受判决 · 押送监狱','good')));menu='custody';return}
  if(l.arrest===1){
-   custom('晴川警局 · 案件处理',scene('arrest',[[77,62,'courtHearing','周警官'],[50,94,'courtHearing','前往法院']],'警察、办案桌和监区入口')+dialog(S.crime===2?'虚构剧情：顾平已死亡。警方记录案件，移交法院审理。':'虚构剧情：失窃事件已处理，拘留一天。')+hint('判决罚款 '+Math.min(S.money,S.crime===2?2400:350)+' 金币。')+strip(btn('courtHearing','移交法院 · 出庭','good')));menu='custody';return;
+   custom('晴川警局 · 案件处理',scene('arrest',[[77,62,'courtHearing','周警官'],[50,94,'courtHearing','前往法院']],'警察、办案桌和监区入口')+dialog(S.crime===2?'虚构剧情：'+(l.crimeTarget?people[l.crimeTarget-1]:'顾平')+'已死亡。警方记录案件，移交法院审理。':'虚构剧情：失窃事件已处理，拘留一天。')+hint('判决罚款 '+Math.min(S.money,S.crime===2?2400:350)+' 金币。')+strip(btn('courtHearing','移交法院 · 出庭','good')));menu='custody';return;
  }
  const done=l.jail>=total,task=['用餐','监区劳动','夜间休息'][l.jailTask];if(l.incidentOpen){custom('监区冲突',scene('jail',[[74,53,'jailSafe','呼叫狱警']],'监区犯人与狱警')+dialog('一名犯人推搡并打了你。健康下降12点。')+strip(btn('jailSafe','请求狱警帮助','good')));menu='custody';return}
  custom('晴川监狱 · 第 '+Math.min(total,l.jail+1)+' 天',scene('jail',[[19,53,'jailTask:2','床铺'],[80,52,'jailTask:0','用餐'],[80,72,'jailTask:1','劳动']],'监室、铁栏、床铺及值班警官')+hint('刑期 '+l.jail+' / '+total+' 天 · '+(done?'刑期已满':task+'（'+(l.jailTask+1)+'/3）')+' · 模拟日期 第 '+(S.day+l.jail)+' 天 · 健康 '+l.health+'/100')+strip(btn(done?'serve':'jailTask:'+l.jailTask,done?'办理释放':task,'good'))+strip(btn('export','导出存档')));menu='custody';
@@ -1276,11 +1280,11 @@ function custody(){
 function enterHome(){residenceView=S.residence;previewHome=false;go(homeX());return room(0)}
 function enterHouse(i){if(i<0||i>=houses.length)return;residenceView=i+1;previewHome=S.residence!==i+1;go(lotsX[i]);return room(0)}
 function enterSite(x,which){go(x);return page(which)}
-const newSites=[['宠物商店',-400,128,'adopt'],['宠物医院',1460,128,'vet'],['河畔餐厅',1140,110,'dine'],['晴川监狱',2600,122,'prison'],['晴川法院',1860,128,'court'],['综合百货',395,128,'goods']];
+const newSites=[['宠物商店',-400,128,'adopt'],['宠物医院',1460,128,'vet'],['河畔餐厅',1140,110,'dine'],['晴川监狱',2600,122,'prison'],['晴川法院',1860,128,'court'],['综合百货',395,128,'goods'],['白帆酒店',-1010,128,'hotel'],['社区诊所',-95,128,'clinic'],['晴川银行',800,128,'bank']];
 const originalLabels=labels;labels=function(){originalLabels();for(const [n,x,y,cmd] of newSites)label(n,'site:'+cmd,x,y)};
 const originalRender=render;render=function(){originalRender();for(const [n,x,y,cmd] of newSites){
  if(x<cx-90||x>cx+vw+90)continue;
- const colors={adopt:['#b87561','#f4d9aa'],vet:['#6e9796','#ebead5'],dine:['#aa7353','#f4dbac'],prison:['#687780','#b5bbb3'],court:['#86745d','#ded5c0'],goods:['#ad8565','#e8c9a0']}[cmd];
+ const colors={adopt:['#b87561','#f4d9aa'],vet:['#6e9796','#ebead5'],dine:['#aa7353','#f4dbac'],prison:['#687780','#b5bbb3'],court:['#86745d','#ded5c0'],goods:['#ad8565','#e8c9a0'],hotel:['#7d8d9d','#e8ddc9'],clinic:['#73988c','#e9f0de'],bank:['#8c7964','#e5d8b8']}[cmd];
  px(x-47,143,94,70,colors[1]);px(x-51,133,102,16,colors[0]);px(x-39,159,23,23,'#99c0c4');px(x+16,159,23,23,'#99c0c4');px(x-12,177,24,36,'#826e5d');px(x-50,212,100,5,'#b49f86');
  if(cmd==='vet'){px(x-4,139,8,19,'#bf5a52');px(x-9,145,18,7,'#bf5a52')}
  if(cmd==='prison')for(let j=0;j<3;j++){px(x-36+j*8,159,3,23,'#667079');px(x+18+j*8,159,3,23,'#667079')}
@@ -1323,8 +1327,8 @@ dispatch=function(cmd){
  if(op==='jailSafe'){if(S.crime&&l.incidentOpen){l.incidentOpen=false;l.health=Math.min(100,l.health+6);save()}return custody()}
  if(op==='enterJail'){if(!S.crime||l.arrest!==3)return custody();l.arrest=2;hero.x=2600;hero.y=268;cam=2600;save();return custody()}
  if(op==='jailTask'){if(!S.crime||![0,2].includes(l.arrest)||l.incidentOpen||l.jail>=(S.crime===2?5:1))return custody();if(i!==l.jailTask)return toast('请按今日作息顺序完成');if(i===1&&l.incidentDay!==l.jail){l.incidentDay=l.jail;l.incidentOpen=true;l.health=Math.max(0,l.health-12);save();return custody()}l.jailTask++;if(l.jailTask===3){l.jailTask=0;l.jail++}save();return custody()}
- if(op==='serve'){if(!S.crime||l.jail<(S.crime===2?5:1))return custody();l.jail=0;l.jailTask=0;l.arrest=0;l.incidentDay=-1;l.incidentOpen=false;let result=oldDispatch(cmd);save();return result}
- if(op==='crime'){if(action(32,i)){l.arrest=4;l.jail=0;l.jailTask=0;l.incidentDay=-1;l.incidentOpen=false;hero.x=2090;hero.y=268;cam=2090;save();return custody()}return}
+ if(op==='serve'){if(!S.crime||l.jail<(S.crime===2?5:1))return custody();l.jail=0;l.jailTask=0;l.arrest=0;l.incidentDay=-1;l.incidentOpen=false;l.crimeTarget=0;let result=oldDispatch(cmd);save();return result}
+ if(op==='crime'){if(action(32,i)){l.crimeTarget=0;l.arrest=4;l.jail=0;l.jailTask=0;l.incidentDay=-1;l.incidentOpen=false;hero.x=2090;hero.y=268;cam=2090;save();return custody()}return}
  if(op==='butler')return butlerPage();
  if(op==='butlerHire'){if(!l.butler&&S.money>=90){l.butler=true;save();toast('已聘用管家，次日结算工资')}else if(!l.butler)toast('金币不足');return butlerPage()}
  if(op==='butlerFire'){l.butler=false;save();return butlerPage()}
@@ -1349,16 +1353,102 @@ dispatch=function(cmd){
  if(op==='sleep'){oldDispatch(cmd);if(!S.crime){residenceView=S.residence;previewHome=false;return room(1)}return}
  if(op==='room')return room(i);
  if(['dine','pets','adopt','vet'].includes(op))return page(op);
- if(op==='roomUse'){if(spend(0,20)){set('energy',Math.min(C.maximum(),S.energy+8));save();hud();toast('活动完成 · 体力 +8');room(i)}return}
- if(op==='meal'){let d=dishes[i];if(d&&spend(d[1],30)){set('energy',Math.min(C.maximum(),S.energy+d[2]));save();hud();toast('用餐完成 · '+d[0]);dining()}return}
+ if(op==='roomUse'){if(spend(0,20)){if(i===3||i===21)l.hygiene=Math.min(100,l.hygiene+45);if(i===0||i===19||i===20)l.fun=Math.min(100,l.fun+18);if(i===2)l.hunger=Math.min(100,l.hunger+12);set('energy',Math.min(C.maximum(),S.energy+8));save();hud();toast('活动完成 · 体力 +8');room(i)}return}
+ if(op==='meal'){let d=dishes[i];if(d&&spend(d[1],30)){l.choices[0]=1;l.hunger=Math.min(100,l.hunger+Math.floor(d[2]*.8));l.fun=Math.min(100,l.fun+8);set('energy',Math.min(C.maximum(),S.energy+d[2]));save();hud();toast('用餐完成 · '+d[0]);dining()}return}
  if(op==='adoptPet'){if(p||![0,1].includes(i))return;if(spend(i?450:300,20)){l.pet={type:i?'狗':'猫',food:80,health:100,mood:80,sick:false,clean:90,ill:0};l.lastDay=S.day;save();hud();petPage('pets')}return}
  if(op==='feedPet'||op==='playPet'||op==='healPet'){if(!p)return petPage('adopt');if(op==='healPet'&&!p.sick)return petPage('vet');if(op==='feedPet'&&p.food===100)return toast('宠物已经吃饱了');if(op==='playPet'&&p.mood===100)return toast('宠物现在很开心');if(!spend(op==='feedPet'?(l.goods[1]?0:25):op==='healPet'?160:0,op==='healPet'?45:15))return;
   if(op==='feedPet'){if(l.goods[1])l.goods[1]--;p.food=Math.min(100,p.food+35)}if(op==='playPet')p.mood=Math.min(100,p.mood+25);if(op==='healPet'){p.sick=false;p.health=100;p.ill=0}save();hud();toast(op==='healPet'?'治疗完成':op==='feedPet'?'喂食完成':'陪玩完成');return petPage(op==='healPet'?'vet':'pets')}
  if((op==='talk'||op==='give')&&i>=0&&i<3){let before=S.hearts[i],result=oldDispatch(cmd);if(S.hearts[i]>before){l.npcSpent[i]=Math.max(0,l.npcSpent[i]-5);save()}return result}
  return oldDispatch(cmd)
 };
+
+ // V8.4: connected life, hospitality, authored dialogue and multi-stage quests.
+ const priorPage=page,priorDispatch=dispatch,priorAt=at,priorRender=render;
+ const isDead=i=>i>=0&&i<3&&!!(life().deadMask&(1<<i));
+ const stages=[
+ {name:'海湾美食节',reward:1250,steps:[
+ ['向林夏打听美食节','与林夏交流后筹备节日。',()=>life().chats[0]>0,'npcChat:0'],
+ ['筹集蔬菜与河鱼','提交番茄2份、河鱼2条。',()=>S.items[3]>=2&&S.items[9]>=2,'farm'],
+ ['试吃菜单','在餐厅用餐，饱食度至少75。',()=>life().hunger>=75&&life().choices[0]===1,'site:dine'],
+ ['筹备住宿','入住酒店或拥有酒店。',()=>life().hotelUntil>S.day||life().hotelOwned,'site:hotel']]},
+ {name:'温暖的小家',reward:950,steps:[
+ ['领养宠物','在宠物商店领养一只猫或狗。',()=>!!life().pet,'site:adopt'],
+ ['准备生活物资','购买宠物粮和清洁包各一份。',()=>life().goods[1]>=1&&life().goods[2]>=1,'site:goods'],
+ ['健康与整洁','宠物健康至少80且清洁至少70。',()=>!!life().pet&&life().pet.health>=80&&life().pet.clean>=70&&!life().pet.sick,'pets'],
+ ['安排家政','聘请管家或将当前住宅每个房间打扫至20以下。',()=>life().butler||life().dirty.slice(S.residence*9,S.residence*9+9).every(n=>n<=20),'butler']]},
+ {name:'酒店经营挑战',reward:2400,steps:[
+ ['储备启动资金','钱包或银行合计达到4500。',()=>S.money+life().bank>=4500,'site:bank'],
+ ['购置白帆酒店','成为酒店业主。',()=>life().hotelOwned,'site:hotel'],
+ ['储备客房物资','酒店库存至少6份。',()=>life().hotelStock>=6,'site:hotel'],
+ ['获得营业收入','酒店累计净收入至少600。',()=>life().hotelIncome>=600,'site:hotel']]},
+ {name:'社区守护者',reward:1800,steps:[
+ ['协助警局','完成一次社区巡逻。',()=>S.service>0,'police'],
+ ['调查失窃','至少追回一次失物。',()=>S.recovered>0,'police'],
+ ['解开雾夜来信','收集证据并结案。',()=>!!S.solved,'case'],
+ ['重建社区信任','声望达到65。',()=>S.trust>=65,'police']]}
+ ];
+ function questsLife(){
+  custom('小镇委托 · 多阶段任务',hint('四条委托线，每条有四个阶段，按顺序完成并领取奖励。任务进度随存档保留。')+stages.map((q,i)=>{let n=life().journey[i];return '<h3>'+q.name+' · '+Math.min(n,4)+'/4</h3>'+ (n===5?hint('已领取 '+q.reward+' 金币'):n===4?strip(btn('questStep:'+i,'领取 '+q.reward+' 金币','good')):hint(q.steps[n][0]+'：'+q.steps[n][1])+strip(btn(q.steps[n][3],'前往'),btn('questStep:'+i,'提交阶段','good',!q.steps[n][2]()))) }).join('')+strip(btn('book','原有手账'),btn('close','返回')));
+ }
+ function questStep(i){let q=stages[i],l=life();if(!q)return;let n=l.journey[i];if(n===5)return questsLife();if(n===4){if(!spend(0,0))return;set('money',S.money+q.reward);set('earnings',S.earnings+q.reward);l.journey[i]=5;toast('委托完成 +'+q.reward+' 金币')}else{if(!q.steps[n][2]())return toast('尚未满足条件');if(i===0&&n===1){S.items[3]-=2;S.items[9]-=2}if(i===1&&n===1){l.goods[1]--;l.goods[2]--}l.journey[i]++;toast('任务阶段完成')}save();hud();return questsLife()}
+ const hotelPrices=[120,240,420],hotelNames=['标准间','海景房','套房'];
+ function hotelPage(){
+ let l=life(),active=l.hotelUntil>S.day;
+ custom('白帆酒店 · 前台',scene('hotel',[[20,35,'hotelLobby','前台'],[85,25,active?'hotelRoom':'hotelLobby','客房入口']],'酒店大堂与前台')+(active?hint('已入住 '+hotelNames[l.hotelType]+'，有效至第'+l.hotelUntil+'天。')+strip(btn('hotelRoom','进入客房','good'),btn('hotelCheckout','退房')):hotelNames.map((n,i)=>row('home00',n,hotelPrices[i]+' 金币 / 晚',btn('hotelBook:'+i,'办理入住','good'))).join(''))+ '<h3>酒店经营</h3>'+ (l.hotelOwned?row('gold','酒店累计净收入 '+coins(l.hotelIncome),'客房物资 '+l.hotelStock+'/30 · '+(l.hotelStaff?'已雇用员工':'自行管理'))+strip(btn('hotelSupply','采购3份 · 150'),btn('hotelStaff',l.hotelStaff?'解聘员工':'雇员 · 60/日'),btn('hotelWork','前台接待 · 赚120')):strip(btn('hotelBuy','购买酒店 · 4500','good')))+strip(btn('site:dine','酒店餐饮'),btn('questsLife','经营委托')));
+ }
+ function hotelRoom(){let l=life();if(l.hotelUntil<=S.day)return hotelPage();custom('白帆酒店 · '+hotelNames[l.hotelType],scene('hotelroom',[[18,48,'hotelSleep','床铺'],[82,41,'hotelWash','浴室'],[50,94,'hotelLobby','大堂']],'酒店独立客房')+strip(btn('hotelSleep','住宿过夜','good'),btn('hotelWash','洗澡'),btn('hotelLobby','回大堂'),btn('site:dine','用餐')))}
+ function dailyLife(){let l=life();custom('生活状态',row('heart','健康 '+l.health+'/100','饱食 '+l.hunger+'/100 · 卫生 '+l.hygiene+'/100 · 娱乐 '+l.fun+'/100')+hint('每日消耗生活状态，长期缺乏食物或清洁会损失健康。')+strip(btn('site:dine','吃饭'),btn('enterHome','回家'),btn('site:clinic','看病'),btn('lifeLeisure','散步娱乐'),btn('site:hotel','酒店'),btn('site:bank','银行'),btn('inventoryLife','物品背包'),btn('questsLife','任务')))}
+ function clinic(){custom('社区诊所',scene('clinic',[[50,50,'clinicTreat','医生']],'诊所诊疗室')+hint('健康 '+life().health+'/100')+strip(btn('clinicTreat','诊疗 · 180','good',life().health===100),btn('exitInterior','离开')))}
+ function bankPage(){let l=life();custom('晴川银行',scene('bank',[[50,45,'bankLobby','银行柜台']],'银行柜台与保险库')+row('gold','银行存款 '+coins(l.bank),'随身金币 '+coins(S.money))+strip(btn('bankIn:100','存100'),btn('bankIn:1000','存1000'),btn('bankOut:100','取100'),btn('bankOut:1000','取1000'))+hint('本地游戏账户，无真实资金交易。'))}
+ const topics=['生活近况','工作与经营','小镇传闻'];
+ const answers=[
+ ['花店今天有好多客人。','美食节需要菜园新鲜食材，你可以帮忙。','海湾最近开了一家酒店。'],
+ ['我今天想在河边画画。','画展也需要酒店接待外地访客。','听说磨坊有旧档案。'],
+ ['别忘了给蔬菜浇水。','经营餐厅可以用自己种的菜。','草原最近很热闹。'],
+ ['希望大家平安。','社区巡逻可以增加声望。','雾夜来信还有线索待调查。'],
+ ['我今天在海湾散步。','旅商每天都要算账。','酒店的海景房很受欢迎。'],
+ ['我喜欢镇上的餐厅。','百货可以买生活用品。','宠物医院就在镇上。'],
+ ['我正在照顾房间。','家政工资每天结算。','宠物需要干净的生活环境。'],
+ ['法庭按虚构游戏规则判决。','案件记录不能轻易撤销。','请遵守小镇秩序。']
+ ];
+ function dialoguePage(i,answer=-1){if(!chatNames[i]||isDead(i)||(i===4&&S.grave))return;let l=life();let face=i<3?'p'+(i+1)+'0':i===3?'p60':i===4?'p80':'p50';custom(chatNames[i]+' · 对话',scene(i===7?'court':i===3?'police':'home',[],'对话地点')+row(face,chatNames[i],'累计对话 '+l.chats[i]+' 次')+dialog(answer<0?'你好！今天想聊些什么？':answers[i][answer])+strip(...topics.map((t,j)=>btn('chatChoice:'+i+':'+j,t,'good')))+strip(btn('close','结束对话'),i===0?btn('questsLife','美食节委托'):''))}
+ function crimeChoice(i){if(i<0||i>2||isDead(i)||S.spouse===i+1)return toast('该人物当前不可进入此剧情');custom('虚构冲突剧情 · '+people[i],scene('home',[],'非血腥剧情场景')+dialog('这是不可逆的虚构剧情选择：角色死亡后不再出现在小镇，警方会介入，法庭判刑。')+strip(btn('close','离开','good'),btn('storyDeath:'+i,'确认致死剧情')))}
+ function storyDeath(i){if(i<0||i>2||isDead(i)||S.spouse===i+1||S.crime)return;let l=life();l.deadMask|=1<<i;l.crimeTarget=i+1;l.arrest=4;l.jail=0;l.jailTask=0;l.incidentDay=-1;l.incidentOpen=false;set('crime',2);set('trust',Math.max(0,S.trust-60));save();hud();return custody()}
+ // Hide deceased characters, and prevent their original interaction routes.
+ at=function(x,y){let cmd=priorAt(x,y);return cmd.startsWith('person:')&&isDead(Number(cmd.split(':')[1]))?'':cmd};
+ const previousStand=stand;stand=function(x,y,id,moving,back){if(id>=1&&id<=3&&isDead(id-1))return;return previousStand(x,y,id,moving,back)};
+ const prevLabels=labels;labels=function(){prevLabels();for(let t of tags){let d=t.el.dataset.do;if(d?.startsWith('person:')&&isDead(Number(d.split(':')[1]))){t.el.remove()}}tags=tags.filter(t=>t.el.isConnected)};
+ page=function(which,i=0){if(S.crime)return custody();if(which==='hotel')return hotelPage();if(which==='clinic')return clinic();if(which==='bank')return bankPage();if(which==='person'&&isDead(i))return toast('这位居民已经离世');priorPage(which,i);if(which==='heart'){for(let b of $('#body').querySelectorAll('[data-do^="person:"]'))if(isDead(Number(b.dataset.do.split(':')[1]))){b.disabled=true;b.textContent='已离世'}}if(which==='person'&&!isDead(i)&&S.spouse!==i+1)add(strip(btn('storyConflict:'+i,'虚构冲突剧情')),false);if(which==='book')add(strip(btn('questsLife','多阶段委托','good')),false);if(which==='travel')add(strip(btn('site:hotel','酒店'),btn('site:clinic','诊所'),btn('site:bank','银行'),btn('questsLife','委托')),false)};
+ dispatch=function(cmd){
+ let [op,a,b]=cmd.split(':'),i=Number(a||0),j=Number(b||0),l=life();
+ if(S.crime)return priorDispatch(cmd);
+ if(['person','talk','give','gift','date','propose','npcChat','chatNext','chatChoice'].includes(op)&&isDead(i))return toast('这位居民已经离世');
+ if(op==='questsLife')return questsLife();
+ if(op==='questStep')return questStep(i);
+ if(op==='dailyLife')return dailyLife();
+ if(op==='hotelLobby')return hotelPage();
+ if(op==='hotelRoom')return hotelRoom();
+ if(op==='hotelBook'){if(!hotelPrices[i]||l.hotelUntil>S.day)return hotelPage();if(spend(hotelPrices[i],15)){l.hotelType=i;l.hotelUntil=S.day+1;save();hud();return hotelRoom()}return}
+ if(op==='hotelCheckout'){l.hotelUntil=0;save();return hotelPage()}
+ if(op==='hotelWash'){if(l.hotelUntil>S.day&&spend(0,20)){l.hygiene=Math.min(100,l.hygiene+65);save();hud();return hotelRoom()}return}
+ if(op==='hotelSleep'){if(l.hotelUntil<=S.day)return hotelPage();if(action(0)){l.hotelUntil=0;set('energy',C.maximum());l.fun=Math.min(100,l.fun+15);hero.x=-1010;cam=-1010;save();hud();return hotelPage()}return}
+ if(op==='hotelBuy'){if(!l.hotelOwned&&spend(4500,30)){l.hotelOwned=true;l.hotelStock=3;save();hud()}return hotelPage()}
+ if(op==='hotelSupply'){if(l.hotelOwned&&l.hotelStock<=27&&spend(150,15)){l.hotelStock+=3;save();hud()}return hotelPage()}
+ if(op==='hotelStaff'){if(l.hotelOwned){l.hotelStaff=!l.hotelStaff;save()}return hotelPage()}
+ if(op==='hotelWork'){if(l.hotelOwned&&l.hotelStock>0&&spend(0,60,10)){l.hotelStock--;set('money',S.money+120);set('earnings',S.earnings+120);l.hotelIncome+=120;save();hud()}return hotelPage()}
+ if(op==='clinicTreat'){if(l.health<100&&spend(180,45)){l.health=100;save();hud()}return clinic()}
+ if(op==='bankLobby')return bankPage();
+ if(op==='bankIn'||op==='bankOut'){if(![100,1000].includes(i))return;if(op==='bankIn'&&l.bank+i<=1000000000&&spend(i,5)){l.bank+=i;save();hud()}else if(op==='bankOut'&&l.bank>=i&&spend(0,5)){l.bank-=i;set('money',S.money+i);save();hud()}return bankPage()}
+ if(op==='lifeLeisure'){if(spend(0,30)){l.fun=Math.min(100,l.fun+30);save();hud()}return dailyLife()}
+ if(op==='npcChat'||op==='chatNext')return dialoguePage(i);
+ if(op==='chatChoice'){if(!answers[i]||j<0||j>2||(i===4&&S.grave))return;if(spend(0,5)){l.chats[i]=Math.min(1000000,l.chats[i]+1);l.choices[i]=j;l.fun=Math.min(100,l.fun+3);save();hud();return dialoguePage(i,j)}return}
+ if(op==='storyConflict')return crimeChoice(i);
+ if(op==='storyDeath')return storyDeath(i);
+ return priorDispatch(cmd)
+ };
+
 document.addEventListener('click',e=>{let v=e.target.closest('.life-scene');if(!v||e.target.closest('button'))return;let p=v.querySelector('.life-player');if(!p)return;let r=v.getBoundingClientRect();p.style.left=Math.max(5,Math.min(95,(e.clientX-r.left)*100/r.width))+'%';p.style.top=Math.max(58,Math.min(96,(e.clientY-r.top)*100/r.height))+'%'});
-const quick=document.createElement('div');quick.id='lifeQuick';quick.innerHTML=[['enterHome','回家'],['site:adopt','宠物商店'],['pets','我的宠物'],['site:vet','宠物医院'],['site:dine','餐厅'],['police','警局'],['site:prison','监狱'],['traveler','旅商剧情'],['butler','管家'],['site:goods','百货'],['site:court','法院']].map(([cmd,n])=>button(cmd,n,'')).join('')+'<span class="version">生活经营 v8.3</span>';document.body.append(quick);
+const quick=document.createElement('div');quick.id='lifeQuick';quick.innerHTML=[['enterHome','回家'],['site:adopt','宠物商店'],['pets','我的宠物'],['site:vet','宠物医院'],['site:dine','餐厅'],['police','警局'],['site:prison','监狱'],['traveler','旅商剧情'],['butler','管家'],['site:goods','百货'],['site:court','法院'],['site:hotel','酒店'],['questsLife','委托'],['dailyLife','生活']].map(([cmd,n])=>button(cmd,n,'')).join('')+'<span class="version">生活经营 v8.4</span>';document.body.append(quick);
 tickLife();save();labels();if(S.crime)custody();
 })();
 
