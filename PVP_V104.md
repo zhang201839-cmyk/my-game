@@ -1,0 +1,2 @@
+# v10.4
+Manual container selection: 2–5 item rolls; persisted on each floor, no reroll, capacity checked. Auto combat does not auto-pick or progress. PvP: shared team turn engine, independent hero/pet health, mana, slots, target and guard. Local AI and online simultaneous submission, 30s fallback, max 40 rounds. Temporary server room is in-memory, not durable across instances; profiles and rewards still local. No full browser or public multiplayer test.

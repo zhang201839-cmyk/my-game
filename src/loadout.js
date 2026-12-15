@@ -81,7 +81,7 @@ function buildCommand(op,i,t){
 }
 function chooseMine(first=0){
  const a=advState();
- let h=qHero(4,'和平区 · 晶矿山脉','只刷怪，不会被玩家攻击。击败怪物后可挖矿、搜工具箱及遗迹物资箱。')+qNote('自动战斗会依次搜索三个点、下层并撤离。连刷需另行开启，每轮消耗门票。战利品需安全撤离后出售。小怪掉装备 1.2%，首领 5.5%，寻宝可提高概率。');
+ let h=qHero(4,'和平区 · 晶矿山脉','只刷怪，不会被玩家攻击。击败怪物后可挖矿、搜工具箱及遗迹物资箱。')+qNote('自动战斗只负责打怪；搜索后逐件点击拾取，手动前往下一层或撤离。战利品需安全撤离后出售。小怪掉装备 1.2%，首领 5.5%，寻宝可提高概率。');
  for(const i of [...new Set([first,0,1,2,3])]){
   const p=minePlan(a,i),boss=aenemy(i,2,advLv(a));
   h+=qLine([4,1,8,2][i],adepth[i][0]+' · Lv.'+depthReq[i],p.reason||boss[0]+' · '+boss[1]+' 生命'+(p.buy?'<br>含首次购镐 198 金':''),btn('advEnter:'+i,p.reason?'未开放':(p.price+p.fee)+' 金进入','good',!!p.reason))
@@ -92,7 +92,7 @@ const riskInfo='败方只损失一件估值 ≤ 500 金的装备，或本级经�
 function aarpage(){
  const a=advState(),r=a.arena,l=advLv(a);
  if(a.run)return toast('先撤离和平区');
- if(r?.enemy)return awOpen('arena');
+ if(r?.enemy)return r.ver===4?arenaTeamPage(r.team,0,false):awOpen('arena');
  if(r){
   const o=opponent(r.lv),xp=Math.min(Q.xpRisk(o.xp),xpAt(100)-a.xp);
   let h=qHero(2,'对决胜利 · 选一项带走','本地对手 '+o.name+'　Lv.'+r.lv);
@@ -100,7 +100,7 @@ function aarpage(){
   return qPanel('选择战利品',h+strip(btn('advClaim:-1','经验 +'+xp,'good',!xp),btn('advClaim:-2','放弃')))
  }
  let h=qHero(8,'战斗区 · 赤砂原','Lv.'+l+'　战力 '+fightScore(a)+'　'+a.wins+' 胜 / '+a.losses+' 负')+qNote(riskInfo)+strip(btn('advOnline','进入真人区','good'),btn('adv','返回和平营地'));
- h+='<h3>本地遭遇 · AI 对手</h3>'+qNote('点击强制开战即进入对决，认输按战败结算。');
+ h+='<h3>回合制擂台 · AI 陪练</h3>'+qNote('双方角色与全部上阵宠物独立行动；选目标、技能、防御后提交回合。认输按战败结算。');
  for(const lv of new Set([Math.max(1,l-2),l,Math.min(100,l+2)])){
   const o=opponent(lv);h+=qLine(o.slots[0],o.name+' · Lv.'+lv,o.b.hp+' 生命 · '+o.b.attack+' 攻击 · '+Q.talents[o.traits[0]][0],btn('advDuel:'+lv,'强制开战','war'))
  }

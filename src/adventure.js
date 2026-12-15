@@ -75,7 +75,7 @@ function foeAt(a,r){
  return {name,traits:[],slots:[-1,-1,-1,-1],b:{hp,mp:0,attack,armor:0,magic:0,pet:0}}
 }
 function newRun(a,d,v={}){
- const r={d,s:ai(v.s,2),xp:ai(v.xp),mined:!!v.mined,searched:ai(v.searched,3),loot:alist(v.loot,amats.length,99999),round:ai(v.round),log:'已恢复探险进度',loop:false,
+ const r={d,s:ai(v.s,2),xp:ai(v.xp),mined:!!v.mined,searched:ai(v.searched,3),containers:Array.from({length:3},(_,j)=>Array.isArray(v.containers?.[j])?alist(v.containers[j],amats.length,30):null),loot:alist(v.loot,amats.length,99999),round:ai(v.round),log:'已恢复探险进度',loop:false,
   finds:alist(v.finds,28,3),books:alist(v.books,Q.skills.length,1),kills:ai(v.kills,3)};
  r.me=battleState(stats(a),v.me||v);
  const b=foeAt(a,r).b;
@@ -101,6 +101,7 @@ function advState(){
  a.books=alist(v.books,Q.skills.length,1);if(!v.known)a.books[1]=1;
  const sl=Array.isArray(v.slots)?v.slots:[0];a.slots=az(4).map((_,i)=>Number.isInteger(sl[i])&&a.known[sl[i]]&&sl.indexOf(sl[i])===i?sl[i]:-1);
  if(v.run&&Number.isInteger(v.run.d)&&v.run.d>=0&&v.run.d<4&&(v.run.me?.hp??v.run.hp)>0)a.run=newRun(a,v.run.d,v.run);
+ else if(v.arena?.ver===4&&v.arena.team&&Array.isArray(v.arena.team.sides)&&v.arena.team.sides.length===2&&Number.isInteger(v.arena.lv))a.arena=v.arena;
  else if([2,3].includes(v.arena?.ver)&&Number.isInteger(v.arena.lv)&&(v.arena.me?.hp??v.arena.hp)>0)a.arena=newDuel(a,clamp(v.arena.lv,1,100),v.arena);
  l.adventure=a;achecked.add(a);return a
 }
@@ -158,20 +159,22 @@ function drop(a,r){
  if(loot.length)toast('发现 '+loot.join('、')+'，撤离时带回')
 }
 const mineOdds=[1,.60,.36,.0000001],mineLabels=['普通矿','高级矿','金矿','特级矿'];
+const mineSiteNames=['矿脉','废弃工具箱','遗迹物资箱'];
 function mineOre(a,site=0){
- const r=a.run;if(!r||r.enemy||!Number.isInteger(site)||site<0||site>2||aload(r)>=acap(a))return;
+ const r=a.run;if(!r||r.enemy||!Number.isInteger(site)||site<0||site>2)return;
+ r.containers??=[null,null,null];
+ if(r.containers[site])return mineContainerPage(site);
  if(site===0){if(r.mined||!a.eq[6])return;r.mined=true}
  else{const bit=1<<(site-1);if(r.searched&bit)return;r.searched|=bit}
- const d=r.d,xp=expGain(a,site===0?10*(d+1):4*(d+1)),found=[];r.xp+=xp;
- const take=(i,n=1)=>{const got=aloot(a,r,i,n);if(got)found.push(amats[i]+' ×'+got+'（'+aval[i]*got+' 金）');else found.push(amats[i]+'（背包已满，未带走）')};
- if(site===0&&Math.random()<mineOdds[d])take(8+d);
- const count=site===0?1:site===1?1+(Math.random()<.40?1:0):1+(Math.random()<.65?1:0);
- for(let j=0;j<count;j++)take(rollCollectible(d,site));
- r.log=['矿脉','工具箱','遗迹物资箱'][site]+'：'+found.join('、')+' · +'+xp+' 经验';asave();awRefresh(true);toast(r.log)
+ const d=r.d,xp=expGain(a,site===0?10*(d+1):4*(d+1)),stock=az(amats.length);r.xp+=xp;
+ if(site===0&&Math.random()<mineOdds[d])stock[8+d]++;
+ const count=site===0?2:site===1?2+Math.floor(Math.random()*3):3+Math.floor(Math.random()*3);
+ for(let j=0;j<count;j++)stock[rollCollectible(d,site)]++;
+ r.containers[site]=stock;r.log=mineSiteNames[site]+' · 搜索完成，点击物品拾取 · +'+xp+' 经验';asave();awRefresh(true);mineContainerPage(site)
 }
 function nextRoom(a){
  const r=a.run;if(!r||r.enemy||r.s>=2||!repairReady())return;
- r.s++;r.them=Q.state(foeAt(a,r).b);r.enemy=r.them.hp;r.mined=false;r.searched=0;
+ r.s++;r.them=Q.state(foeAt(a,r).b);r.enemy=r.them.hp;r.mined=false;r.searched=0;r.containers=[null,null,null];
  r.me.drain=0;r.me.stun=0;r.log=r.s===2?'首领出现！':'进入下一层';asave();abattle()
 }
 function aextract(abandon=false){
@@ -187,7 +190,7 @@ function aextract(abandon=false){
  const up=advLv(a)>before,delta=fightScore(a)-power;
  const next=Q.points(a)>Q.points({xp:xpAt(before)}),plan=minePlan(a,r.d);
  asave();
- if(r.loop&&a.auto&&r.s===2&&!next&&!plan.reason&&!plan.buy){
+ if(false&&r.loop&&a.auto&&r.s===2&&!next&&!plan.reason&&!plan.buy){
   toast('已结算 +'+r.xp+' 经验 · '+(gained.join('、')||'继续探索'));
   mineEnter(r.d);if(a.run)a.run.loop=true;return
  }
@@ -208,7 +211,7 @@ function opponent(lv){
 }
 function startDuel(l){
  const a=advState();if(a.run||a.arena||l<1||l>100||Math.abs(l-advLv(a))>3||!repairReady())return;
- a.arena=newDuel(a,l);asave();awOpen('arena')
+ a.arena=newDuel(a,l);a.arena.ver=4;a.arena.team=Q.teamCreate(a,opponent(l),arenaPets(a),[Math.min(7,Math.floor(l/12))],['我方角色',opponent(l).name]);asave();if(aw)awExit();arenaTeamPage(a.arena.team,0,false)
 }
 function applyPrize(a,prize,win){
  if(!prize)return '没有可转移的战利品';
@@ -271,15 +274,11 @@ function autoStep(a,r,dt){
   aw.delay=.85/(1+.12*Q.rank(a,0)*r.me.haste);
   awAction(i<0?'advHit:1':'advSkill:'+i)
  }else if(a.run){
+  // Auto combat never automatically takes loot or leaves the current floor.
   aw.delay=1.25;
-  if(!r.mined&&a.eq[6]&&aload(r)<acap(a))awAction('advMine');
-  else if(!(r.searched&1)&&aload(r)<acap(a))awAction('advMine:1');
-  else if(!(r.searched&2)&&aload(r)<acap(a))awAction('advMine:2');
-  else if(r.s<2&&!econ().debt)awAction('advNext');
-  else awAction('advExtract')
  }
 }
-function advPage(){awOpen(advState().run?'mine':advState().arena?.enemy?'arena':'camp')}
+function advPage(){const a=advState();if(a.arena?.ver===4&&a.arena.enemy)return arenaTeamPage(a.arena.team,0,false);awOpen(a.run?'mine':a.arena?.enemy?'arena':'camp')}
 function abattle(){advPage()}
 function amountPage(){
  const a=advState(),on=a.mount&&a.mountUntil>S.day;custom('坐骑驿站',atabs('advMount')+'<div class="advFurnace">♞ '+(a.mount?amounts[a.mount-1][0]:'尚未拥有坐骑')+' · '+(on?'剩余 '+(a.mountUntil-S.day)+'天':'休眠 / 待唤醒')+'</div>'+strip(btn('advPill','灵丹 · 40金币 / 7天','good',!a.mount||S.money<40),btn('advRide',a.riding&&on?'下坐骑':'骑乘','good',!on))+amounts.map(([n,p,s],i)=>row('gold',n,'移速 '+Math.round(s*100)+'% · '+p+'金币'+(i===2?' · 星陨晶×2 + 核心×1':''),btn('advMountBuy:'+(i+1),a.mount===i+1?'已拥有':'购买','good',a.mount===i+1||S.money<p||(i===2&&(a.mat[6]<2||a.mat[7]<1))))).join('')+hint('灵丹可延长有效期，每颗7个游戏日。到期自动休眠，步行速度恢复，不自动扣款。'))
