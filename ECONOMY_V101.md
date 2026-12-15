@@ -1,0 +1,2 @@
+# v10.1
+Daily quota uses UTC+8 wall clock and local browser storage; not secure against modified saves or device clock. Existing test backups restored on startup. Mining odds independent, one node per depth. Gear storage capacity shared by household, old overflow preserved. Shop demand local only, not global population. Repair charges per encounter. Vercel build updates the checked-in standalone HTML and validates script syntax. Browser and multi-client regression tests remain required.

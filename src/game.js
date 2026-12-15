@@ -17,7 +17,7 @@ const saveKey='qingchuan.8', defaults={name:'小满',sound:false};
 let prefs={...defaults},saved=true;
 const testBackupKey='qingchuan.8.testBackup',testGold=100000000,testMoneyOffset=fields.slice(0,fields.findIndex(([k])=>k==='money')).reduce((n,f)=>n+f[1],0);
 let testMode=false;try{testMode=!!localStorage.getItem(testBackupKey)}catch{}
-const testBalance=()=>{if(testMode)memory[testMoneyOffset]=testGold};
+const testBalance=()=>{}; // Production economy never grants test gold.
 const goldLabel=()=>testMode?'∞ 测试':coins(S.money);
 function snapshot(){return JSON.stringify({town:[...memory],...prefs})}
 function restore(s){
@@ -409,12 +409,12 @@ function page(which,idx=0){
       break;
     case 'farm':
       title='我的菜园';mark='farm';
-      html=hint(stat()+(C.weather(S.day)?'　·　雨天自动浇水':'　·　每天浇水，睡醒后生长'));
+      html=hint(stat()+(C.weather(S.day)?'　·　雨天自动浇水':'　·　每天浇水，睡醒后生长')+' · 今日收菜 '+ai(quota().counts.harvest,999)+'/3（现实日期）');
       html+='<h3>选择种子</h3>'+grid(crops.map((n,k)=>btn('seed:'+k,icon(icons[k+3],34)+n+' × '+a[k]+'<small>'+ (k+1)+' 天成熟</small>','cell'+(k===choice?' selected':''))));
       html+='<h3>点击地块播种、浇水或收获</h3>'+grid([0,3,1,4,2,5].map(k=>{
         let v=S.plots[k],j=v%10-1,wet=S.water[k]||C.weather(S.day),f=v>=10;
         let info=!v?'播种'+crops[choice]:!f?'收获 × 4':(wet?'已浇水':'浇水')+' · 还需 '+Math.floor(v/10)+' 天';
-        return btn('field:'+k,icon(v?'crop'+j+(f?(v<20?1:0):2):'seed',35)+(v?crops[j]:'空地')+'<small>'+info+'</small>','cell'+(v&&!f?' good':''),!!(wet&&f));
+        return btn('field:'+k,icon(v?'crop'+j+(f?(v<20?1:0):2):'seed',35)+(v?crops[j]:'空地')+'<small>'+info+'</small>','cell'+(v&&!f?' good':''),!!(wet&&f)||!!(v&&!f&&ai(quota().counts.harvest,999)>=3));
       }));
       html+=strip(btn('market','买种子'),btn('sell','卖菜'),btn('goto:549:293','前往菜园'));
       break;
@@ -524,7 +524,7 @@ function page(which,idx=0){
     case 'settings':
       title='游戏设置 · v10.0.0';mark='gear';
       html=strip('<input id="nickname" aria-label="昵称" maxlength="5" value="'+prefs.name+'">',btn('rename','改名'),btn('sound',prefs.sound?'音乐开':'音乐关'));
-      html+='<h3>无限金币测试</h3>'+row('gold',testMode?'测试模式已开启 · 无限金币':'测试模式未开启',testMode?'退出后恢复开启前的全部存档，测试购买、经验等不会保留。':'开启时备份正常存档，金币自动补足至1亿，退出后恢复原进度。',btn(testMode?'testOff':'testOn',testMode?'退出测试':'开启无限金币','good'));
+      html+=hint('正式服已关闭无限金币测试。旧测试存档将在启动时恢复。');
       html+='<h3>存档</h3>'+hint(saved?'进度自动保存在当前浏览器。更换设备或移动文件前请先导出存档。':'浏览器未能保存进度，请导出存档。')+strip(btn('export','导出存档','good'),btn('import','导入存档'),btn('reset','重新开始'));
       html+='<h3>晴川小镇 · 操作说明</h3>'+hint('左右拖动可浏览全境，点地面行走，点建筑和人物互动。按 M 打开地图，空格定位角色。室内点击闪光的家具，或从房间切换位置。开车时长按左右箭头行驶，按 P 停车。可用 WASD 或方向键移动，数字 1–7 打开工具，Esc 关闭。时间随行动推进，晚上 23:00 后请休息。')+strip(btn('travel','地图直达'),btn('hall','打工赚钱'),btn('fullscreen','切换全屏'));break;
     case 'reset':case 'confirmLoad':
@@ -676,6 +676,7 @@ function normalize(v){
  x.rentDates=x.rentDates.map((_,i)=>v.rentDates?.[i]===undefined?S.day:Math.max(1,Math.min(S.day,clampLife(v.rentDates[i],1000000000))));
  x.car=clampLife(v.car,4);x.fuel=x.car?clampLife(v.fuel,100):0;x.carCondition=x.car?clampLife(v.carCondition,100):0;x.carX=Number.isInteger(v.carX)?Math.max(-1100,Math.min(2650,v.carX)):510;x.carY=Number.isFinite(v.carY)?clamp(Math.round(v.carY),Math.min(275,ceiling(x.carX)+18),Math.max(275,floorLimit(x.carX)-8)):275;x.carFacing=['up','down','left','right'].includes(v.carFacing)?v.carFacing:'right';x.driveCount=clampLife(v.driveCount,1000000);x.mileage=clampLife(v.mileage,1000000000);x.deliveryDay=clampLife(v.deliveryDay,S.day);x.outfit=!!v.outfit;x.decor=x.decor.map((_,i)=>clampLife(v.decor?.[i],5));
  x.adventure=v.adventure;
+ x.economy=v.economy;
  x.family=familyNormalize(v.family);
  x.story=storyNormalize(v.story);
  x.tv=v.tv===undefined?1:clampLife(v.tv,3);
@@ -1141,8 +1142,33 @@ dispatch=function(cmd){
  // @STORY_ENGINE@
  // V8.7: a single reliable touch-friendly directory and visible release identifier.
 
+
+ // v10.1: shared household economy, wall-clock daily quotas and warehouse.
+ const econKey='qingchuan.economy.daily.v101';
+ const dayReal=()=>Math.floor((Date.now()+8*3600000)/86400000);
+ const limits={harvest:3,sell:3,shift:3,job:2,delivery:1,fish:5,herd:5,service:1,rent:3,hotel:2,goods:3,freelance:1,quest:3,story:3,crime:1};
+ const quotaNames={harvest:'收菜',sell:'杂货出售',shift:'经营营业',job:'打工',delivery:'配送',fish:'钓鱼',herd:'牧场',service:'巡逻',rent:'收租',hotel:'酒店营业',goods:'道具出售',freelance:'自由职业',quest:'委托',story:'剧情结算',crime:'冲突收益'};
+ function econ(){let e=life().economy;if(!e||typeof e!=='object')e=life().economy={};if(!e.buy||typeof e.buy!=='object')e.buy={};if(!Array.isArray(e.box))e.box=[1,0,0,0];e.box=[Math.max(1,ai(e.box[0],99)),...e.box.slice(1,4).map(n=>ai(n,99))];while(e.box.length<4)e.box.push(0);e.debt=ai(e.debt,1000000000);e.repairs=ai(e.repairs,1000000000);return e}
+ function quota(){let d={day:dayReal(),counts:{}};try{const v=JSON.parse(localStorage.getItem(econKey)||'null');if(v&&Number.isInteger(v.day)&&v.day>=d.day&&v.counts&&typeof v.counts==='object')d=v}catch{}return d}
+ function quotaOK(k){if(!k)return true;const d=quota();if(ai(d.counts[k],999)>=limits[k]){toast('今日'+quotaNames[k]+'次数已用完，现实时间次日 00:00（UTC+8）重置');return false}return true}
+ function quotaUse(k){if(!k)return;const d=quota();d.counts[k]=ai(d.counts[k],999)+1;try{localStorage.setItem(econKey,JSON.stringify(d))}catch{}}
+ const oldQuotaAction=action;
+ action=function(op,i=0,j=0,msg=''){const k=({2:'sell',6:'harvest',9:'shift',16:'job',17:'delivery',18:'fish',24:'herd',31:'service',32:'crime'})[op];if(!quotaOK(k))return false;if(op===2)j=Math.min(j,20);const ok=oldQuotaAction(op,i,j,msg);if(ok)quotaUse(k);return ok};
+ const boxNames=['普通仓库箱子','高级仓库箱子','顶级仓库箱子','特级仓库箱子'],boxSlots=[40,100,250,600],boxPrices=[250,1000,4500,18000],gearCells=[6,3,4,6,3,4,3];
+ function warehouseCap(){return econ().box.reduce((n,q,i)=>n+q*boxSlots[i],0)}
+ function warehouseRoster(){advState();return [life().adventure,...familyState().children.map(c=>c.adventure)].filter(Boolean)}
+ function warehouseLoad(){return warehouseRoster().reduce((n,a)=>n+(Array.isArray(a.gear)?a.gear.reduce((m,r,s)=>m+(Array.isArray(r)?r.reduce((v,q)=>v+ai(q,1000000000)*(gearCells[s]||1),0):0),0):0),0)}
+ function warehouseRoom(s,n=1){return s>=7||warehouseLoad()+n*gearCells[s]<=warehouseCap()}
+ function marketPrice(s,t){const e=econ(),key=s+':'+t,v=e.buy[key],age=Math.max(0,dayReal()-(v?.day||0)),d=Math.max(0,ai(v?.n,100)-age*3);return Math.round(acost(s,t)*(1+Math.min(2,d*.2)))}
+ function marketBuy(s,t){const e=econ(),key=s+':'+t,v=e.buy[key],age=Math.max(0,dayReal()-(v?.day||0));e.buy[key]={day:dayReal(),n:Math.min(100,Math.max(0,ai(v?.n,100)-age*3)+1)}}
+ function repairPay(){const e=econ(),paid=Math.min(S.money,e.debt);if(paid){set('money',S.money-paid);e.debt-=paid;e.repairs=Math.min(1000000000,e.repairs+paid)}return !e.debt}
+ function repairReady(){if(repairPay()){return true}asave();toast('装备维修欠款 '+econ().debt+' 金币，结清后可继续战斗');return false}
+ function battleRepair(a){const e=econ(),cost=[0,2,3].reduce((n,s)=>n+(a.eq[s]||0)*({0:2,2:3,3:4})[s],0);if(!cost)return;e.debt=Math.min(1000000000,e.debt+cost);repairPay();toast('枪械 / 头盔 / 胸甲维修 '+cost+' 金币'+(e.debt?' · 尚欠 '+e.debt:''))}
+ function warehousePage(){const a=advState(),e=econ(),used=warehouseLoad(),cap=warehouseCap(),d=quota();let h=hint('装备占格：枪械6、刀具3、头盔4、胸甲6、胸挂3、背包4、矿镐3。全家共用仓库；旧装备超容不删除，扩容前新掉落进入待入库。')+row('bag','装备仓库 '+used+' / '+cap,'维修欠款 '+e.debt+' · 累计维修 '+e.repairs,btn('warehouseRepair','结清维修','good',!e.debt))+'<div style="display:grid;grid-template-columns:repeat(10,1fr);gap:3px">'+Array.from({length:Math.min(100,cap)},(_,i)=>'<i style="aspect-ratio:1;border:1px solid #849b96;border-radius:3px;background:'+(i<used?'#5b927d':'#263b40')+'"></i>').join('')+'</div><h3>仓库箱子</h3>'+boxNames.map((n,i)=>row('bag',n+' × '+e.box[i],boxSlots[i]+' 格 · '+boxPrices[i]+' 金币',btn('warehouseBox:'+i,'购买','good',S.money<boxPrices[i]||e.box[i]>=99))).join('')+'<h3>全家装备</h3>'+warehouseRoster().map((v,j)=>'<h4>角色 '+(j+1)+'</h4>'+v.gear.flatMap((r,s)=>r.map((n,t)=>n?row('bag',aname(s,t+1)+' × '+n,'占 '+n*gearCells[s]+' 格'):'' )).join('')+'<h4>矿物 / 弹药 / 药品</h4>'+amats.map((n,i)=>v.mat?.[i]?row('gold',n+' × '+v.mat[i],aval[i]?'单价 '+aval[i]:'制造材料'):'' ).join('')+ag.map((n,i)=>row('bag',n+'弹药 '+(v.ammo?.[i]||0)+' / 药品 '+(v.med?.[i]||0),'堆叠库存')).join('')).join('')+'<h3>待入库掉落（当前角色）</h3>'+a.overflow.map((n,j)=>n?row('bag',aname(Math.floor(j/4),j%4+1)+' × '+n,'扩容后领取',btn('warehouseClaim:'+j,'领取','good',!warehouseRoom(Math.floor(j/4)))):'' ).join('')+'<h3>生活库存</h3>'+items.map((n,i)=>S.items[i]?row(icons[i],n+' × '+S.items[i]):'').join('')+catalog.map((v,i)=>life().goods[i]?row('bag',v[0]+' × '+life().goods[i]):'').join('')+'<h3>每日经济额度</h3>'+Object.keys(limits).map(k=>row('gold',quotaNames[k],ai(d.counts[k],999)+' / '+limits[k])).join('')+hint('装备商店价格根据本机近期购买热度调整，最高基础价 3 倍；不是全服实时行情。')+strip(btn('advGear','战备'),btn('lifeDirectory','功能目录'));custom('全家仓库 · 经济中心',h)}
+ function warehouseCommand(cmd){const [op,st]=cmd.split(':'),i=Number(st),e=econ();if(op==='warehouse')warehousePage();else if(op==='warehouseBox'){if(Number.isInteger(i)&&i>=0&&i<4&&e.box[i]<99&&spend(boxPrices[i],0)){e.box[i]++;asave()}warehousePage()}else if(op==='warehouseRepair'){repairPay();asave();warehousePage()}else if(op==='warehouseClaim'){const a=advState(),s=Math.floor(i/4),t=i%4+1;if(Number.isInteger(i)&&i>=0&&i<28&&a.overflow[i]&&warehouseRoom(s)){a.overflow[i]--;agrant(a,s,t);asave()}warehousePage()}else return false;return true}
+
  const directoryGroups=[
- ['矿洞战备','bag',[['adv','gold','矿洞探险','和平区 · 自动刷怪'],['advTalent','badge','天赋成长','1 级起选 · 满级 11 次'],['advBuild','book','技能搭配','四槽自动释放'],['advBooks','market','技能书商城','购书与学习'],['advShop','market','装备商店','武器、防具、弹药与回血药'],['advGear','bag','战备仓库','装备无限叠加、矿物出售'],['advForge','work','制造炉','四档装备制造'],['advArena','badge','战斗区 PK','真人遭遇与本地 AI'],['advMount','heart','坐骑驿站','七日灵丹'],['advPet','heart','宠物全员上阵','已拥有的战宠和生活宠物']]],
+ ['矿洞战备','bag',[['adv','gold','矿洞探险','和平区 · 自动刷怪'],['advTalent','badge','天赋成长','1 级起选 · 满级 11 次'],['advBuild','book','技能搭配','四槽自动释放'],['advBooks','market','技能书商城','购书与学习'],['advShop','market','装备商店','武器、防具、弹药与回血药'],['warehouse','bag','全家仓库','箱子扩容、全部物资、维修与额度'],['advGear','bag','战备仓库','装备叠加、矿物出售'],['advForge','work','制造炉','四档装备制造'],['advArena','badge','战斗区 PK','真人遭遇与本地 AI'],['advMount','heart','坐骑驿站','七日灵丹'],['advPet','heart','宠物全员上阵','已拥有的战宠和生活宠物']]],
  ['家庭生活','home00',[['family','heart','恋爱与家庭','备孕、宝宝、成年子女切换'],['enterHome','home00','回家','进入客厅与房间'],['homeManage','key','房屋管理','装修与家庭'],['estate','villa0','房产交易','买房、搬家、出租'],['butler','p50','家政管家','雇佣与卫生'],['pets','heart','我的宠物','喂食、陪伴、健康'],['site:adopt','shop','宠物商店','领养猫狗'],['site:vet','heart','宠物医院','诊断与治疗'],['dailyLife','p00','人物状态','饱食、卫生、健康']]],
  ['商店消费','market',[['site:goods','market','综合百货','购买生活道具'],['inventoryLife','bag','道具背包','使用或出售'],['market','seed','杂货铺','种子与食物'],['sell','gold','出售物品','回收商品'],['site:dine','bread','河畔餐厅','点餐与用餐'],['site:hotel','villa1','白帆酒店','住宿与经营'],['site:clinic','heart','社区诊所','人物治疗'],['site:bank','gold','晴川银行','存款与取款']]],
  ['商业经营','work',[['work','work','产业管理','公司、餐馆、KTV'],['build','build','建筑开发','购买地块建设'],['hall','hall','镇公所','工作和委托'],['farm','farm','我的菜园','种植和收获'],['ranch','barn','牧场','照顾羊群'],['mill','mill','风车磨坊','加工与工作'],['site:hotel','villa1','经营酒店','库存、员工、营业'],['questsLife','book','经营委托','多阶段任务']]],
@@ -1156,7 +1182,7 @@ dispatch=function(cmd){
  const [name,_,links]=directoryGroups[directoryIndex],l=life();
  const tabsHtml='<div class="hubTabs">'+directoryGroups.map(([n,img],i)=>button('hubTab:'+i,icon(img,22)+'<span>'+n+'</span>','hubTab'+(directoryIndex===i?' selected':''),false,n)).join('')+'</div>';
  const cards=links.map(([cmd,img,label,desc])=>button(cmd,'<span class="hubIcon">'+icon(img,32)+'</span><span class="hubText"><strong>'+label+'</strong><small>'+desc+'</small></span><span class="hubArrow">›</span>','hubCard',false,label)).join('');
- custom('晴川小镇 · 全部功能','<div class="hubIntro"><div><strong>今天想做什么？</strong><small>第 '+S.day+' 天 · '+clock()+'</small></div><span class="hubVersion">v10.0.0</span></div><div class="hubVitals">'+[['健康',l.health],['饱食',l.hunger],['卫生',l.hygiene],['娱乐',l.fun]].map(([n,v])=>'<div><small>'+n+'</small><b>'+v+'</b><span><i style="width:'+v+'%"></i></span></div>').join('')+'</div>'+tabsHtml+'<h3 class="hubSection">'+name+'</h3><div class="lifeDirectoryGrid">'+cards+'</div>');
+ custom('晴川小镇 · 全部功能','<div class="hubIntro"><div><strong>今天想做什么？</strong><small>第 '+S.day+' 天 · '+clock()+'</small></div><span class="hubVersion">v10.1.0</span></div><div class="hubVitals">'+[['健康',l.health],['饱食',l.hunger],['卫生',l.hygiene],['娱乐',l.fun]].map(([n,v])=>'<div><small>'+n+'</small><b>'+v+'</b><span><i style="width:'+v+'%"></i></span></div>').join('')+'</div>'+tabsHtml+'<h3 class="hubSection">'+name+'</h3><div class="lifeDirectoryGrid">'+cards+'</div>');
  $('#modal').classList.add('hubModal');
  }
  function beginGoldTest(){
@@ -1171,8 +1197,8 @@ dispatch=function(cmd){
  dispatch=function(cmd){
  if(motor)return;
  if(zoneSession)return zoneCommand(cmd);
- if(cmd==='testOn'){beginGoldTest();return page('settings')}
- if(cmd==='testOff'){endGoldTest();return page('settings')}
+ if(cmd==='testOn'||cmd==='testOff'){toast('正式服已关闭金币测试');return page('settings')}
+ if(warehouseCommand(cmd))return;
  if(testMode&&['export','import','loadNow','newgame'].includes(cmd)){toast('请先退出测试模式，再操作正式存档');return}
  testBalance();
  if(cmd.startsWith('in:'))return activate(cmd.slice(3));
@@ -1180,14 +1206,16 @@ dispatch=function(cmd){
  if(!S.crime&&cmd==='startDrive')return startDrive();
  if(!S.crime&&cmd==='close'&&inside&&inside.sheet)return hideSheet();
  if(S.crime)return directoryDispatch(cmd);
-  if(storyCommand(cmd))return;
+  const ecOp=cmd.split(':')[0],ecK=({storyClaim:'story',questStep:'quest',collectRent:'rent',rentCollect:'rent',hotelWork:'hotel',goodsSell:'goods',carDeliveryRun:'delivery',freelance:'freelance'})[ecOp];
+ if(!quotaOK(ecK))return;const ecBefore=S.money;
+ if(storyCommand(cmd)){if(S.money>ecBefore)quotaUse(ecK);return;}
   if(familyCommand(cmd))return;
   if(familyActive()&&/^(date|propose|breakfast)(:|$)/.test(cmd))return toast('此关系属于原主角，请先切回主角');
   if(advCommand(cmd))return;
  if(cmd==='lifeDirectory')return lifeDirectory();
  if(cmd.startsWith('hubTab:'))return lifeDirectory(Number(cmd.split(':')[1]));
  $('#modal').classList.remove('hubModal');
- return directoryDispatch(cmd)
+ const ecResult=directoryDispatch(cmd);if(S.money>ecBefore)quotaUse(ecK);return ecResult
  };
 
 
@@ -1196,6 +1224,6 @@ quick.innerHTML=button('adv',icon('gold',20)+'<span>矿洞</span>','panel',false
 document.body.append(quick);
 paintShortcut();
 zoneRecover();
+if(testMode){try{const backup=localStorage.getItem(testBackupKey);if(backup)restore(backup);localStorage.removeItem(testBackupKey)}catch{}testMode=false}
 tickLife();save();labels();if(S.crime)custody();
-try{if(typeof location!=='undefined'){const url=new URL(location.href);if(url.searchParams.get('test')==='1'){if(beginGoldTest()){url.searchParams.delete('test');history.replaceState(null,'',url.href)}}}}catch{}
 })();

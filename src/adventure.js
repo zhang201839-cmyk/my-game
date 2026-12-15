@@ -22,7 +22,7 @@ function petBattlePage(){const a=advState(),f=familyState(),mask=petMask(a),owne
 
 const ag=['普通','中级','高级','特级'],aslots=['枪械','刀具','头盔','胸甲','胸挂','背包','矿镐','子弹','回血药'];
 const anames=[['训练枪','巡林枪','晶核枪','星陨枪'],['铁刀','合金刀','晶刃','星陨刃'],['布面头盔','铁纹头盔','晶盾头盔','星陨头盔'],['轻型胸甲','合金胸甲','晶盾胸甲','星陨胸甲'],['布制胸挂','战术胸挂','强化胸挂','星陨胸挂'],['小型背包','旅行背包','探险背包','星陨背包'],['铁矿镐','合金矿镐','晶石矿镐','星陨矿镐']];
-const amats=['碎石','铁矿','铜矿','晶石','金条','金砖','星陨晶','遗迹核心'],aval=[3,12,22,75,160,450,0,0],aammo=[36,90,220,400],amed=[35,85,180,320];
+const amats=['碎石','铁矿','铜矿','晶石','金条','金砖','星陨晶','遗迹核心','普通矿','高级矿','金矿','特级矿'],aval=[3,12,22,75,160,450,0,0,10,30,380,10000],aammo=[36,90,220,400],amed=[35,85,180,320];
 
 const astats=Q.values,aheals=[25,45,70,100];
 const adepth=[['浅层矿道',42,8,78,12],['铜晶洞窟',118,17,228,26],['深渊晶窟',230,28,450,46],['星陨遗迹',380,42,765,70]],amounts=[['栗色小马',500,1.3],['疾风鹿',1600,1.65],['星辉灵兽',4000,2.05]];
@@ -38,7 +38,7 @@ function minePick(a){return a.eq[6]}
 function agrant(a,s,t,qty=1){
  if(s===7)a.ammo[t-1]=Math.min(99999,a.ammo[t-1]+20*qty);
  else if(s===8)a.med[t-1]=Math.min(99999,a.med[t-1]+qty);
- else{a.gear[s][t-1]=Math.max(0,a.gear[s][t-1]+qty);a.eq[s]=highest(a,s)}
+ else{if(qty>0){const room=Math.max(0,Math.floor((warehouseCap()-warehouseLoad())/gearCells[s])),fit=Math.min(qty,room);if(fit<qty){a.overflow[s*4+t-1]=Math.min(99999,a.overflow[s*4+t-1]+qty-fit);toast('仓库容量不足，剩余装备进入待入库')}qty=fit}a.gear[s][t-1]=Math.max(0,a.gear[s][t-1]+qty);a.eq[s]=highest(a,s)}
 }
 function freshGear(){return Array.from({length:7},()=>az(4))}
 function battleState(b,v={}){
@@ -60,7 +60,7 @@ function foeAt(a,r){
  return {name,traits:[],slots:[-1,-1,-1,-1],b:{hp,mp:0,attack,armor:0,magic:0,pet:0}}
 }
 function newRun(a,d,v={}){
- const r={d,s:ai(v.s,2),xp:ai(v.xp),mined:!!v.mined,loot:alist(v.loot,8,99999),round:ai(v.round),log:'已恢复探险进度',loop:false,
+ const r={d,s:ai(v.s,2),xp:ai(v.xp),mined:!!v.mined,loot:alist(v.loot,12,99999),round:ai(v.round),log:'已恢复探险进度',loop:false,
   finds:alist(v.finds,28,3),books:alist(v.books,Q.skills.length,1),kills:ai(v.kills,3)};
  r.me=battleState(stats(a),v.me||v);
  const b=foeAt(a,r).b;
@@ -79,7 +79,8 @@ function advState(){
  // Legacy inventories stored one bit per quality. eq is a display cache only.
  a.gear=freshGear().map((row,s)=>Array.isArray(v.gear?.[s])?alist(v.gear[s],4,Number.MAX_SAFE_INTEGER):row.map((_,i)=>Number(!!(ai(v.owned?.[s],15)&(1<<i)))));
  a.eq=a.gear.map((_,s)=>highest(a,s));
- for(const k of ['ammo','med','mat','clears'])a[k]=alist(v[k],k==='mat'?8:4,99999);
+ for(const k of ['ammo','med','mat','clears'])a[k]=alist(v[k],k==='mat'?12:4,99999);
+ a.overflow=alist(v.overflow,28,99999);
  a.traits=(Array.isArray(v.traits)?v.traits:[]).filter(i=>Number.isInteger(i)&&Q.talents[i]).slice(0,Q.points(a));
  a.known=alist(v.known,Q.skills.length,1);a.known[0]=1;
  a.books=alist(v.books,Q.skills.length,1);if(!v.known)a.books[1]=1;
@@ -94,14 +95,13 @@ function minePlan(a,d){
  if(a.arena)reason='战斗区还有未结束的对局，请先结算';
  else if(advLv(a)<depthReq[d])reason='需要 Lv.'+depthReq[d]+'（当前 Lv.'+advLv(a)+'）';
  else if(S.money<fee+price)reason='金币不足，还需 '+(fee+price-S.money)+' 金币';
- else if(S.energy<5)reason='体力不足，需要5点体力';
- else if(S.minute+minutes>1380)reason='时间不足，今晚请先休息';
+ else if(buy&&!warehouseRoom(6))reason='仓库空间不足，先购买箱子';
  return {pick:pick||1,buy,fee,price,minutes,reason}
 }
 function mineEnter(d){
  const a=advState();if(a.run)return abattle();if(!Number.isInteger(d)||d<0||d>=adepth.length)return advPage();
  const p=minePlan(a,d);if(p.reason){toast(p.reason);return advPage()}
- if(!spend(p.fee+p.price,p.minutes,5))return advPage();
+ if(!repairReady()||!spend(p.fee+p.price,0,0))return advPage();
  if(p.buy)agrant(a,6,1);
  
  a.run=newRun(a,d);a.run.log=(p.buy?'已购买并装备铁矿镐。': '已装备'+aname(6,p.pick)+'。')+'前方发现怪物！';
@@ -114,7 +114,7 @@ function mineSupplyPlan(a){
 }
 function mineSupply(){
  const a=advState();if(a.run||a.arena)return toast('战斗期间不能更换战备');
- const p=mineSupplyPlan(a);if(!spend(p.cost,5))return advPage();
+ const p=mineSupplyPlan(a);if(warehouseLoad()+p.slots.filter(q=>q.buy).reduce((n,q)=>n+gearCells[q.s],0)>warehouseCap())return toast('仓库空间不足');if(!spend(p.cost,5))return advPage();
  for(const q of p.slots){if(q.buy)agrant(a,q.s,1);}
  if(p.ammo)a.ammo[p.ammoTier-1]+=20;if(p.med)a.med[0]+=3;
  asave();toast('战备已购买并装备');advPage()
@@ -142,14 +142,15 @@ function drop(a,r){
  r.kills++;r.xp+=gain;r.log='击败 '+foeAt(a,r).name+' · +'+gain+' 经验'+(loot.length?' · '+loot.join('、'):'');
  if(loot.length)toast('发现 '+loot.join('、')+'，撤离时带回')
 }
+const mineOdds=[1,.60,.36,.0000001],mineLabels=['普通矿','高级矿','金矿','特级矿'];
 function mineOre(a){
- const r=a.run;if(!r||r.enemy||r.mined||!a.eq[6]||!spend(0,10,2))return;
- r.mined=true;const d=r.d,t=Q.total(a,6),xp=expGain(a,10*(d+1));r.xp+=xp;
- if(d>=2&&Math.random()<.18+t*.035+Q.rank(a,6)*.04)aloot(a,r,6,1);
- aloot(a,r,3,d+t-1);aloot(a,r,2,2+t);aloot(a,r,1,2+t);aloot(a,r,0,2);r.log='采矿完成 · +'+xp+' 经验 · 负重 '+aload(r)+'/'+acap(a);asave();awRefresh(true)
+ const r=a.run;if(!r||r.enemy||r.mined||!a.eq[6]||aload(r)>=acap(a))return;
+ r.mined=true;const d=r.d,xp=expGain(a,10*(d+1)),hit=Math.random()<mineOdds[d];r.xp+=xp;
+ if(hit)aloot(a,r,8+d,1);
+ r.log=mineLabels[d]+(hit?' · 成功获得 ×1':' · 本次未掉落')+' · +'+xp+' 经验';asave();awRefresh(true)
 }
 function nextRoom(a){
- const r=a.run;if(!r||r.enemy||r.s>=2)return;
+ const r=a.run;if(!r||r.enemy||r.s>=2||!repairReady())return;
  r.s++;r.them=Q.state(foeAt(a,r).b);r.enemy=r.them.hp;r.mined=false;
  r.me.drain=0;r.me.stun=0;r.log=r.s===2?'首领出现！':'进入下一层';asave();abattle()
 }
@@ -186,7 +187,7 @@ function opponent(lv){
  return o
 }
 function startDuel(l){
- const a=advState();if(a.run||a.arena||l<1||l>100||Math.abs(l-advLv(a))>3)return;
+ const a=advState();if(a.run||a.arena||l<1||l>100||Math.abs(l-advLv(a))>3||!repairReady())return;
  a.arena=newDuel(a,l);asave();awOpen('arena')
 }
 function applyPrize(a,prize,win){
@@ -201,6 +202,7 @@ function applyPrize(a,prize,win){
 }
 function endDuel(win){
  const a=advState(),r=a.arena;if(!r)return;
+ battleRepair(a);
  if(win){r.enemy=r.them.hp=0;asave();awOpen('camp');return aarpage()}
  a.losses++;a.arena=null;
  const xp=Q.xpRisk(a.xp),item=Q.lootOptions(a)[0],loss=applyPrize(a,item|| (xp?{xp}:null),false);
@@ -213,7 +215,7 @@ function claimDuel(i){
  a.arena=null;a.wins++;const msg=applyPrize(a,prize,true);asave();awOpen('camp');toast(msg)
 }
 function turn(kind,idx=-1){
- const a=advState(),r=a.run||a.arena;if(!r?.enemy)return;
+ const a=advState(),r=a.run||a.arena;if(!r?.enemy)return;if(econ().debt&&!repairReady()){a.auto=false;asave();awRefresh(true);return}
  const p={...a,b:stats(a)},o=foeAt(a,r),u=r.me,v=r.them;
  if(u.stun)kind='basic';
  if(kind==='med'){
@@ -233,11 +235,11 @@ function turn(kind,idx=-1){
  if(aw)combatFX(e,reply);
  if(a.arena&&(!u.hp||!v.hp||r.round>=80)){
   const diff=u.hp/p.b.hp-v.hp/o.b.hp;
-  if(diff===0){a.arena=null;asave();awOpen('camp');return toast('平局，双方没有损失')}
+  if(diff===0){battleRepair(a);a.arena=null;asave();awOpen('camp');return toast('平局，双方没有损失')}
   return endDuel(diff>0)
  }
- if(!u.hp){a.run=null;asave();advPage();return toast('本次探索失败 · 未结算收获遗失，已有装备保留')}
- if(!r.enemy)drop(a,r);
+ if(!u.hp){battleRepair(a);a.run=null;asave();advPage();return toast('本次探索失败 · 未结算收获遗失，已有装备保留')}
+ if(!r.enemy){battleRepair(a);drop(a,r)}
  if(!r.enemy&&aw)aw.delay=1.3;
  asave();awRefresh(true)
 }
@@ -250,9 +252,9 @@ function autoStep(a,r,dt){
   awAction(i<0?'advHit:1':'advSkill:'+i)
  }else if(a.run){
   aw.delay=1.25;
-  if(!r.mined&&a.eq[6]&&aload(r)<acap(a)&&S.energy>=2&&S.minute<=1370)mineOre(a);
-  else if(r.s<2)nextRoom(a);
-  else aextract()
+  if(!r.mined&&a.eq[6]&&aload(r)<acap(a))awAction('advMine');
+  else if(r.s<2&&!econ().debt)awAction('advNext');
+  else awAction('advExtract')
  }
 }
 function advPage(){awOpen(advState().run?'mine':advState().arena?.enemy?'arena':'camp')}
@@ -266,9 +268,9 @@ function advCommand(cmd){
  if((a.run||a.arena)&&['advSupply','advCraft','advBuy','advEnter','advDuel'].includes(op)){toast('请先结束当前战斗');return true}
  switch(op){
  case 'adv':advPage();break;case 'advShop':ashop(i);break;case 'advGear':agear();break;case 'advForge':aforge(i);break;case 'advArena':aarpage(x===undefined?undefined:i);break;case 'advPet':petBattlePage();break;case 'advMount':amountPage();break;
- case 'advBuy':if(i>=0&&i<=8&&t>=1&&t<=3&&spend(acost(i,t),5)){agrant(a,i,t);asave();toast('购买成功')}ashop(i);break;
- case 'advCraft':if(i>=0&&i<=8&&t>=1&&t<=4){const r=arecipe(i,t);if(ahas(a,r)&&spend(r.gold,15)){r.mat.forEach((n,j)=>a.mat[j]-=n);agrant(a,i,t);asave();toast('制造成功')}else toast('金币或材料不足')}aforge(i);break;
- case 'advSell':if(i>=0&&i<6&&a.mat[i]&&spend(0,5)){const n=a.mat[i]*aval[i];a.mat[i]=0;set('money',S.money+n);set('earnings',S.earnings+n);asave();toast('出售收入 '+n+'金币')}agear();break;
+ case 'advBuy':if(i>=0&&i<=8&&t>=1&&t<=3){if(!warehouseRoom(i))toast('仓库空间不足');else if(spend(marketPrice(i,t),5)){agrant(a,i,t);marketBuy(i,t);asave();toast('购买成功')}}ashop(i);break;
+ case 'advCraft':if(i>=0&&i<=8&&t>=1&&t<=4){const r=arecipe(i,t);if(warehouseRoom(i)&&ahas(a,r)&&spend(r.gold,15)){r.mat.forEach((n,j)=>a.mat[j]-=n);agrant(a,i,t);asave();toast('制造成功')}else toast('金币或材料不足')}aforge(i);break;
+ case 'advSell':if(i>=0&&i<aval.length&&aval[i]>0&&a.mat[i]&&spend(0,0)){const n=a.mat[i]*aval[i];a.mat[i]=0;set('money',S.money+n);set('earnings',S.earnings+n);asave();toast('出售收入 '+n+'金币')}agear();break;
  case 'advEnter':mineEnter(i);break;
  case 'advSupply':mineSupply();break;
  case 'advTestReady':if(testMode&&!a.run&&!a.arena){set('energy',C.maximum());set('minute',480);asave();toast('测试体力与时间已恢复');advPage()}break;

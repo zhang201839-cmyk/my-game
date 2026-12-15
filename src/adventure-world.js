@@ -2,10 +2,10 @@
 // v9.3: playable maps; retain the existing saved combat and economy.
 const awW=360,awH=440;let aw=null,awDir=null,awGoal=null,awFx=[];
 const awLayer=document.createElement('section');awLayer.id='adventureWorld';awLayer.hidden=true;
-awLayer.innerHTML='<header class="awHead"><div id="awTitle"></div><button data-aw="exit">返回</button></header><div id="awVitals"></div><div class="awStage"><canvas id="awCanvas" width="360" height="440" aria-label="点击地图行走，点击矿洞、矿脉、店铺互动"></canvas><div id="awHint"></div></div><div id="awLog"></div><footer class="awFoot"><div class="awPad"><button data-move="up">▲</button><button data-move="left">◀</button><button data-move="down">▼</button><button data-move="right">▶</button></div><div id="awActions"></div></footer>';document.body.append(awLayer);
+awLayer.innerHTML='<header class="awHead"><div id="awTitle"></div><button data-aw="exit">返回</button></header><div id="awVitals"></div><div class="awStage"><canvas id="awCanvas" width="720" height="880" aria-label="点击地图行走，点击矿洞、矿脉、店铺互动"></canvas><div id="awHint"></div></div><div id="awLog"></div><footer class="awFoot"><div class="awPad"><button data-move="up">▲</button><button data-move="left">◀</button><button data-move="down">▼</button><button data-move="right">▶</button></div><div id="awActions"></div></footer>';document.body.append(awLayer);
 const awCanvas=$('#awCanvas'),ac=awCanvas.getContext('2d'),abtn=(c,n,k='',off=false)=>'<button data-aw="'+c+'" class="'+k+'" '+(off?'disabled':'')+'>'+n+'</button>',adist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const node=(x,y,n,cmd,k,c)=>({x,y,n,cmd,k,c});
-function nodes(){const a=advState();if(aw.mode==='camp')return [...adepth.map((q,i)=>node(48+88*i,100,q[0],'advEnter:'+i,'gate',['#8cc49e','#6db5d3','#b79be1','#e4b769'][i])),node(65,237,'装备铺','advShop','shop'),node(180,237,'制造炉','advForge','forge'),node(295,237,'战斗区','advArena','arena'),node(65,365,'战宠驿站','advPet','pet'),node(295,365,'坐骑驿站','advMount','mount')];if(aw.mode==='mine'&&a.run){const r=a.run;return [node(75,385,'撤离口',r.enemy?'advRetreat':'advExtract','exit'),node(285,155,r.mined?'已采空':'矿脉','advMine','ore',['#81c6aa','#70bce1','#bd9ae9','#f0c374'][r.d]),node(180,75,r.s<2?'下一层':'通关出口',r.s<2?'advNext':'advExtract','gate','#a1d0a2')]}return []}
+function nodes(){const a=advState();if(aw.mode==='camp')return [...adepth.map((q,i)=>node(48+88*i,100,q[0],'advEnter:'+i,'gate',['#8cc49e','#6db5d3','#b79be1','#e4b769'][i])),node(65,237,'装备铺','advShop','shop'),node(180,237,'制造炉','advForge','forge'),node(295,237,'战斗区','advArena','arena'),node(65,365,'战宠驿站','advPet','pet'),node(295,365,'坐骑驿站','advMount','mount')];if(aw.mode==='mine'&&a.run){const r=a.run;return [node(75,385,'撤离口',r.enemy?'advRetreat':'advExtract','exit'),node(285,155,r.mined?'已采空':mineLabels[r.d]+'矿脉','advMine','ore',['#81c6aa','#70bce1','#bd9ae9','#f0c374'][r.d]),node(180,75,r.s<2?'下一层':'通关出口',r.s<2?'advNext':'advExtract','gate','#a1d0a2')]}return []}
 function awOpen(mode){const a=advState(),r=a.run,du=a.arena,key=mode==='mine'&&r?'mine:'+r.d+':'+r.s:mode==='arena'&&du?'arena:'+du.lv:mode;if(!aw||aw.key!==key){aw={mode,key,x:180,y:350,ex:mode==='arena'?180:210,ey:mode==='arena'?125:172,px:158,py:360,back:true,walk:false,last:'',confirm:null};awGoal=awDir=null;awFx=[]}if(!$('#veil').hidden)closeMenu();awLayer.hidden=false;document.body.classList.add('inAdventure');awRefresh(true);awDraw(0)}
 function awExit(){aw=null;awGoal=awDir=null;keys.clear();awFx=[];awLayer.hidden=true;document.body.classList.remove('inAdventure');closeMenu()}
 function combatFX(e,reply){
@@ -31,7 +31,7 @@ function awRefresh(force=false){
  $('#awVitals').innerHTML='<div class="awLevel"><b>Lv.'+lv+'</b><small>'+(lv===100?'MAX':(a.xp-xpAt(lv))+'/'+(xpAt(lv+1)-xpAt(lv))+' EXP')+'</small></div><div class="awBars">'+bar('生命',u.hp,b.hp,'')+bar('法力',u.mp,b.mp,'mana')+'</div><div class="awStats">攻 '+b.attack+'<br>法 '+b.magic+'</div>';
  let h='',msg='',tips='';
  if(!r){
-  h=abtn('advTalent','天赋'+(free?' · '+free:''),free?'gold':'')+abtn('advBuild','技能'+(a.books.some(Boolean)?' · 新':''))+abtn('advGear','战备 ×'+gearCount(a))+abtn('advBooks','技能书铺');
+  h=abtn('warehouse','仓库 / 维修')+abtn('advTalent','天赋'+(free?' · '+free:''),free?'gold':'')+abtn('advBuild','技能'+(a.books.some(Boolean)?' · 新':''))+abtn('advGear','战备 ×'+gearCount(a))+abtn('advBooks','技能书铺');
   h+=abtn('chooseMine','和平区 · 刷怪','primary wide',!!a.arena)+abtn('advArena',a.arena?'领取战利品':'战斗区 · PK','danger wide');
   if(S.energy<5||S.minute+20>1380)h+=abtn('rest','休息','wide');
   if(testMode)h+=abtn('advTestReady','测试补给','wide');
@@ -53,7 +53,7 @@ function awRefresh(force=false){
    else h+=abtn('advTalent','天赋详情','wide');
    msg=foe.name+' '+r.enemy+'/'+foe.b.hp+(r.them.shield?' 盾 '+r.them.shield:'')+'　'+(!u.mp?'蓝已空 · 普攻回蓝':r.log)
   }else{
-   h+=abtn('advMine',r.mined?'已采矿':'采集','',r.mined||!a.eq[6])+abtn(r.s<2?'advNext':'advExtract',r.s<2?'下一层':'通关撤离','primary wide')+abtn('advExtract','撤离')
+   h+=abtn('advMine',r.mined?'已采矿':mineLabels[r.d]+' '+['100%','60%','36%','0.00001%'][r.d],'',r.mined||!a.eq[6]||aload(r)>=acap(a))+abtn(r.s<2?'advNext':'advExtract',r.s<2?'下一层':'通关撤离','primary wide')+abtn('advExtract','撤离')
   }
  }
  if(aw.confirm)h=abtn('yes','确认 '+aw.confirm.label,'danger wide')+abtn('no','取消','wide');
@@ -122,7 +122,7 @@ function atmosphere(d,r){
  const edge=ac.createRadialGradient(180,214,125,180,214,296);
  edge.addColorStop(0,'#0a252800');edge.addColorStop(1,'#06171d99');ac.fillStyle=edge;ac.fillRect(0,0,360,440)
 }
-function awDraw(dt){if(!aw)return;const a=advState(),r=aw.mode==='mine'?a.run:aw.mode==='arena'?a.arena:null,d=aw.mode==='mine'?r?.d||0:0;ac.imageSmoothingEnabled=false;ground(aw.mode,d);atmosphere(d,r);const ns=nodes();for(const [i,n] of ns.entries()){if(n.k==='gate')gate(n,aw.mode==='camp'&&advLv(a)<depthReq[i]||aw.mode==='mine'&&!!r?.enemy);else if(n.k==='ore'){rock(n.x,n.y,24);if(!r.mined){gem(n.x-10,n.y-5,27,n.c);gem(n.x+7,n.y-2,34,n.c);gem(n.x+18,n.y-1,17,n.c)}txt(n.n,n.x,n.y+15)}else if(n.k==='exit'){ellipse(n.x,n.y,24,9,'#203c3d');ellipse(n.x,n.y-1,18,6,'#7ba98e');rect(n.x-2,n.y-27,4,25,'#8b6950');rect(n.x+2,n.y-27,23,15,'#8ac5a4');txt(n.n,n.x,n.y+15)}else stall(n)}
+function awDraw(dt){if(!aw)return;const a=advState(),r=aw.mode==='mine'?a.run:aw.mode==='arena'?a.arena:null,d=aw.mode==='mine'?r?.d||0:0;ac.setTransform(2,0,0,2,0,0);ac.imageSmoothingEnabled=false;ground(aw.mode,d);atmosphere(d,r);const ns=nodes();for(const [i,n] of ns.entries()){if(n.k==='gate')gate(n,aw.mode==='camp'&&advLv(a)<depthReq[i]||aw.mode==='mine'&&!!r?.enemy);else if(n.k==='ore'){rock(n.x,n.y,24);if(!r.mined){gem(n.x-10,n.y-5,27,n.c);gem(n.x+7,n.y-2,34,n.c);gem(n.x+18,n.y-1,17,n.c)}txt(n.n,n.x,n.y+15)}else if(n.k==='exit'){ellipse(n.x,n.y,24,9,'#203c3d');ellipse(n.x,n.y-1,18,6,'#7ba98e');rect(n.x-2,n.y-27,4,25,'#8b6950');rect(n.x+2,n.y-27,23,15,'#8ac5a4');txt(n.n,n.x,n.y+15)}else stall(n)}
  if(awGoal)ellipse(awGoal.x,awGoal.y,9,4,'#f5e2a477');if(r?.enemy){const f=foeAt(a,r),foe=[f.name,f.b.hp];if(aw.mode==='arena')sprite('p50',aw.ex,aw.ey,43,47);else monster(aw.ex,aw.ey,d,r.s);rect(aw.ex-30,aw.ey-72,60,6,'#202631');rect(aw.ex-29,aw.ey-71,58*r.enemy/foe[1],4,'#d77065');txt(foe[0],aw.ex,aw.ey-81,'#ffe1a9')}else if(r&&aw.mode==='mine')sprite('gold',aw.ex,aw.ey,20,20);
  if(r){
   const u=r.me;
@@ -140,12 +140,14 @@ function awDraw(dt){if(!aw)return;const a=advState(),r=aw.mode==='mine'?a.run:aw
 function move(x,y,cmd=null,radius=3){awGoal={x:clamp(x,22,338),y:clamp(y,57,413),cmd,radius};awDir=null}
 function awAction(cmd,fromMap=false,arrived=false){if(!aw)return;const a=advState(),r=aw.mode==='mine'?a.run:aw.mode==='arena'?a.arena:null;if(cmd==='exit'){if(r)r.loop=false;awExit();return toast('已返回小镇，副本进度保留')}if(cmd==='no'){aw.confirm=null;return awRefresh(true)}if(cmd==='yes'){const c=aw.confirm?.cmd;aw.confirm=null;if(c)advCommand(c);return awRefresh(true)}if(cmd==='advRetreat'||cmd==='advDuelQuit'){aw.confirm={cmd,label:cmd==='advRetreat'?'放弃战利品':'认输并结算'};return awRefresh(true)}if(cmd==='rest'){awExit();return dispatch('rest')}
  if(cmd==='chooseMine')return chooseMine();
- if(aw.mode==='camp'&&cmd.startsWith('advEnter:'))return chooseMine(+cmd.split(':')[1]);
+ if(aw.mode==='camp'&&cmd.startsWith('advEnter:')&&arrived)return chooseMine(+cmd.split(':')[1]);
  if(cmd==='advLoop'&&r&&!r.loop)toast('连刷会反复扣门票与体力，随时可停止');
  if(cmd==='heal'){let h=hint('治疗消耗一个回合。');for(let i=0;i<4;i++)h+=row('heart',ag[i]+'回血药','剩余 '+a.med[i]+' · 恢复 '+aheals[i],btn('awHeal:'+i,'使用','good',!a.med[i]||!canTier(a,i+1)));return custom('使用药品',h)}
- if(!arrived&&aw.mode==='mine'&&r){if((cmd.startsWith('advHit:')||cmd.startsWith('advSkill:'))&&r.enemy){const k=+cmd.split(':')[1],range=cmd.startsWith('advSkill:')?135:k===1?55:152;if(adist(aw,{x:aw.ex,y:aw.ey})>range){move(aw.ex,aw.ey,cmd,range-5);return}}if(['advMine','advNext','advExtract'].includes(cmd)){if(r.enemy)return toast('先击败当前怪物');const n=nodes().find(n=>n.cmd===cmd);if(n&&adist(aw,n)>38){move(n.x,n.y,cmd,30);return}}}
+ if(!arrived&&r){if((cmd.startsWith('advHit:')||cmd.startsWith('advSkill:'))&&r.enemy){const k=+cmd.split(':')[1],range=cmd.startsWith('advSkill:')?135:k===1?55:152;if(adist(aw,{x:aw.ex,y:aw.ey})>range){move(aw.ex,aw.ey,cmd,range-5);return}}if(['advMine','advNext','advExtract'].includes(cmd)){if(r.enemy)return toast('先击败当前怪物');const n=nodes().find(n=>n.cmd===cmd);if(n&&adist(aw,n)>38){move(n.x,n.y,cmd,30);return}}}
  if(!arrived&&aw.mode==='camp'&&fromMap){const n=nodes().find(n=>n.cmd===cmd);if(n&&adist(aw,n)>38){move(n.x,n.y,cmd,30);return}}
+ if(cmd==='warehouse')return warehousePage();
  if(cmd.startsWith('advSkill:')||cmd.startsWith('advHit:'))awGoal=null;
+ if(aw.mode==='camp'&&cmd.startsWith('advEnter:'))return chooseMine(+cmd.split(':')[1]);
  const old=aw.key;advCommand(cmd);
  if(aw&&aw.key===old){if(cmd==='advMine'&&r?.mined)awFx.push({k:'mine',x:285,y:137,ttl:.65});awRefresh(true)}
 }

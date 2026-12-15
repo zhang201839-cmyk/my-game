@@ -15,7 +15,7 @@ function onlinePage(preference=0){
  strip(btn('advArena','返回'),btn('advJoin:'+preference,'进入并接受挑战','war',offline)))
 }
 function joinZone(preference){
- const a=advState();if(zoneSession||testMode||a.arena||a.run||location.protocol==='file:')return;
+ const a=advState();if(zoneSession||testMode||a.arena||a.run||location.protocol==='file:'||!repairReady())return;
  const key=Array.from(crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,'0')).join('');
  zoneSession={key,a,preference,fail:0};
  try{localStorage.setItem(zoneKey,JSON.stringify({key,at:Date.now(),who:familyState().active}))}catch{}
@@ -30,6 +30,7 @@ function zoneResult(z,r){
  const a=z.a;
  if(!a||a!==advState()||a.lastMatch===r.match){zoneEnd();return aarpage()}
  a.lastMatch=r.match;
+ battleRepair(a);
  const win=r.won===true,draw=r.won===null;
  if(!draw)win?a.wins++:a.losses++;
  const msg=draw?'平局，无战损':applyPrize(a,r.loot,win);
