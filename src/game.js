@@ -697,7 +697,7 @@ function normalize(v){
  x.economy=v.economy;
  x.farmPlus=v.farmPlus;x.townPlus=v.townPlus;x.pixelFarm=v.pixelFarm;x.townProgress=v.townProgress;
  x.family=familyNormalize(v.family);
- x.story=storyNormalize(v.story);
+ x.story=storyNormalize(v.story);x.quest15=v.quest15;
  x.tv=v.tv===undefined?1:clampLife(v.tv,3);
  x.freelanceDay=clampLife(v.freelanceDay,S.day);
  x.fabric=x.fabric.map((_,i)=>clampLife(v.fabric?.[i],3));
@@ -1431,6 +1431,7 @@ paintShortcut();
 // @MULTIPLAYER@
 // @TOWN13@
 // @TOWN14@
+// @QUEST15@
 zoneRecover();
 if(testMode){try{const backup=localStorage.getItem(testBackupKey);if(backup)restore(backup);localStorage.removeItem(testBackupKey)}catch{}testMode=false}
 tickLife();save();labels();if(S.crime)custody();

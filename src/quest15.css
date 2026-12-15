@@ -1,0 +1,18 @@
+/* v15 quest journal, original Qingchuan visual contract */
+#modal.q15Modal{width:min(1080px,100%);height:min(94dvh,940px);max-height:100%;background:var(--q-paper);border:2px solid var(--q-wood);border-radius:14px;box-shadow:var(--q-shadow)}
+#modal.q15Modal #heading{background:var(--q-inset);border-color:var(--q-border)}#modal.q15Modal #body{padding:10px;overflow:auto}
+.q15Hero{display:grid;grid-template-columns:56px minmax(0,1fr) auto;align-items:center;gap:9px;background:var(--q-inset);border:1px solid var(--q-border);padding:10px;border-radius:10px;color:var(--q-ink)}
+.q15Hero h2{font-size:21px;margin:3px 0}.q15Hero h2 span{font-size:12px;color:var(--q-muted)}.q15Hero small{font-size:11px}.q15Hero .q15Total{position:static!important;display:grid;text-align:right;gap:2px;transform:none!important}.q15Total b{font-size:15px;color:var(--q-green)}
+.q15Summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0;color:var(--q-ink);font-size:12px}.q15Summary span{background:var(--q-surface);border:1px solid var(--q-border);border-radius:7px;padding:7px;text-align:center}
+.q15Tabs,.q15Filters{display:flex;gap:4px;flex-wrap:wrap;margin:7px 0}.q15Tabs{position:sticky;top:0;z-index:3;background:var(--q-paper);padding:4px 0}
+.q15Chip{flex:1 1 auto;min-height:42px;padding:6px 9px;background:var(--q-surface);color:var(--q-ink);border:1px solid var(--q-border);border-radius:7px;box-shadow:none;font-size:12px}
+.q15Chip.selected{background:var(--q-green);color:#fff;border-color:var(--q-green)}
+#body .q15Note{font-size:12px;color:var(--q-muted);margin:8px 2px}
+.q15Grid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.q15Card{background:var(--q-surface);border:1px solid var(--q-border);border-radius:9px;padding:10px;min-width:0;color:var(--q-ink)}
+.q15Card.ready{border:2px solid #7ba068;background:#f3f5e2;padding:9px}
+.q15CardTop{display:flex;align-items:center;gap:8px}.q15CardTop>div{flex:1;min-width:0}.q15CardTop small{font-size:11px;color:var(--q-muted)}#body .q15Card h3{font-size:15px;margin:2px 0;color:var(--q-ink)}.q15XP{white-space:nowrap;color:#92631f;font-size:13px}
+#body .q15Card p{font-size:12px;margin:5px 0;color:var(--q-muted)}.q15Progress{display:flex;gap:8px;align-items:center;font-size:12px}.q15Progress .t13Track{flex:1;height:9px;margin:0}.q15Progress span{min-width:36px;text-align:right}
+.q15Actions{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;align-items:center}.q15Actions .action{flex:1 1 auto;min-height:44px!important;font-size:12px!important;padding:5px 8px!important}.q15Done{color:var(--q-green);font-size:12px;font-weight:800}.q15Empty{padding:15px}
+#q15Tracker{position:fixed;z-index:3;left:max(8px,env(safe-area-inset-left));bottom:calc(max(8px,env(safe-area-inset-bottom)) + 126px);max-width:min(165px,44vw);display:flex;align-items:center;gap:5px;padding:6px 8px;border:1px solid #ccd8c6;background:#fffdf2ee;color:#365d47;text-align:left;min-height:42px}
+#q15Tracker span{min-width:0}#q15Tracker b,#q15Tracker small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}#q15Tracker small{color:#6c7560}#q15Tracker[hidden],.inRoom #q15Tracker,.driving #q15Tracker,.inAdventure #q15Tracker,.inPixelFarm #q15Tracker,.inTacticalArena #q15Tracker{display:none!important}
+@media(min-width:700px){.q15Grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-height:500px){#q15Tracker{bottom:calc(max(5px,env(safe-area-inset-bottom)) + 60px)}.q15Hero{padding:6px}.q15Hero h2{font-size:17px}}

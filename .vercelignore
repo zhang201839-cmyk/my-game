@@ -22,3 +22,6 @@ atlas.json
 !src/town14.js
 !src/town14.css
 !src/gear-ui.js
+
+!src/quest15.js
+!src/quest15.css
