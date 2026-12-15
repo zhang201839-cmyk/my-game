@@ -1,0 +1,23 @@
+/* v17 original-town exploration and compact mobile HUD */
+#world17{position:fixed;inset:0;z-index:18;display:flex;flex-direction:column;gap:4px;padding:max(5px,env(safe-area-inset-top)) 5px max(5px,env(safe-area-inset-bottom));background:var(--q-paper);color:var(--q-ink);touch-action:none}
+#world17[hidden],#w17Sheet[hidden]{display:none!important}
+.inWorld17 :is(#status,#tools,#lifeQuick,#compass,#labels,#quest,#rest,#mpRoot,#recenter,#q15Tracker){display:none!important}
+#world17 button{background:var(--q-surface);color:var(--q-ink);border:1px solid var(--q-border);border-radius:8px;font-size:12px;font-weight:700;padding:5px 8px;min-height:38px}
+#world17 button.selected,#world17 button.good{background:var(--q-green);color:white;border-color:var(--q-green)}#world17 button:disabled{opacity:.45}
+.w17Head{display:flex;gap:6px;align-items:center;padding:2px 4px}.w17Head>div{flex:1;min-width:0}.w17Head b{display:block;font-size:17px}.w17Head small{display:block;font-size:11px;color:var(--q-muted)}
+.w17Stage{position:relative;flex:1;min-height:100px;border:2px solid var(--q-wood);border-radius:8px;overflow:hidden;background:#79a95b}
+#w17Canvas{display:block;width:100%;height:100%;image-rendering:pixelated;touch-action:none}
+#w17Tip,#w17Mini{position:absolute;pointer-events:none;max-width:90%;padding:4px 8px;border:1px solid var(--q-border);border-radius:6px;color:var(--q-ink);background:#fff8e6e8;font-size:11px}
+#w17Tip{bottom:7px;left:50%;transform:translateX(-50%);width:max-content;text-align:center}#w17Mini{top:6px;right:6px}
+.w17Foot{flex:none;background:var(--q-paper)}#w17Tools{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}#w17Tools button{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px 1px;font-size:10px;min-height:45px;white-space:nowrap}#w17Status{text-align:center;font-size:11px;padding:3px;color:var(--q-muted)}
+#w17Sheet{position:absolute;inset:0;background:#243b2e88;display:grid;place-items:center;padding:9px;touch-action:pan-y}
+#w17SheetInner{background:var(--q-paper);border:2px solid var(--q-wood);border-radius:14px;width:min(100%,880px);max-height:92%;display:flex;flex-direction:column;overflow:hidden;box-shadow:var(--q-shadow)}
+#w17SheetInner>header{display:flex;justify-content:space-between;align-items:center;background:var(--q-inset);padding:8px 12px;border-bottom:1px solid var(--q-border)}#w17SheetTitle{font-size:17px}#w17SheetBody{overflow:auto;touch-action:pan-y;padding:10px}
+.w17Hint,#w17SheetBody p{font-size:12px;color:var(--q-muted);margin:4px 0 10px}
+.w17MapGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.w17MapGrid button{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;min-height:88px!important}.w17MapGrid i{display:grid;place-items:center;width:100%;height:43px;border-radius:5px}.w17MapGrid small{font-size:10px;font-weight:400}
+.w17MatGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:9px}.w17MatGrid article{display:flex;flex-direction:column;align-items:center;gap:3px;background:var(--q-surface);border:1px solid var(--q-border);border-radius:7px;padding:7px;font-size:12px}
+.w17Recipe{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 7px;border:1px solid var(--q-border);background:var(--q-surface);border-radius:8px;padding:8px;margin:6px 0}.w17Recipe small{grid-row:2;font-size:11px;color:var(--q-muted)}.w17Recipe button{grid-column:2;grid-row:1/3}
+@media(min-width:700px){.w17MapGrid{grid-template-columns:repeat(4,minmax(0,1fr))}.w17MatGrid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+/* More town pixels on the screen; keep the original buttons and controls. */
+#status .panel,aside .panel{padding-block:4px!important;min-height:36px!important}#tools .tool{min-height:45px!important;padding:3px 1px!important;font-size:11px!important;gap:2px!important}#tools .tool .icon{--s:23px!important}#tools{padding:4px!important;border-radius:13px!important}#lifeQuick{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 57px)!important}#lifeQuick button{min-height:40px!important;font-size:10px!important}#compass{margin-top:-5px}
+@media(max-height:500px) and (min-width:600px){#world17{display:grid;grid-template-columns:minmax(0,1fr) 220px;grid-template-rows:38px minmax(0,1fr)}.w17Head{grid-column:1/-1}.w17Foot{align-self:start}#w17Tools{grid-template-columns:repeat(3,minmax(0,1fr))}}

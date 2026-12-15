@@ -49,15 +49,18 @@ h=h.replace('v13.0</span>','v14.0</span>');
 
 const q15=fs.readFileSync('src/quest15.js','utf8'),q15css=fs.readFileSync('src/quest15.css','utf8');
 if(!h.includes('const q15Tracks=')){h=h.replace('\nzoneRecover();',()=>'\n'+q15+'\nzoneRecover();');h=h.replace('</style>',()=>q15css+'\n</style>')}
-h=h.replace('x.story=storyNormalize(v.story);','x.story=storyNormalize(v.story);x.quest15=v.quest15;');
+h=h.replace('x.story=storyNormalize(v.story);','x.story=storyNormalize(v.story);x.quest15=v.quest15;x.world17=v.world17;');
 h=h.replace('v14.0</span>','v15.0</span>');
 const p16=fs.readFileSync('src/p16.js','utf8'),p16css=fs.readFileSync('src/p16.css','utf8');
 swap('function onlinePage(', 'function zoneRecover(){',front);
 swap('awDraw=function(dt){if(!aw||aw.mode!==\'mine\')','awRefresh=function(force=false){if(!aw||aw.mode!==\'mine\')',mine);
 if(!h.includes('function p16OpenRooms(')){h=h.replace('\nzoneRecover();',()=>'\n'+p16+'\nzoneRecover();');h=h.replace('</style>',()=>p16css+'\n</style>')}
 h=h.replace('v15.0</span>','v16.0</span>');
+const w17=fs.readFileSync('src/world17.js','utf8'),w17css=fs.readFileSync('src/world17.css','utf8');
+if(!h.includes('const w17Regions=')){h=h.replace('\nzoneRecover();',()=>'\n'+w17+'\nzoneRecover();');h=h.replace('</style>',()=>w17css+'\n</style>')}
+h=h.replace('v16.0</span>','v17.0</span>');
 require('./test-multiplayer.cjs');
 
 for(const m of h.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
 if(!h.includes('arPixelLand')||!h.includes('ftAdvance')||!h.includes('立即出招')||h.includes('确定当前单位'))throw Error('Interaction patch not applied');
-fs.writeFileSync(file,h);require('./test-movement.cjs');require('./test-town13.cjs');require('./test-town14.cjs');require('./test-quest15.cjs');require('./test-p16.cjs');console.log('Game scripts parsed; pixel arena, direct farm and mine interaction applied');
+fs.writeFileSync(file,h);require('./test-movement.cjs');require('./test-town13.cjs');require('./test-town14.cjs');require('./test-quest15.cjs');require('./test-p16.cjs');require('./test-world17.cjs');console.log('Game scripts parsed; pixel arena, direct farm and mine interaction applied');

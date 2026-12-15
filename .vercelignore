@@ -28,3 +28,6 @@ atlas.json
 
 !src/p16.js
 !src/p16.css
+
+!src/world17.js
+!src/world17.css

@@ -103,7 +103,7 @@ function resize(){
   vh=clamp(820/ratio,378,482);vw=Math.min(1560,Math.round(vh*ratio));
   if(ratio<.75){vh=486;vw=Math.max(198,Math.round(vh*ratio))}
   if(ratio>2.25)vh=Math.max(330,Math.round(855/ratio)),vw=Math.min(1560,Math.round(vh*ratio));
-  const factor=[1,1.18,1.38][townZoom];vh=Math.max(1,Math.min(Math.round(vh*factor),Math.floor(1560/ratio)));vw=Math.max(1,Math.round(vh*ratio));canvas.width=vw;canvas.height=vh;sx=innerWidth/vw;sy=innerHeight/vh;
+  const factor=[1,1.18,1.38][townZoom];vh=Math.max(1,Math.min(Math.round(vh*factor),map.naturalHeight||490,Math.floor(1560/ratio)));vw=Math.max(1,Math.round(vh*ratio));canvas.width=vw;canvas.height=vh;sx=innerWidth/vw;sy=innerHeight/vh;
   const mapH=map.naturalHeight||490;cy=vh>mapH?Math.round((mapH-vh)/2):Math.max(0,Math.round((450-vh)*.63));ctx.imageSmoothingEnabled=false;
 }
 function label(n,cmd,x,y,cls=''){
@@ -287,7 +287,7 @@ let frameFaultAt=0,frameFaultCount=0;
 function frame(ms){
   const dt=Math.max(0,Math.min(.06,ms/1000-last||0));time=ms/1000;last=time;
   try{
-    if(!document.body.classList.contains('inPixelFarm')&&!drawInterior(dt)){if(!advanceCar(dt))update(dt);render()}
+    if(!document.body.classList.contains('inPixelFarm')&&!document.body.classList.contains('inWorld17')&&!drawInterior(dt)){if(!advanceCar(dt))update(dt);render()}
     if(menu==='reel'&&$('#needle'))$('#needle').style.left=needle()+'%';
     if(menu==='stage')playSong(ms);
   }catch(e){
@@ -697,7 +697,7 @@ function normalize(v){
  x.economy=v.economy;
  x.farmPlus=v.farmPlus;x.townPlus=v.townPlus;x.pixelFarm=v.pixelFarm;x.townProgress=v.townProgress;
  x.family=familyNormalize(v.family);
- x.story=storyNormalize(v.story);x.quest15=v.quest15;
+ x.story=storyNormalize(v.story);x.quest15=v.quest15;x.world17=v.world17;
  x.tv=v.tv===undefined?1:clampLife(v.tv,3);
  x.freelanceDay=clampLife(v.freelanceDay,S.day);
  x.fabric=x.fabric.map((_,i)=>clampLife(v.fabric?.[i],3));
@@ -1433,6 +1433,7 @@ paintShortcut();
 // @TOWN14@
 // @QUEST15@
 // @P16@
+// @WORLD17@
 zoneRecover();
 if(testMode){try{const backup=localStorage.getItem(testBackupKey);if(backup)restore(backup);localStorage.removeItem(testBackupKey)}catch{}testMode=false}
 tickLife();save();labels();if(S.crime)custody();
