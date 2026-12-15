@@ -1,5 +1,7 @@
 src/*
 !src/combat.js
+!src/frontier.js
+!src/battle.css
 tests/
 build.py
 test.c
