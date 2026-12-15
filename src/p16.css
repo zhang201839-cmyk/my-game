@@ -1,0 +1,33 @@
+
+/* v16: no persistent multiplayer overlay; mine canvas is primary. */
+#mpRoot{display:none!important;position:static!important;pointer-events:auto;width:100%;margin:0}
+#p16RoomHost #mpRoot{display:block!important}
+#mpToggle{display:none!important}
+#p16RoomHost #mpPanel{position:static!important;width:100%!important;max-height:none;overflow:visible;box-shadow:none;border:1px solid var(--q-border);padding:12px}
+#p16RoomHost #mpPanel[hidden]{display:none!important}
+#p16RoomHost #mpChat{height:150px}
+.p16Settings{margin-bottom:10px}
+#lifeQuick button.p16PK{background:#f6e0a8;color:#654323;border-color:#c2a05e}
+#lifeQuick{gap:3px!important}
+#lifeQuick button{min-width:42px!important;padding:4px 5px!important}
+.p16Modes{background:var(--q-surface);border:1px solid var(--q-border);border-radius:10px;padding:12px;margin:8px 0;color:var(--q-ink)}
+#modal:has(.p16Modes) .qPage{background:var(--q-paper);color:var(--q-ink)}
+#modal:has(.p16Modes) .qHero{background:var(--q-inset);color:var(--q-ink)}
+#adventureWorld[data-mode=mine]{background:var(--q-paper);gap:5px;padding:5px 7px max(5px,env(safe-area-inset-bottom))}
+#adventureWorld[data-mode=mine] .awHead{padding:2px 4px}
+#adventureWorld[data-mode=mine] .awStage{flex:1;min-height:100px;border:2px solid var(--q-wood);border-radius:8px}
+#adventureWorld[data-mode=mine] .awFoot{display:block;flex:none}
+#adventureWorld[data-mode=mine] .awPad{display:none!important}
+#adventureWorld[data-mode=mine] #awActions{display:flex!important;flex-direction:column;gap:4px;max-height:none;overflow:visible}
+#adventureWorld[data-mode=mine] :is(.p16MineTools,.p16MineSkills,.p16MineUtility){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#adventureWorld[data-mode=mine] .p16MineUtility{grid-template-columns:repeat(auto-fit,minmax(54px,1fr))}
+#adventureWorld[data-mode=mine] #awActions button,#adventureWorld[data-mode=mine] .awHead button{background:var(--q-surface)!important;color:var(--q-ink)!important;border:1px solid var(--q-border)!important;box-shadow:none!important;border-radius:7px!important;min-height:40px;font-size:12px;grid-column:auto!important;padding:4px!important}
+#adventureWorld[data-mode=mine] #awActions .primary{background:var(--q-green)!important;color:#fff!important;border-color:var(--q-green)!important}
+#adventureWorld[data-mode=mine] #awActions .gold{background:#f4dca4!important;color:#624525!important;border-color:#b78d4b!important}
+#adventureWorld[data-mode=mine] #awActions .danger{background:#f2ddd5!important;color:#9a443b!important;border-color:#d5a99b!important}
+#adventureWorld[data-mode=mine] #awActions .magic{background:#e0e9ef!important;color:#385c75!important}
+#adventureWorld[data-mode=mine] #awActions button:disabled{opacity:.45}
+#adventureWorld[data-mode=mine] #awHint{background:#fff8e6e8;color:var(--q-ink);border-color:var(--q-border)}
+#adventureWorld[data-mode=mine] #awLog{max-height:28px;min-height:24px;padding:4px 6px}
+@media(max-width:360px){#lifeQuick button{min-width:39px!important;font-size:9px!important}#lifeQuick .icon{width:20px!important;height:20px!important}}
+@media(max-height:520px) and (min-width:600px){#adventureWorld[data-mode=mine]{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,34%);grid-template-rows:40px 50px minmax(0,1fr) 25px}#adventureWorld[data-mode=mine] .awStage{grid-column:1;grid-row:3}#adventureWorld[data-mode=mine] .awFoot{grid-column:2;grid-row:3;align-self:start;overflow:auto;max-height:100%}#adventureWorld[data-mode=mine] :is(.p16MineTools,.p16MineSkills,.p16MineUtility){grid-template-columns:repeat(2,minmax(0,1fr))}}

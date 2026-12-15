@@ -1,26 +1,37 @@
 'use strict';
 const crypto=require('node:crypto'),Q=require('../src/combat.js');
-const room=new Map(),TTL=14000,retention=120000,turnMs=30000;
-const integer=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
-function fighter(v){if(!v||!integer(v.xp,Q.xpAt(100))||!integer(v.kills,Number.MAX_SAFE_INTEGER)||!Array.isArray(v.gear)||v.gear.length!==7||!v.gear.every(row=>Array.isArray(row)&&row.length===4&&row.every(n=>integer(n,Number.MAX_SAFE_INTEGER)))||!Array.isArray(v.traits)||v.traits.length>Q.points(v)||!v.traits.every(i=>integer(i,Q.talents.length-1))||!Array.isArray(v.slots)||v.slots.length!==4||!v.slots.every((i,j)=>i===-1||integer(i,Q.skills.length-1)&&v.slots.indexOf(i)===j))return;
- const {xp,kills,traits,gear,slots}=v,a={xp,kills,traits,gear,slots};a.b=Q.stats(a);a.pets=(Array.isArray(v.pets)?v.pets:[]).filter((i,j,arr)=>integer(i,9)&&arr.indexOf(i)===j).slice(0,9);return a}
-function transfer(w,l){const xp=Math.min(Q.xpRisk(l.fighter.xp),Q.xpAt(100)-w.fighter.xp),item=Q.lootOptions(l.fighter)[0];return w.wantXP&&xp?{xp}:item||(xp?{xp}:null)}
-function summary(p){return {id:p.id,lv:Q.level(p.fighter.xp),hp:p.fighter.b.hp,atk:p.fighter.b.attack}}
-function finish(m,w,now){if(m.done)return;m.done=true;const loot=w<0?null:transfer(m.pair[w],m.pair[1-w]);m.pair.forEach((p,i)=>{p.expires=now+retention;p.result={match:m.id,opponent:m.pair[1-i].id,side:i,won:w<0?null:i===w,loot,trace:m.team.trace,team:m.team};delete p.battle})}
-function advance(m,now){if(m.done)return;if(m.orders.every(Boolean)||now>=m.deadline){Q.teamRound(m.team,m.orders.map((q,i)=>q||Q.teamDefault(m.team,i)));if(m.team.winner!==null)finish(m,m.team.winner,now);else{m.orders=[null,null];m.deadline=now+turnMs}}}
-function orders(v,team,side){if(!Array.isArray(v)||v.length!==team.sides[side].length)return null;return v.map(q=>({action:['attack','skill','guard'].includes(q?.action)?q.action:'attack',slot:integer(q?.slot,3)?q.slot:-1,target:integer(q?.target,9)?q.target:0}))}
-module.exports=function frontier(req,res){
- res.setHeader('Cache-Control','private, no-store');const send=(d,status=200)=>res.status(status).json(d);
- if(req.method==='GET')return send({online:true,version:104});if(req.method!=='POST'||!String(req.headers['content-type']).startsWith('application/json'))return send({error:'method'},405);
- const body=req.body;if(!body||typeof body!=='object'||JSON.stringify(body).length>6500)return send({error:'input'},400);
- const {op,key,against}=body,now=Date.now();if(typeof key!=='string'||!/^[0-9a-f]{48}$/.test(key))return send({error:'key'},400);
- for(const [k,p] of room)if(p.expires<now){if(p.battle&&!p.battle.done)finish(p.battle,1-p.battle.pair.indexOf(p),now);room.delete(k)}
- let me=room.get(key);if(me?.result)return send({result:me.result});
- if(op==='join'&&!me){const a=fighter(body.profile);if(!a)return send({error:'profile'},400);if(room.size>=500)return send({error:'full'},503);me={id:crypto.randomBytes(8).toString('hex'),fighter:a,wantXP:body.preference===1,expires:now+TTL};room.set(key,me)}
- if(!me)return send({expired:true});
- if(me.battle){const m=me.battle,side=m.pair.indexOf(me);me.expires=now+retention;advance(m,now);if(me.result)return send({result:me.result});if(op==='leave'){finish(m,1-side,now);return send({result:me.result})}if(op==='turn'&&body.round===m.team.round&&!m.orders[side]){const o=orders(body.orders,m.team,side);if(o)m.orders[side]=o;advance(m,now)}if(me.result)return send({result:me.result});return send({battle:{match:m.id,side,team:m.team,submitted:!!m.orders[side],deadline:m.deadline}})}
- if(op==='leave'){room.delete(key);return send({left:true})}
- const near=p=>p!==me&&!p.result&&!p.battle&&Math.abs(Q.level(me.fighter.xp)-Q.level(p.fighter.xp))<=3;
- if(op==='attack'){const other=Array.from(room.values()).find(p=>p.id===against&&near(p));if(other){const pair=[me,other],m={id:crypto.randomUUID(),pair,team:Q.teamCreate(me.fighter,other.fighter,me.fighter.pets,other.fighter.pets,['旅人 '+me.id.slice(0,5),'旅人 '+other.id.slice(0,5)]),orders:[null,null],deadline:now+turnMs};pair.forEach(p=>{p.battle=m;p.expires=now+retention});return send({battle:{match:m.id,side:0,team:m.team,submitted:false,deadline:m.deadline}})}}
- me.expires=now+TTL;return send({self:summary(me),nearby:Array.from(room.values()).filter(near).slice(0,12).map(summary),miss:op==='attack'})
-};
+const url=process.env.UPSTASH_REDIS_REST_URL||process.env.KV_REST_API_URL,token=process.env.UPSTASH_REDIS_REST_TOKEN||process.env.KV_REST_API_TOKEN,shared=!!(url&&token),demo=process.env.VERCEL_ENV!=='production'||process.env.NODE_ENV==='test';
+const empty=()=>({players:{},matches:{}});let local=empty();
+const hash=k=>crypto.createHash('sha256').update(k).digest('hex').slice(0,32);
+const profile=slots=>({xp:Q.xpAt(20),kills:0,gear:Array.from({length:7},()=>[1,0,0,0]),traits:[],slots:Array.isArray(slots)&&slots.length===4&&slots.every((n,i)=>Number.isInteger(n)&&n>=-1&&n<Q.skills.length&&(n===-1||slots.indexOf(n)===i))?slots:[0,1,3,4]});
+const card=(id,p)=>({id,lv:20,hp:Q.stats(p.fighter).hp,atk:Q.stats(p.fighter).attack});
+function settle(m,w,now){if(m.team.winner===null)m.team.winner=w;m.done=true;m.until=now+600000}
+function advance(m,now){if(m.done)return;if(m.orders.every(Boolean)||now>=m.deadline){Q.teamRound(m.team,m.orders.map((o,i)=>o||Q.teamDefault(m.team,i)));if(m.team.winner!==null)settle(m,m.team.winner,now);else{m.orders=[null,null];m.deadline=now+30000}}}
+function transition(r,b,now){
+ const id=hash(b.key);for(const [k,m] of Object.entries(r.matches)){if(m.until<now){delete r.matches[k];for(const p of m.ids)delete r.players[p]}}
+ for(const [k,p] of Object.entries(r.players))if(p.until<now&&!p.match)delete r.players[k];
+ let p=r.players[id];if(!p&&b.op==='join'){if(Object.keys(r.players).length>=64)return {error:'full'};p=r.players[id]={fighter:profile(b.profile?.slots),until:now+20000,match:null,queued:true}}
+ if(!p)return {expired:true};
+ if(!p.match&&b.op==='leave'){delete r.players[id];return {left:true}}
+ p.until=now+20000;
+ if(!p.match&&b.op==='join')p.queued=true;
+ if(!p.match&&['join','poll','attack'].includes(b.op)){
+  const other=Object.keys(r.players).find(k=>k!==id&&r.players[k].queued&&!r.players[k].match&&r.players[k].until>=now&&(b.op!=='attack'||k===b.against));
+  if(other){const mid=crypto.randomUUID(),q=r.players[other],a=p.fighter,c=q.fighter;a.b=Q.stats(a);c.b=Q.stats(c);
+   const m={id:mid,ids:[id,other],team:Q.teamCreate(a,c,[0,8],[0,8],['旅人 '+id.slice(0,5),'旅人 '+other.slice(0,5)]),orders:[null,null],deadline:now+30000,until:now+600000,done:false};r.matches[mid]=m;p.match=q.match=mid;p.queued=q.queued=false}
+ }
+ if(p.match){const m=r.matches[p.match];if(!m)return {expired:true};const side=m.ids.indexOf(id);
+  if(!m.done){m.until=now+600000;const opponent=r.players[m.ids[1-side]];if(!opponent||now-opponent.until>90000)settle(m,side,now);
+   else if(b.op==='leave')settle(m,1-side,now);
+   else {if(b.op==='turn'&&b.round===m.team.round&&!m.orders[side]&&Array.isArray(b.orders)&&b.orders.length===m.team.sides[side].length)m.orders[side]=b.orders.map(o=>({action:['attack','guard','skill'].includes(o?.action)?o.action:'attack',slot:Number.isInteger(o?.slot)&&o.slot>=0&&o.slot<4?o.slot:-1,target:Number.isInteger(o?.target)&&o.target>=0&&o.target<m.team.sides[1-side].length?o.target:0}));advance(m,now)}
+  }
+  if(m.done)return {result:{match:m.id,side,won:m.team.winner===-1?null:m.team.winner===side,loot:null,practice:true,trace:m.team.trace,team:m.team}};
+  return {battle:{match:m.id,side,team:m.team,submitted:!!m.orders[side],deadline:m.deadline},mode:shared?'shared':'instance-demo'}
+ }
+ return {self:card(id,p),nearby:Object.entries(r.players).filter(([k,v])=>k!==id&&!v.match&&v.queued).map(([k,v])=>card(k,v)),mode:shared?'shared':'instance-demo'}
+}
+async function redis(...args){const r=await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(args),signal:AbortSignal.timeout(3500)});const d=await r.json();if(!r.ok||d.error)throw Error('storage');return d.result}
+const CAS="local v=redis.call('GET',KEYS[1]);if (v or '')~=ARGV[1] then return 0 end;redis.call('SET',KEYS[1],ARGV[2],'EX',ARGV[3]);return 1";
+async function run(b){if(!shared){if(!demo)return {error:'storage_required'};return transition(local,b,Date.now())}const k='qingchuan:v16:practice';for(let i=0;i<8;i++){const raw=await redis('GET',k),r=raw?JSON.parse(raw):empty(),out=transition(r,b,Date.now());if(await redis('EVAL',CAS,1,k,raw||'',JSON.stringify(r),1800))return out}return {error:'busy'}}
+module.exports=async function(req,res){res.setHeader('Cache-Control','private, no-store');if(req.method==='GET')return res.status(200).json({online:shared||demo,version:160,mode:shared?'shared':demo?'instance-demo':'disabled',practice:true});const b=req.body;if(req.method!=='POST'||!b||typeof b!=='object'||JSON.stringify(b).length>6500||!/^[0-9a-f]{48}$/.test(b.key||'')||!['join','poll','attack','turn','leave'].includes(b.op))return res.status(400).json({error:'input'});try{const out=await run(b);return res.status(out.error?503:200).json(out)}catch{return res.status(503).json({error:'storage_unavailable'})}};
+module.exports.transition=transition;module.exports.empty=empty;

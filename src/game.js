@@ -1432,6 +1432,7 @@ paintShortcut();
 // @TOWN13@
 // @TOWN14@
 // @QUEST15@
+// @P16@
 zoneRecover();
 if(testMode){try{const backup=localStorage.getItem(testBackupKey);if(backup)restore(backup);localStorage.removeItem(testBackupKey)}catch{}testMode=false}
 tickLife();save();labels();if(S.crime)custody();
