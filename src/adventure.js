@@ -24,7 +24,7 @@ const adepth=[['浅层矿道',45,12,95,23],['铜晶洞窟',90,23,180,43],['深�
 const ai=(v,max=99999)=>Number.isFinite(v)?Math.max(0,Math.min(max,Math.floor(v))):0,alist=(v,n,max)=>Array.from({length:n},(_,i)=>ai(v?.[i],max)),az=n=>Array(n).fill(0),achecked=new WeakSet();
 function aenemy(d,s){const q=adepth[d];return s===2?[[ '岩甲巨兽','铜晶守卫','深渊魔像','星陨领主'][d],q[3],q[4]]:[[['矿穴蝙蝠','岩石史莱姆'],['洞穴狼','铜甲虫'],['晶石傀儡','暗影兽'],['遗迹哨兵','星蚀兽']][d][s],q[1]+s*15,q[2]+s*3]}
 function advState(){
- const l=life();if(l.adventure&&achecked.has(l.adventure))return l.adventure;
+ const l=familyActive()||life();if(l.adventure&&achecked.has(l.adventure))return l.adventure;
  const v=l.adventure,a={owned:az(7),eq:az(7),ammo:az(4),med:az(4),xp:0,bpets:0,bpet:0,mat:az(8),clears:az(4),run:null,arena:null,wins:0,losses:0,mount:0,mountUntil:0,riding:false};
  if(v&&typeof v==='object'){
  a.xp=ai(v.xp,xpAt(30));a.bpets=ai(v.bpets,255);a.bpet=ai(v.bpet,8);if(a.bpet&&(!(a.bpets&(1<<(a.bpet-1)))||!canTier(a,battlePets[a.bpet-1][1])))a.bpet=0;

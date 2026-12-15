@@ -1444,6 +1444,7 @@ function normalize(v){
  x.rentDates=x.rentDates.map((_,i)=>v.rentDates?.[i]===undefined?S.day:Math.max(1,Math.min(S.day,clampLife(v.rentDates[i],1000000000))));
  x.car=clampLife(v.car,4);x.fuel=x.car?clampLife(v.fuel,100):0;x.carCondition=x.car?clampLife(v.carCondition,100):0;x.carX=Number.isInteger(v.carX)?Math.max(-1100,Math.min(2650,v.carX)):510;x.carY=Number.isFinite(v.carY)?clamp(Math.round(v.carY),Math.min(275,ceiling(x.carX)+18),Math.max(275,floorLimit(x.carX)-8)):275;x.carFacing=['up','down','left','right'].includes(v.carFacing)?v.carFacing:'right';x.driveCount=clampLife(v.driveCount,1000000);x.mileage=clampLife(v.mileage,1000000000);x.deliveryDay=clampLife(v.deliveryDay,S.day);x.outfit=!!v.outfit;x.decor=x.decor.map((_,i)=>clampLife(v.decor?.[i],5));
  x.adventure=v.adventure;
+ x.family=familyNormalize(v.family);
  x.tv=v.tv===undefined?1:clampLife(v.tv,3);
  x.freelanceDay=clampLife(v.freelanceDay,S.day);
  x.fabric=x.fabric.map((_,i)=>clampLife(v.fabric?.[i],3));
@@ -2611,7 +2612,7 @@ const adepth=[['浅层矿道',45,12,95,23],['铜晶洞窟',90,23,180,43],['深�
 const ai=(v,max=99999)=>Number.isFinite(v)?Math.max(0,Math.min(max,Math.floor(v))):0,alist=(v,n,max)=>Array.from({length:n},(_,i)=>ai(v?.[i],max)),az=n=>Array(n).fill(0),achecked=new WeakSet();
 function aenemy(d,s){const q=adepth[d];return s===2?[[ '岩甲巨兽','铜晶守卫','深渊魔像','星陨领主'][d],q[3],q[4]]:[[['矿穴蝙蝠','岩石史莱姆'],['洞穴狼','铜甲虫'],['晶石傀儡','暗影兽'],['遗迹哨兵','星蚀兽']][d][s],q[1]+s*15,q[2]+s*3]}
 function advState(){
- const l=life();if(l.adventure&&achecked.has(l.adventure))return l.adventure;
+ const l=familyActive()||life();if(l.adventure&&achecked.has(l.adventure))return l.adventure;
  const v=l.adventure,a={owned:az(7),eq:az(7),ammo:az(4),med:az(4),xp:0,bpets:0,bpet:0,mat:az(8),clears:az(4),run:null,arena:null,wins:0,losses:0,mount:0,mountUntil:0,riding:false};
  if(v&&typeof v==='object'){
  a.xp=ai(v.xp,xpAt(30));a.bpets=ai(v.bpets,255);a.bpet=ai(v.bpet,8);if(a.bpet&&(!(a.bpets&(1<<(a.bpet-1)))||!canTier(a,battlePets[a.bpet-1][1])))a.bpet=0;
@@ -2902,11 +2903,71 @@ function gSlotPage(s){if(s<0||s>6)return;const a=advState();let h='<div class="g
 const gearOldCommand=advCommand;
 advCommand=function(cmd){const [op,ss,tt]=cmd.split(':'),s=Number(ss),t=Number(tt);if(['advGearDetail','advForgeDetail','advGearSlot'].includes(op)){if(Number.isInteger(s)){if(op==='advGearSlot')gSlotPage(s);else if(Number.isInteger(t))gDetail(s,t,op==='advForgeDetail'?'forge':'shop')}return true}return gearOldCommand(cmd)};
 
+
+ // v9.4 family and playable adult descendants. Family is serialized with the existing life save.
+ function familyNormalize(v){
+  const x={parent:clean(v?.parent||prefs.name),active:0,pregnancy:null,children:[],lastPlan:0};
+  const integer=(n,max)=>Number.isSafeInteger(n)?Math.max(0,Math.min(max,n)):0;
+  x.lastPlan=integer(v?.lastPlan,S.day);
+  if(v?.pregnancy&&S.spouse&&Number.isSafeInteger(v.pregnancy.due)&&v.pregnancy.due>0&&v.pregnancy.due<=S.day+7)x.pregnancy={due:v.pregnancy.due,partner:integer(v.pregnancy.partner,3)};
+  if(Array.isArray(v?.children))x.children=v.children.slice(0,4).filter(c=>c&&typeof c==='object').map((c,i)=>({name:clean(c.name||('小宝'+(i+1))),born:Math.max(1,integer(c.born,S.day)),sex:c.sex==='女'?'女':'男',bond:integer(c.bond,100),careDay:integer(c.careDay,S.day),adventure:c.adventure}));
+  const n=integer(v?.active,x.children.length);if(n&&S.day-x.children[n-1].born>=30)x.active=n;
+  return x;
+ }
+ function familyState(){const l=life();return l.family||(l.family=familyNormalize(null))}
+ function familyActive(){const f=familyState();return f.active?f.children[f.active-1]:null}
+ function familyStage(c){const d=Math.max(0,S.day-c.born);return d>=30?'成年':d>=15?'少年':d>=7?'儿童':'婴幼儿'}
+ function familyBusy(){const a=advState();return !!(a.run||a.arena)}
+ function familyPage(){
+  const f=familyState(),c=familyActive();let h=scene('home','家庭客厅')+row('p00','当前角色：'+prefs.name,c?'成年子女 · 独立战斗存档':'原始主角 · 家庭管理',btn('familySwitch:0','切回主角','good',!c||familyBusy()));
+  h+=hint('全家共用地图、房产、金币和经营资产；成年子女可切换为可操作角色，使用原有地图、矿洞、制造、装备及本地AI竞技场。角色各自保存战斗等级、装备和副本记录。');
+  if(!c){
+   h+=row('heart',S.spouse?'伴侣：'+people[S.spouse-1]:'尚未结婚',S.spouse?'成年伴侣共同决定是否组建家庭':'先通过居民社交提升好感并完成婚礼',S.spouse?btn('familyPlan','共同备孕','good',!!f.pregnancy||f.children.length>=4||f.lastPlan===S.day||S.hearts[S.spouse-1]<90):btn('heart','居民社交','good'));
+   if(f.pregnancy)h+=row('heart','孕期 · '+Math.max(0,f.pregnancy.due-S.day)+'天后可生产','可前往诊所产检，完成7个游戏日孕期',btn('familyCheck','产检')+btn('familyBirth','迎接宝宝','good',S.day<f.pregnancy.due));
+  }
+  h+=hint('子女最多4位；出生7日进入儿童期，15日少年期，30日成年。婴幼儿和未成年角色不参与战斗。');
+  for(let i=0;i<f.children.length;i++){const k=f.children[i],adult=familyStage(k)==='成年',lv=advLv(k.adventure||{xp:0});h+=row('p00',k.name+' · '+k.sex+' · '+familyStage(k),'出生第'+k.born+'天 · 亲密度 '+k.bond+(adult?' · 战斗 Lv.'+lv:''),btn('familyCare:'+(i+1),'陪伴照顾','',!!c||k.careDay===S.day)+btn('familySwitch:'+(i+1),f.active===i+1?'操控中':adult?'切换角色':'成长中','good',!adult||f.active===i+1||familyBusy()));}
+  if(!f.children.length)h+=hint('暂时没有宝宝。');
+  custom('恋爱与家庭 · 子女养成',h+strip(btn('lifeDirectory','全部功能'),btn('enterHome','回家'),btn('adv','矿洞'),btn('advArena','竞技场')));
+ }
+ function familyCommand(cmd){
+  const [op,arg]=cmd.split(':');if(!op.startsWith('family'))return false;
+  const f=familyState(),c=familyActive(),i=Number(arg||0),k=f.children[i-1];
+  if(op==='family'){familyPage();return true}
+  if(op==='familySwitch'){
+   if(!Number.isInteger(i)||i<0||i>f.children.length||i===f.active||familyBusy()||i&&familyStage(k)!=='成年'){toast('角色未成年或当前战斗尚未结束');return true}
+   if(f.active&&c)c.name=clean(prefs.name);else f.parent=clean(prefs.name);
+   if(aw)awExit();f.active=i;prefs.name=i?k.name:f.parent;save();hud();familyPage();toast('已切换至 '+prefs.name);return true
+  }
+  if(c){toast('家庭生育及照顾操作请由原主角完成');return true}
+  if(op==='familyPlan'){
+   if(!S.spouse||S.hearts[S.spouse-1]<90||f.pregnancy||f.children.length>=4||f.lastPlan===S.day)return true;
+   custom('共同备孕',scene('rest','夜晚卧室')+dialog('你与伴侣都已成年，彼此同意尝试组建家庭。亲密时刻以夜晚淡出表示。')+hint('确认后消耗30分钟和5体力，可能开启7天孕期。')+strip(btn('familyConfirm','双方同意 · 开始备孕','good'),btn('family','暂不考虑')));return true
+  }
+  if(op==='familyConfirm'){
+   if(!S.spouse||S.hearts[S.spouse-1]<90||f.pregnancy||f.children.length>=4||f.lastPlan===S.day)return true;
+   if(!spend(0,30,5))return true;f.lastPlan=S.day;
+   if(Math.random()<0.55){f.pregnancy={due:S.day+7,partner:S.spouse};toast('家庭迎来好消息，孕期开始')}else toast('今天没有怀孕，可以明天再尝试');
+  }else if(op==='familyCheck'){
+   if(!f.pregnancy)return true;if(!spend(50,20))return true;toast('产检完成，预计第'+f.pregnancy.due+'天生产');
+  }else if(op==='familyBirth'){
+   if(!f.pregnancy||S.day<f.pregnancy.due||f.children.length>=4)return true;
+   custom('宝宝出生 · 取名',scene('clinic','诊所产房')+dialog('新的家庭成员即将到来！')+'<input id="babyName" maxlength="5" aria-label="宝宝姓名" placeholder="给宝宝取名">'+strip(btn('familyName','确认出生','good'),btn('family','返回')));return true
+  }else if(op==='familyName'){
+   if(!f.pregnancy||S.day<f.pregnancy.due||f.children.length>=4||!$('#babyName'))return true;
+   const name=clean($('#babyName').value||'小宝'+(f.children.length+1));if(!spend(0,20))return true;
+   f.children.push({name,born:S.day,sex:Math.random()<.5?'男':'女',bond:50,careDay:0});f.pregnancy=null;toast(name+' 出生啦！');
+  }else if(op==='familyCare'){
+   if(!k||k.careDay===S.day)return true;if(!spend(15,20,3))return true;k.bond=Math.min(100,k.bond+10);k.careDay=S.day;toast('陪伴完成，亲密度增加');
+  }else return true;
+  save();hud();familyPage();return true
+ }
+
  // V8.7: a single reliable touch-friendly directory and visible release identifier.
 
  const directoryGroups=[
  ['矿洞战备','bag',[['adv','gold','矿洞探险','挖矿、小怪与BOSS'],['advShop','market','装备商店','武器、防具、弹药与回血药'],['advGear','bag','战备仓库','装备切换、矿物出售'],['advForge','work','制造炉','四档装备制造'],['advArena','badge','PVP竞技场','回合制本地模拟'],['advMount','heart','坐骑驿站','七日灵丹'],['advPet','heart','战斗宠物','四档八种战斗伙伴']]],
- ['家庭生活','home00',[['enterHome','home00','回家','进入客厅与房间'],['homeManage','key','房屋管理','装修与家庭'],['estate','villa0','房产交易','买房、搬家、出租'],['butler','p50','家政管家','雇佣与卫生'],['pets','heart','我的宠物','喂食、陪伴、健康'],['site:adopt','shop','宠物商店','领养猫狗'],['site:vet','heart','宠物医院','诊断与治疗'],['dailyLife','p00','人物状态','饱食、卫生、健康']]],
+ ['家庭生活','home00',[['family','heart','恋爱与家庭','备孕、宝宝、成年子女切换'],['enterHome','home00','回家','进入客厅与房间'],['homeManage','key','房屋管理','装修与家庭'],['estate','villa0','房产交易','买房、搬家、出租'],['butler','p50','家政管家','雇佣与卫生'],['pets','heart','我的宠物','喂食、陪伴、健康'],['site:adopt','shop','宠物商店','领养猫狗'],['site:vet','heart','宠物医院','诊断与治疗'],['dailyLife','p00','人物状态','饱食、卫生、健康']]],
  ['商店消费','market',[['site:goods','market','综合百货','购买生活道具'],['inventoryLife','bag','道具背包','使用或出售'],['market','seed','杂货铺','种子与食物'],['sell','gold','出售物品','回收商品'],['site:dine','bread','河畔餐厅','点餐与用餐'],['site:hotel','villa1','白帆酒店','住宿与经营'],['site:clinic','heart','社区诊所','人物治疗'],['site:bank','gold','晴川银行','存款与取款']]],
  ['商业经营','work',[['work','work','产业管理','公司、餐馆、KTV'],['build','build','建筑开发','购买地块建设'],['hall','hall','镇公所','工作和委托'],['farm','farm','我的菜园','种植和收获'],['ranch','barn','牧场','照顾羊群'],['mill','mill','风车磨坊','加工与工作'],['site:hotel','villa1','经营酒店','库存、员工、营业'],['questsLife','book','经营委托','多阶段任务']]],
  ['交通探索','scroll',[['site:dealer','gold','汽车销售','四款汽车'],['myCar','key','我的车辆','驾驶、油量、车况'],['site:garage','work','加油维修','车辆维护'],['carDelivery','bag','运输委托','驾驶配送赚金币'],['fish','fish','钓鱼','抛竿和收竿'],['lake','sail','月牙湖','野餐和休闲'],['travel','scroll','世界地图','浏览各个区域']]],
@@ -2919,7 +2980,7 @@ advCommand=function(cmd){const [op,ss,tt]=cmd.split(':'),s=Number(ss),t=Number(t
  const [name,_,links]=directoryGroups[directoryIndex],l=life();
  const tabsHtml='<div class="hubTabs">'+directoryGroups.map(([n,img],i)=>button('hubTab:'+i,icon(img,22)+'<span>'+n+'</span>','hubTab'+(directoryIndex===i?' selected':''),false,n)).join('')+'</div>';
  const cards=links.map(([cmd,img,label,desc])=>button(cmd,'<span class="hubIcon">'+icon(img,32)+'</span><span class="hubText"><strong>'+label+'</strong><small>'+desc+'</small></span><span class="hubArrow">›</span>','hubCard',false,label)).join('');
- custom('晴川小镇 · 全部功能','<div class="hubIntro"><div><strong>今天想做什么？</strong><small>第 '+S.day+' 天 · '+clock()+'</small></div><span class="hubVersion">v9.3.1</span></div><div class="hubVitals">'+[['健康',l.health],['饱食',l.hunger],['卫生',l.hygiene],['娱乐',l.fun]].map(([n,v])=>'<div><small>'+n+'</small><b>'+v+'</b><span><i style="width:'+v+'%"></i></span></div>').join('')+'</div>'+tabsHtml+'<h3 class="hubSection">'+name+'</h3><div class="lifeDirectoryGrid">'+cards+'</div>');
+ custom('晴川小镇 · 全部功能','<div class="hubIntro"><div><strong>今天想做什么？</strong><small>第 '+S.day+' 天 · '+clock()+'</small></div><span class="hubVersion">v9.4.0</span></div><div class="hubVitals">'+[['健康',l.health],['饱食',l.hunger],['卫生',l.hygiene],['娱乐',l.fun]].map(([n,v])=>'<div><small>'+n+'</small><b>'+v+'</b><span><i style="width:'+v+'%"></i></span></div>').join('')+'</div>'+tabsHtml+'<h3 class="hubSection">'+name+'</h3><div class="lifeDirectoryGrid">'+cards+'</div>');
  $('#modal').classList.add('hubModal');
  }
  function beginGoldTest(){
@@ -2942,6 +3003,8 @@ advCommand=function(cmd){const [op,ss,tt]=cmd.split(':'),s=Number(ss),t=Number(t
  if(!S.crime&&cmd==='startDrive')return startDrive();
  if(!S.crime&&cmd==='close'&&inside&&inside.sheet)return hideSheet();
  if(S.crime)return directoryDispatch(cmd);
+  if(familyCommand(cmd))return;
+  if(familyActive()&&/^(date|propose|breakfast)(:|$)/.test(cmd))return toast('此关系属于原主角，请先切回主角');
   if(advCommand(cmd))return;
  if(cmd==='lifeDirectory')return lifeDirectory();
  if(cmd.startsWith('hubTab:'))return lifeDirectory(Number(cmd.split(':')[1]));
