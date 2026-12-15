@@ -123,3 +123,6 @@
 @media(max-width:440px){#arenaFull .arPixelHero{--s:min(12vw,54px)}#arenaFull .arFighter{max-width:18vw;height:min(calc(var(--size)*1.16),21vw)}}
 @media(max-height:460px) and (orientation:landscape){#arenaFull .arDock{max-height:none}#arenaFull .arFighter{max-height:22vh;max-width:14vw}#arenaFull .arPixelHero{--s:10vh}#arenaFull .arCmd,#arenaFull .arMinor,#arenaFull .arSubmit{min-height:36px}}
 @media(prefers-reduced-motion:reduce){#arenaFull .arHit i,#arenaFull .arHit em,#arenaFull .arFighter.struck .arBody{animation-duration:.15s}}
+
+/* v11 direct interaction and compact original pixel controls */
+#arenaFull .arBottom{grid-template-columns:1fr 1.6fr;gap:6px}#arenaFull .arMinor.active{background:#f4b85f;border-color:#9a4e2a}#arenaFull .arSubmit{font-size:14px!important}#arenaFull .arOrder{bottom:-11%;background:#704329dd;padding:1px 4px;border-radius:2px}#arenaFull .arPartyUnit small{color:#80532c}#pixelFarm .pfTool.active{background:#f6b85f;box-shadow:inset 0 0 0 2px #fff1b8,0 0 0 2px #9e582e}
