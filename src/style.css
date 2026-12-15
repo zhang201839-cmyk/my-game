@@ -39,7 +39,7 @@ aside{display:flex;align-items:flex-start;gap:12px}
 .off{position:relative}
 #quest,#rest,nav{bottom:max(calc(var(--gap) + 7px),calc(env(safe-area-inset-bottom) + 10px))}
 nav{left:50%;transform:translateX(-50%);display:flex;gap:5px;padding:9px}
-#tools{background:#ac5a2d;box-shadow:inset 0 0 0 2px #ffce77,inset 0 0 0 5px #e39546,0 3px #87452a,0 6px #482715,0 10px #3c261637}
+:is(#tools,#roomNav){background:#ac5a2d;box-shadow:inset 0 0 0 2px #ffce77,inset 0 0 0 5px #e39546,0 3px #87452a,0 6px #482715,0 10px #3c261637}
 .tool{background:linear-gradient(#fff1bb,#ffda85);box-shadow:inset 0 3px #fffbda,inset 0 -4px #eda948,0 2px #783f28;border:2px solid #6e3922;border-radius:8px;width:var(--unit);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:clamp(14px,1.1vw,18px);line-height:1.25;padding:4px 0 8px;position:relative;gap:3px}
 .tool .icon{--s:calc(var(--unit)*.62)}
 .tool:hover:enabled{translate:0 -6px}
@@ -92,7 +92,7 @@ aside{transform-origin:top right}
 #quest button{padding:10px}
 #quest .icon{--s:34px;display:block}
 #quest span{display:none}
-#tools{gap:2px;padding:6px}
+:is(#tools,#roomNav){gap:2px;padding:6px}
 .tool{width:clamp(40px,8vw,55px);font-size:13px;padding:3px 0 6px}
 .tool small{display:none}
 .tool .icon{--s:30px}
@@ -200,11 +200,7 @@ nav{bottom:calc(12px + env(safe-area-inset-bottom))}
 #veil{touch-action:pan-y}
 #modal,#body{touch-action:pan-y;min-height:0}
 #body{overflow-y:auto;-webkit-overflow-scrolling:touch}
-#veil.life-world .life-scene svg{touch-action:pan-y}
 #toast{z-index:40}
-#lifeQuick{position:fixed!important;z-index:4!important;top:auto!important;bottom:max(110px,calc(env(safe-area-inset-bottom) + 100px))!important;left:max(8px,env(safe-area-inset-left))!important;max-width:calc(100vw - 95px)!important;display:flex;gap:5px;align-items:center}
-#lifeQuick button{min-height:36px!important;padding:7px 10px!important}
-#lifeQuick button.lifeMain{background:#527c64!important;color:#fff!important;border:2px solid #eddfad!important;font-weight:800}
 .lifeDirectoryGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 16px}
 .lifeDirectoryGrid button{white-space:normal;min-height:42px;text-align:left;padding:9px}
 @media(max-height:500px){#lifeQuick{bottom:76px!important;left:8px!important}#lifeQuick button{min-height:30px!important;padding:5px 8px!important}.lifeDirectoryGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -239,31 +235,27 @@ aside{gap:7px;right:max(10px,env(safe-area-inset-right))}
 .zone,.direction{min-height:44px;border:1px solid #d1dbd0;border-radius:11px;box-shadow:var(--ui-shadow);background:#f8faf3;color:#355b4b;font-size:14px;padding:6px 12px}
 .zone small{color:#6b8878}.direction{display:none}
 #quest,#desk,#rest{display:none!important}
-#tools{position:absolute;z-index:4;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(680px,calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;padding:6px;background:#fbfcf6f5;border:1px solid #cfdccf;border-radius:18px;box-shadow:0 5px 26px #173c3259}
-#tools .tool{width:100%;min-width:0;min-height:58px;border:1px solid transparent;border-radius:12px;background:transparent;box-shadow:none;padding:5px 2px;font-size:13px;line-height:1.15;gap:4px;color:#385b4d;display:flex;flex-direction:column;align-items:center;justify-content:center}
-#tools .tool .icon{--s:27px}
-#tools .tool span{white-space:nowrap}
-#tools .tool:hover:enabled{background:#e5eee2}
-#tools .tool.dockMain{background:#386b55;color:white;border-color:#386b55}
-#tools .notice:after{right:5px;top:3px}
-#lifeQuick{position:fixed!important;top:auto!important;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 78px)!important;left:auto!important;right:max(12px,env(safe-area-inset-right))!important;max-width:none!important;pointer-events:none;z-index:3!important}
-#lifeQuick .version{font:600 11px/1.4 system-ui!important;background:#244c40dc!important;color:#f3f7eb!important;text-shadow:none!important;padding:4px 8px!important;border-radius:20px!important}
+:is(#tools,#roomNav){position:absolute;z-index:4;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(680px,calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;padding:6px;background:#fbfcf6f5;border:1px solid #cfdccf;border-radius:18px;box-shadow:0 5px 26px #173c3259}
+:is(#tools,#roomNav) .tool{width:100%;min-width:0;min-height:58px;border:1px solid transparent;border-radius:12px;background:transparent;box-shadow:none;padding:5px 2px;font-size:13px;line-height:1.15;gap:4px;color:#385b4d;display:flex;flex-direction:column;align-items:center;justify-content:center}
+:is(#tools,#roomNav) .tool .icon{--s:27px}
+:is(#tools,#roomNav) .tool span{white-space:nowrap}
+:is(#tools,#roomNav) .tool:hover:enabled{background:#e5eee2}
+:is(#tools,#roomNav) .tool.dockMain{background:#386b55;color:white;border-color:#386b55}
+:is(#tools,#roomNav) .notice:after{right:5px;top:3px}
 #recenter{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 86px);z-index:3}
 #labels button{background:#f9fcf4ef;border:1px solid #456a59;color:#264e40;border-radius:9px;box-shadow:0 2px 5px #183e3452;font-size:clamp(12px,1.1vw,15px);letter-spacing:0;padding:6px 9px;line-height:1.2}
 #labels button:after{border-top-color:#456a59;bottom:-6px;border-width:5px}
 #labels button.alertTag{background:#a8483f;color:#fff;border-color:#fcdbd2}
 #labels button.clueTag{color:#624218;background:#f9d671;border-color:#a3752d}
 #veil{z-index:20;background:#193e3670;backdrop-filter:blur(4px);padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));touch-action:pan-y}
-#modal,#modal.wide,#veil.life-world #modal{width:min(100%,850px);height:auto;max-height:100%;min-height:0;border:1px solid #cfdbcd;border-radius:20px;background:var(--ui-bg);padding:0;overflow:hidden;box-shadow:0 12px 44px #0b2e2860}
+#modal,#modal.wide{width:min(100%,850px);height:auto;max-height:100%;min-height:0;border:1px solid #cfdbcd;border-radius:20px;background:var(--ui-bg);padding:0;overflow:hidden;box-shadow:0 12px 44px #0b2e2860}
 #modal.hubModal{width:min(100%,900px)}
-#veil.life-world{background:#24463fbc;backdrop-filter:blur(3px)}
-#veil.life-world #modal{width:min(100%,1050px);height:auto;max-height:100%;border-radius:20px}
-#heading,#veil.life-world #heading{display:flex;align-items:center;flex:none;gap:10px;background:#edf2e7;border-bottom:1px solid #d2ddcf;padding:10px 14px;min-height:64px;font-size:19px;line-height:1.3}
+#heading{display:flex;align-items:center;flex:none;gap:10px;background:#edf2e7;border-bottom:1px solid #d2ddcf;padding:10px 14px;min-height:64px;font-size:19px;line-height:1.3}
 .screenTitle{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:800;color:#27483a}
 #heading small{margin-left:auto;white-space:nowrap;gap:4px;font:800 15px/1.2 system-ui;color:#926620}
 #heading .close{flex:0 0 auto;display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;line-height:1;font-size:26px;background:#fffdf5;color:#36574a;border:1px solid #c5d5c8;border-radius:12px;box-shadow:none}
 #heading .menuBack{width:auto;min-width:54px;font-size:13px;padding:0 10px}
-#body,#veil.life-world #body{display:block!important;flex:1;min-height:0;overflow:auto;padding:16px 18px 20px;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#b5c8b9 transparent}
+#body{display:block!important;flex:1;min-height:0;overflow:auto;padding:16px 18px 20px;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#b5c8b9 transparent}
 #body h3{font-size:17px;color:#355847;margin:16px 0 8px}
 #body p,.desc small,.hint{font-size:14px;font-weight:500;color:#60756a;line-height:1.55}
 #body .speech{background:#e8f0e2;border-left:3px solid #7a9d78;border-radius:10px;padding:13px;line-height:1.65;color:#354d40}
@@ -286,11 +278,6 @@ aside{gap:7px;right:max(10px,env(safe-area-inset-right))}
 .sceneLayout{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
 .sceneVisual{min-width:0}
 .sceneControls{min-width:0}
-#veil.life-world .life-scene{aspect-ratio:16/9;width:100%;min-height:0;max-height:none;border:1px solid #d0d8c9;border-radius:16px;margin:0;overflow:hidden}
-#veil.life-world .life-scene svg{display:block;width:100%;height:100%;touch-action:pan-y}
-#veil.life-world .life-note{display:block;color:#728578;margin:7px 0;font-size:12px;text-align:center}
-#veil.life-world .life-hot{background:#fffff4f2!important;color:#284c3d!important;border:1px solid #6c8d70!important;border-radius:10px!important;min-height:34px!important;font-size:12px!important;padding:6px 8px!important;box-shadow:0 2px 6px #25473233!important;white-space:normal!important;max-width:40%}
-#veil.life-world .life-nav{justify-content:flex-start}
 .hubIntro{display:flex;justify-content:space-between;align-items:center;padding:4px 0 14px}
 .hubIntro strong{display:block;font-size:23px;font-weight:800;color:#27483a}
 .hubIntro small{font-size:13px;color:#64766b}
@@ -315,10 +302,8 @@ aside{gap:7px;right:max(10px,env(safe-area-inset-right))}
 .shopLead b{font-size:16px}.shopLead small{font-size:12px;color:#587366}
 #toast,#veil:not([hidden])~#toast{z-index:60;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 80px);background:#25483deb;color:white;border:1px solid #83a18a;border-radius:12px;padding:12px 16px;box-shadow:var(--ui-shadow);font-size:14px}
 @media(min-width:700px) and (min-aspect-ratio: 5/4){
- #veil.life-world #modal{height:min(100%,680px)}
  .sceneLayout{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:18px}
  .sceneVisual{position:sticky;top:0}
- #veil.life-world #body{padding:13px 16px 18px}
  #body .sceneControls>h3:first-child,#body .sceneControls>p:first-child{margin-top:0}
 }
 @media(max-width:760px){
@@ -333,12 +318,11 @@ aside{gap:7px;right:max(10px,env(safe-area-inset-right))}
  #options button{width:44px;height:44px}#options button[data-do=sound]{display:none}
  #compass{top:calc(max(8px,env(safe-area-inset-top)) + 55px)!important;left:50%!important}
  .zone{min-height:40px;padding:5px 10px;font-size:12px}.zone span{display:inline}.zone small{display:none}
- #tools{width:calc(100% - 12px);gap:2px;padding:4px;border-radius:15px}
- #tools .tool{min-height:52px;font-size:11px;gap:2px}
- #tools .tool .icon{--s:24px}
- #lifeQuick{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 67px)!important}
- #body,#veil.life-world #body{padding:11px 10px 16px}
- #heading,#veil.life-world #heading{padding:8px 9px;min-height:59px;font-size:17px;gap:7px}
+ :is(#tools,#roomNav){width:calc(100% - 12px);gap:2px;padding:4px;border-radius:15px}
+ :is(#tools,#roomNav) .tool{min-height:52px;font-size:11px;gap:2px}
+ :is(#tools,#roomNav) .tool .icon{--s:24px}
+ #body{padding:11px 10px 16px}
+ #heading{padding:8px 9px;min-height:59px;font-size:17px;gap:7px}
  #heading small{font-size:13px}
  #body .row{padding:10px;gap:7px}
  #body .row .action{font-size:13px;padding:8px 10px}
@@ -348,152 +332,73 @@ aside{gap:7px;right:max(10px,env(safe-area-inset-right))}
  .hubVitals{gap:5px}.hubVitals>div{padding:7px}
 }
 @media(max-height:500px) and (min-width:650px){
- #tools{width:min(625px,calc(100% - 20px));bottom:max(5px,env(safe-area-inset-bottom));padding:4px}
- #tools .tool{min-height:46px;flex-direction:row;gap:4px;font-size:12px}
- #tools .tool .icon{--s:22px}
- #lifeQuick{bottom:calc(max(5px,env(safe-area-inset-bottom)) + 58px)!important}
+ :is(#tools,#roomNav){width:min(625px,calc(100% - 20px));bottom:max(5px,env(safe-area-inset-bottom));padding:4px}
+ :is(#tools,#roomNav) .tool{min-height:46px;flex-direction:row;gap:4px;font-size:12px}
+ :is(#tools,#roomNav) .tool .icon{--s:22px}
  #recenter{bottom:65px}
- #heading,#veil.life-world #heading{min-height:52px;padding:5px 12px}
+ #heading{min-height:52px;padding:5px 12px}
  #heading .close{height:44px}
- #body,#veil.life-world #body{padding:9px 12px 12px}
+ #body{padding:9px 12px 12px}
  .lifeDirectoryGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
  .hubIntro{padding:0 0 8px}.hubIntro strong{font-size:19px}
  .hubVitals{padding-bottom:8px}.hubVitals>div{padding:5px 8px}
  .hubTabs{margin-bottom:5px}.hubTab{min-height:40px}
  .sceneLayout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 }
-@media(max-width:360px){#profile{grid-template-columns:27px 56px}#energy{width:56px}#purse{font-size:13px}#calendar{grid-template-columns:auto}#calendar .icon{display:none}#tools .tool{font-size:10px}#tools .tool .icon{--s:21px}.hubText small{display:none}}
+@media(max-width:360px){#profile{grid-template-columns:27px 56px}#energy{width:56px}#purse{font-size:13px}#calendar{grid-template-columns:auto}#calendar .icon{display:none}:is(#tools,#roomNav) .tool{font-size:10px}:is(#tools,#roomNav) .tool .icon{--s:21px}.hubText small{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
-/* v8.9: interiors use the same HUD and dock as outdoor exploration.
-   Management-only screens remain dialogs. Interactive scenes are full-viewport. */
-body.insideWorld #status,body.insideWorld aside{z-index:32}
-body.insideWorld #tools{z-index:33}
-body.insideWorld #lifeQuick{z-index:32!important}
-body.insideWorld #compass,body.insideWorld #recenter,body.insideWorld #labels{visibility:hidden}
-body.insideWorld #veil.life-world{padding:0!important;background:#d9e2d3;backdrop-filter:none;display:block}
-body.insideWorld #veil.life-world #modal,body.insideWorld #veil.life-world #modal.wide{
- position:relative;inset:0;width:100%!important;height:100%!important;max-height:100%!important;
- border:0!important;border-radius:0!important;background:transparent;box-shadow:none!important;overflow:hidden;animation:none
-}
-body.insideWorld #veil.life-world #heading{
- position:absolute;z-index:7;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:36vw;min-height:48px;
- padding:4px 8px;gap:7px;border:1px solid #d2ddd0;border-radius:13px;background:#f9fbf1f2;box-shadow:0 3px 10px #21453525;
- font-size:15px
-}
-body.insideWorld #heading .screenTitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-body.insideWorld #heading small{display:none}
-body.insideWorld #heading .close{width:42px;height:42px;min-height:42px;background:#e9f1e5;border-radius:9px;border:1px solid #c6d9ca;font-size:23px}
-body.insideWorld #heading .menuBack{width:auto;font-size:12px;min-width:43px;padding:0 6px}
-body.insideWorld #veil.life-world #body{
- position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 61px);bottom:calc(max(8px,env(safe-area-inset-bottom)) + 82px);left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));
- padding:0!important;overflow:hidden!important;min-height:0;display:block!important;touch-action:pan-y
-}
-body.insideWorld .indoorWorld{height:100%;width:100%;display:flex;flex-direction:column;gap:7px;min-height:0}
-body.insideWorld .indoorStage{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(260px,1fr);gap:12px;align-items:stretch}
-body.insideWorld .indoorWorld.panelClosed .indoorStage{grid-template-columns:minmax(0,1fr)}
-body.insideWorld .indoorWorld.panelClosed .sceneControls{display:none}
-body.insideWorld .sceneVisual{position:relative;top:auto;display:flex;align-items:center;justify-content:center;min-height:0;min-width:0;overflow:hidden;border-radius:15px;background:#aab9a5}
-body.insideWorld .sceneVisual .life-scene{
- position:relative;flex:0 0 auto;width:auto!important;height:auto!important;min-width:0;min-height:0!important;max-width:100%!important;max-height:100%!important;
- aspect-ratio:16/9;overflow:hidden;border:0!important;border-radius:0!important;margin:0!important;
- /* container query units keep the sprite positions and the image at the same scale */
- width:100%!important
-}
-body.insideWorld .sceneVisual{container-type:normal}
-body.insideWorld .sceneVisual .life-scene svg{display:block;width:100%;height:100%;image-rendering:pixelated}
-body.insideWorld #veil.life-world .life-player{width:9%;filter:drop-shadow(0 2px 1px #263f3550)}
-body.insideWorld #veil.life-world .life-player .icon{transform:scale(1.13);transform-origin:center bottom}
-body.insideWorld #veil.life-world .life-hot{
- min-height:36px!important;background:#f9fcf4ef!important;border:1px solid #456a59!important;color:#264e40!important;
- border-radius:9px!important;box-shadow:0 2px 5px #183e3452!important;font-size:clamp(12px,1.1vw,15px)!important;
- font-weight:700;padding:6px 10px!important;line-height:1.2;max-width:38%!important
-}
-body.insideWorld #veil.life-world .life-hot:after{content:"";position:absolute;left:calc(50% - 5px);bottom:-6px;border:5px solid transparent;border-top-color:#456a59;border-bottom:0}
-body.insideWorld .sceneControls{min-height:0;min-width:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
- padding:12px;background:#fffdf5f5;border:1px solid #d0ddce;border-radius:15px;scrollbar-width:thin;box-shadow:0 3px 12px #2545351a}
-body.insideWorld .indoorPanelTitle{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;padding-bottom:7px;border-bottom:1px solid #dce5d8;color:#365b47}
-body.insideWorld #body .indoorPanelTitle .action{min-height:36px;padding:6px 10px}
-body.insideWorld .sceneControls .life-note{margin:4px 0 10px;text-align:left}
-body.insideWorld .indoorBar{flex:none;display:flex;align-items:center;justify-content:flex-end;gap:6px;min-height:40px}
-body.insideWorld .indoorTip{font-size:12px;color:#3b5948;margin-right:auto;min-width:0;line-height:1.25}
-body.insideWorld .indoorStatus{flex:none;font-size:12px;font-weight:700;color:#3f664b;background:#f3f8ec;border:1px solid #bdd1ba;border-radius:10px;padding:8px 10px}
-body.insideWorld #body .indoorToggle .action,body.insideWorld #body .indoorExit .action{min-height:40px;white-space:nowrap;padding:7px 11px}
-body.insideWorld .indoorRail{flex:none;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;touch-action:pan-x;background:#fbfcf6f5;border:1px solid #cfdccf;border-radius:13px;padding:5px}
-body.insideWorld #body .indoorRail .life-nav{display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:5px;margin:0;min-width:max-content}
-body.insideWorld #body .indoorRail .action{min-height:40px;min-width:74px;flex:0 0 auto;white-space:nowrap;padding:6px 10px;font-size:13px}
-body.insideWorld #body .indoorRail .roomSelected{background:#386b55!important;color:white!important;border-color:#386b55!important}
-body.insideWorld #lifeQuick{display:none!important}
-body.insideCustody #tools,body.insideCustody #status,body.insideCustody aside{pointer-events:none;opacity:.65}
-body.insideCustody #heading .close{display:none}
-body.insideWorld #toast{z-index:60}
-@media(max-width:760px){
- body.insideWorld #veil.life-world #heading{top:calc(max(8px,env(safe-area-inset-top)) + 50px);max-width:calc(100vw - 20px);min-height:42px;font-size:14px}
- body.insideWorld #heading .close{min-height:36px;height:36px;width:36px}
- body.insideWorld #veil.life-world #body{top:calc(max(8px,env(safe-area-inset-top)) + 101px);bottom:calc(max(8px,env(safe-area-inset-bottom)) + 68px);left:max(6px,env(safe-area-inset-left));right:max(6px,env(safe-area-inset-right))}
- body.insideWorld .indoorStage{display:flex;flex-direction:column;gap:7px}
- body.insideWorld .sceneVisual{flex:0 0 auto;container-type:normal;aspect-ratio:16/9}
- body.insideWorld .sceneVisual .life-scene{width:100%!important;max-height:none!important}
- body.insideWorld .panelClosed .sceneVisual{flex:1;min-height:0;container-type:normal;aspect-ratio:auto}
- body.insideWorld .panelClosed .sceneVisual .life-scene{width:100%!important;max-height:100%!important}
- body.insideWorld .sceneControls{flex:1;padding:9px}
- body.insideWorld .indoorBar{gap:4px;min-height:40px}
- body.insideWorld .indoorTip{display:none}
- body.insideWorld .indoorStatus{margin-right:auto;font-size:11px;padding:7px}
- body.insideWorld #body .indoorToggle .action,body.insideWorld #body .indoorExit .action{padding:7px 9px;font-size:12px}
- body.insideWorld #body .indoorRail .action{min-width:67px;font-size:12px}
-}
-@media(max-height:500px) and (min-width:761px){
- body.insideWorld #veil.life-world #body{top:calc(max(8px,env(safe-area-inset-top)) + 53px);bottom:calc(max(5px,env(safe-area-inset-bottom)) + 57px)}
- body.insideWorld .indoorStage{grid-template-columns:minmax(0,1.3fr) minmax(240px,1fr);gap:7px}
- body.insideWorld .sceneControls{padding:8px}
- body.insideWorld .indoorWorld{gap:4px}
- body.insideWorld .indoorBar{min-height:36px}
- body.insideWorld #body .indoorToggle .action,body.insideWorld #body .indoorExit .action{min-height:36px;padding:6px 9px}
- body.insideWorld .indoorRail{padding:3px}
- body.insideWorld #body .indoorRail .action{min-height:36px;padding:5px 8px}
-}
-@media(max-width:760px) and (max-height:500px){
- body.insideWorld .indoorStage{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,1fr);gap:5px}
- body.insideWorld .sceneVisual{container-type:normal;aspect-ratio:auto}
- body.insideWorld .sceneVisual .life-scene{width:100%!important;max-height:100%!important}
-}
+/* In-world play leaves the outdoor HUD in place. */
+.inRoom :is(#tools,#world,#labels,#compass,#recenter),.driving :is(#tools,#labels,#compass,#recenter){display:none!important}
+#roomLayer,#roomCanvas,#roomTargets,#wheel{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#roomLayer{z-index:2;background:#ffdc88}
+#roomCanvas{image-rendering:pixelated;cursor:crosshair}
+#roomTargets{pointer-events:none}
+#roomTargets .target{position:absolute;pointer-events:auto;opacity:1;background:transparent;box-shadow:none;border:0;min-height:28px}
+#roomTargets .target:hover,#roomTargets .target:focus-visible{background:#fffac928;border-radius:12px}
+#roomTitle{position:absolute;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 55px);transform:translateX(-50%);z-index:3}
+#roomTitle button{background:#fffef1f5;border-radius:12px;min-height:38px;display:flex;align-items:center;justify-content:center;gap:7px;color:#315643;font-size:14px;padding:4px 12px;white-space:nowrap}
+#roomTitle b{font-size:16px}
+#roomPop{position:absolute;z-index:6;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 80px);left:50%;transform:translateX(-50%);width:min(410px,94%);background:#fffdf2fc;border:2px solid #6b4e37;box-shadow:0 4px 0 #583b2ecc,0 6px 16px #5b2e2b55;border-radius:16px;padding:6px 12px 12px;max-height:64%;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+.popHead{display:flex;align-items:center;justify-content:space-between;color:#344f39;font-size:17px}
+.popClose{display:grid;place-items:center;width:40px;height:40px;font-size:24px;color:#6e4b31}
+#roomPop p{font-size:13px;font-weight:500;margin:0 0 10px;color:#694932}
+.popChoices{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.popOption{min-height:43px;font-size:14px;background:#f9e8be;border:1px solid #cc9c60;box-shadow:inset 0 -3px #e3bb80;color:#624332;border-radius:9px;padding:6px 3px}
+.popOption:enabled:first-child{background:#397657;border-color:#30644a;box-shadow:inset 0 -3px #28593e;color:#fff}
+.popOption:only-child{grid-column:1/-1}
+.popChoices:has(.popOption:nth-child(2):last-child),.popChoices:has(.popOption:nth-child(4):last-child){grid-template-columns:repeat(2,1fr)}
+.inService #veil{align-items:flex-end;background:#261e2036;backdrop-filter:none}
+.inService #veil #modal{max-height:60dvh;width:min(680px,100%);border:2px solid #795336;box-shadow:0 4px 0 #62392c,0 0 22px #54212540;background:#fffcf1}
+.inService #heading{background:#faebc6;min-height:48px}
+.inService #body .row{border:none;border-radius:0;background:none;border-bottom:1px solid #e9d6b3;margin:0;box-shadow:none}
+.inService #body{padding:8px 12px 14px}
+.inService #toast{top:15%;bottom:auto!important}
+#body .life-nav{display:flex;margin:10px 0}
+.lockedRoom #roomNav,.lockedRoom #heading button{display:none}
+@media(min-width:950px){#roomTitle{top:max(12px,env(safe-area-inset-top))}}
+@media(max-width:760px){#roomPop{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 70px)}}
+@media(max-height:540px){#roomTitle{top:max(6px,env(safe-area-inset-top))}#roomTitle button{font-size:12px;min-height:36px}#roomPop{bottom:calc(max(5px,env(safe-area-inset-bottom)) + 61px)}.inService #veil #modal{max-height:83dvh}}
+@media(max-height:540px) and (max-width:890px){.inRoom #roomTitle{left:12px;top:67px;transform:none}}
+.driving #wheel{z-index:9;touch-action:none}
+#wheel button,.roadInfo{background:#fffdf3;color:#2d5043;box-shadow:0 3px 0 #67402e,0 4px 14px #50361942;border:2px solid #644735;border-radius:15px;font-size:16px}
+#wheel button{min-width:54px;min-height:56px;touch-action:none;flex:1;-webkit-touch-callout:none}
+#wheel button:active{background:#ffda86;transform:translateY(2px)}
+#wheel .pedals{position:absolute;display:flex;gap:9px;bottom:max(18px,env(safe-area-inset-bottom));width:min(94%,590px);left:50%;transform:translateX(-50%)}
+#wheel .park{flex:1.5;color:#fff;background:#33694f}
+#wheel .brake{color:#9b402a;background:#ffddac}
+.roadInfo{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 58px);left:50%;transform:translateX(-50%);padding:8px 12px;font-size:14px;white-space:nowrap}
+.driving #toast{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 72px)}
+@media(min-width:950px){.roadInfo{top:12px}}
+.popChoices.pairs{grid-template-columns:repeat(4,1fr)}
+.pairs .popOption{min-height:52px;display:grid;place-items:center;color:#fff6bc;background:#365974;box-shadow:inset 0 -3px #244259;font-size:21px}
+.pairs .popOption:disabled{background:#fff4d4!important}
+@media(max-height:540px) and (min-width:650px){#roomNav.panel{width:min(50%,450px);left:auto;right:10px;transform:none;grid-template-columns:repeat(7,1fr)}#roomNav.panel .tool{flex-direction:column;min-height:43px;gap:2px;font-size:10px;padding:0}#roomNav.panel .tool .icon{--s:20px}}
 
-/* v8.9.1 render recovery: explicit measured geometry, no container-query units. */
-body.insideWorld #veil.life-world #body{overflow:auto!important;overscroll-behavior:contain}
-body.insideWorld .indoorWorld{height:100%;min-height:205px;display:flex;flex-direction:column}
-body.insideWorld .indoorStage{flex:1 0 0;min-height:140px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(210px,1fr);grid-template-rows:minmax(140px,1fr)}
-body.insideWorld .indoorWorld.panelClosed .indoorStage{grid-template-columns:minmax(0,1fr)}
-body.insideWorld .sceneVisual,body.insideWorld .panelClosed .sceneVisual{container-type:normal!important;position:relative!important;display:flex!important;align-items:center;justify-content:center;min-width:0;min-height:140px;aspect-ratio:auto!important}
-body.insideWorld #veil.life-world .sceneVisual .life-scene,
-body.insideWorld #veil.life-world .panelClosed .sceneVisual .life-scene{
- flex:0 0 auto!important;display:block!important;position:relative!important;
- width:var(--fit-width,100%)!important;height:var(--fit-height,auto)!important;
- min-width:0!important;min-height:100px!important;max-width:100%!important;max-height:none!important;
- aspect-ratio:16/9!important;overflow:hidden!important
-}
-body.insideWorld #veil.life-world .sceneVisual .life-scene svg{display:block!important;width:100%!important;height:100%!important;min-height:100px}
-body.insideWorld .sceneControls{min-height:0;max-height:100%;overflow-y:auto}
-body.insideWorld .indoorBar{flex-shrink:0}
-body.insideWorld .indoorRail{flex-shrink:0}
-body.insideWorld #lifeQuick{display:block!important;z-index:32!important;bottom:auto!important;top:calc(max(8px,env(safe-area-inset-top)) + 52px)!important;right:max(10px,env(safe-area-inset-right))!important}
-body.insideWorld.indoorFallback #veil.life-world #body{overflow-y:auto!important}
-body.insideWorld.indoorFallback .indoorWorld{height:auto;min-height:0;display:block}
-body.insideWorld.indoorFallback .indoorStage{display:block}
-body.insideWorld.indoorFallback .sceneVisual{display:block!important;background:transparent;min-height:0;overflow:visible}
-body.insideWorld.indoorFallback #veil.life-world .life-scene{width:min(100%,720px)!important;height:auto!important;min-height:150px!important;max-height:none!important;aspect-ratio:16/9!important;margin:0 auto 8px!important;display:block!important}
-body.insideWorld.indoorFallback #veil.life-world .life-scene svg{width:100%!important;height:auto!important;min-height:150px}
-body.insideWorld.indoorFallback .sceneControls{display:block!important;overflow:visible;max-height:none;margin-top:8px}
-body.insideWorld.indoorFallback .indoorBar,body.insideWorld.indoorFallback .indoorRail{margin-top:8px}
-@media(max-width:760px) and (min-height:501px){
- body.insideWorld .indoorStage{display:flex;flex-direction:column;min-height:140px;gap:7px}
- body.insideWorld .sceneVisual{flex:0 0 auto;height:clamp(140px,36dvh,310px)}
- body.insideWorld .panelClosed .sceneVisual{flex:1 0 140px;height:auto}
- body.insideWorld .sceneControls{flex:1;min-height:100px}
- body.insideWorld .indoorWorld:not(.panelClosed){min-height:360px}
-}
-@media(max-width:760px) and (max-height:500px){
- body.insideWorld .indoorStage{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,1fr)}
- body.insideWorld .indoorWorld{min-height:205px}
-}
-@media(max-height:360px){body.insideWorld #veil.life-world #body{bottom:60px}body.insideWorld .indoorWorld{min-height:220px}}
+#roomLayer{touch-action:pan-y}
+#lifeQuick{position:absolute;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 84px);right:max(12px,env(safe-area-inset-right));z-index:3}
+#lifeQuick button{display:flex;align-items:center;justify-content:center;gap:5px;padding:6px 12px;min-height:42px;font-size:14px;color:#355b4b;background:#fffdf2f5;border-radius:13px}
+.carGlyph{width:32px;height:20px;image-rendering:pixelated}
+.inRoom #lifeQuick,.driving #lifeQuick{display:none}
+@media(max-width:760px){#lifeQuick{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 70px)}}
+@media(max-height:500px){#lifeQuick{bottom:calc(max(5px,env(safe-area-inset-bottom)) + 61px)}}

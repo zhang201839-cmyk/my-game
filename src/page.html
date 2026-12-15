@@ -9,6 +9,14 @@
 <body>
 <canvas id="world" aria-label="晴川小镇，点击地面行走，点击建筑或居民互动"></canvas>
 <div id="labels"></div>
+<section id="roomLayer" hidden>
+ <canvas id="roomCanvas" aria-label="点击地面行走，点击家具互动"></canvas>
+ <div id="roomTitle"></div>
+ <div id="roomTargets"></div>
+ <nav id="roomNav" class="panel" aria-label="室内操作"></nav>
+ <div id="roomPop" hidden></div>
+</section>
+<section id="wheel" hidden aria-label="开车"></section>
 <header id="status">
 <button class="panel" id="profile" data-do="home" aria-label="回家">
 <span id="portrait"></span><span id="who"></span>
@@ -30,7 +38,7 @@
 <script>
 (function(){
  var failed=false;
- function report(){if(failed)return;failed=true;var n=document.createElement('div');n.id='gameLoadError';n.style.cssText='position:fixed;z-index:1000;left:5%;right:5%;top:12%;background:#fff4d9;color:#5c3428;padding:16px;border:2px solid #a64d3a;border-radius:8px;font:16px system-ui';n.textContent='游戏 v8.9.1 加载失败。请刷新页面，确认浏览器支持 WebAssembly；不要清除存档。';document.body.appendChild(n)}
+ function report(){if(failed)return;failed=true;var n=document.createElement('div');n.id='gameLoadError';n.style.cssText='position:fixed;z-index:1000;left:5%;right:5%;top:12%;background:#fff4d9;color:#5c3428;padding:16px;border:2px solid #a64d3a;border-radius:8px;font:16px system-ui';n.textContent='游戏 v9.0.0 加载失败。请刷新页面，确认浏览器支持 WebAssembly；不要清除存档。';document.body.appendChild(n)}
  window.addEventListener('error',function(){if(!document.getElementById('lifeQuick'))report()});
  window.addEventListener('unhandledrejection',function(){if(!document.getElementById('lifeQuick'))report()});
 })();
