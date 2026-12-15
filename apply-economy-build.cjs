@@ -28,8 +28,19 @@ h=h.replace('游戏 v10.0.0 加载失败。','游戏加载失败。');
 if(h.includes('\n  mpDraw();'))throw Error('Out-of-scope multiplayer renderer call');
 if(!h.includes('paintMultiplayer=()=>{')||!h.includes('finally{requestAnimationFrame(frame)}'))throw Error('Runtime fixes missing');
 
+
+const t13=fs.readFileSync('src/town13.js','utf8'),t13css=fs.readFileSync('src/town13.css','utf8');
+swap('function hud(){','// World coordinates',game);
+const viewStart=game.indexOf('let townZoom=1;'),viewEnd=game.indexOf('function label(',viewStart),vStart=h.indexOf('function resize(){'),vEnd=h.indexOf('function label(',vStart);
+if(viewStart<0||viewEnd<0||vStart<0||vEnd<0)throw Error('Camera patch markers missing');
+h=h.slice(0,vStart)+game.slice(viewStart,viewEnd)+h.slice(vEnd);
+swap('function render(){','function ceiling(',game); // render through preceding floorLimit, retain ceiling
+if(!h.includes('function town13Pixels(')){const needle='\nzoneRecover();';if(!h.includes(needle))throw Error('Town13 boot marker missing');h=h.replace(needle,()=>'\n'+t13+'\nzoneRecover();');h=h.replace('</style>',()=>t13css+'\n</style>')}
+h=h.replace('v10.8.0</span>','v13.0</span>');
+if(!h.includes('paintCompanions();paintMultiplayer();')||!h.includes('paintGrowthHUD();')||!h.includes('let townZoom=1;'))throw Error('Town13 bridge missing');
+
 require('./test-multiplayer.cjs');
 
 for(const m of h.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
 if(!h.includes('arPixelLand')||!h.includes('ftAdvance')||!h.includes('立即出招')||h.includes('确定当前单位'))throw Error('Interaction patch not applied');
-fs.writeFileSync(file,h);require('./test-movement.cjs');console.log('Game scripts parsed; pixel arena, direct farm and mine interaction applied');
+fs.writeFileSync(file,h);require('./test-movement.cjs');require('./test-town13.cjs');console.log('Game scripts parsed; pixel arena, direct farm and mine interaction applied');

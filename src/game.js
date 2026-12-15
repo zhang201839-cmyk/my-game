@@ -73,7 +73,7 @@ setInterval(()=>{
   if(beat%4===0)tone([48,52,53,55,45,53,48,55][beat/4%8],1.6,.036);
   beat++;
 },370);
-let drawInterior=()=>false,advanceCar=()=>false,paintStreet=()=>{},paintMultiplayer=()=>{};
+let drawInterior=()=>false,advanceCar=()=>false,paintStreet=()=>{},paintMultiplayer=()=>{},paintCompanions=()=>{},paintGrowthHUD=()=>{};
 let menu='',param=0,choice=0,fishStart=0,fishTarget=0,speech='',currentQuest=0;
 let paintShortcut=()=>{};
 function hud(){
@@ -90,20 +90,21 @@ function hud(){
   $('#quest').innerHTML=button('guide',icon('book',0)+'<span><b>'+(claim>=0?'领取奖励':currentQuest<0?'小镇委托':'新手任务')+'</b>'+(quests[currentQuest]||'查看今日订单')+'</span>','panel'+(claim>=0?' notice':''),false,'任务');
   $('#tools').innerHTML=[['enterHome','home00','回家'],['inventoryLife','bag','背包'],['work','work','经营'],['travel','scroll','地图'],['questsLife','book','任务'],['rest','moon','休息'],['lifeDirectory','market','全部功能']].map(([cmd,img,name])=>button(cmd,icon(img,0)+'<span>'+name+'</span>','tool'+(cmd==='lifeDirectory'?' dockMain':'')+(cmd==='questsLife'&&claim>=0?' notice':''),false,name)).join('');
   $('#rest').innerHTML=button('rest',icon('moon',0)+'休息','panel',false,'结束今天');
-  labels();updateCompass(true);
+  labels();updateCompass(true);paintGrowthHUD();
 }
 // World coordinates and simple waypoints along the main street.
 const hero={x:720,y:274,id:0},npcs=[{x:595,y:266,id:1},{x:862,y:263,id:2},{x:678,y:212,id:3},{x:1085,y:274,id:4},{x:268,y:267,id:5}];
 let cam=720,cx=0,cy=0,vw,vh,sx,sy,route=[],time=0,last=0,keys=new Set(),tags=[],bursts=[];
 // @DISTRICTS@
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let townZoom=1;try{const z=localStorage.getItem('qingchuan.mapZoom');if(z!==null&&/^[012]$/.test(z))townZoom=Number(z)}catch{}
 function resize(){
   let ratio=innerWidth/innerHeight;
   vh=clamp(820/ratio,378,482);vw=Math.min(1560,Math.round(vh*ratio));
   if(ratio<.75){vh=486;vw=Math.max(198,Math.round(vh*ratio))}
   if(ratio>2.25)vh=Math.max(330,Math.round(855/ratio)),vw=Math.min(1560,Math.round(vh*ratio));
-  canvas.width=vw;canvas.height=vh;sx=innerWidth/vw;sy=innerHeight/vh;
-  cy=Math.max(0,Math.round((450-vh)*.63));ctx.imageSmoothingEnabled=false;
+  const factor=[1,1.18,1.38][townZoom];vh=Math.round(vh*factor);vw=Math.min(1560,Math.round(vw*factor));canvas.width=vw;canvas.height=vh;sx=innerWidth/vw;sy=innerHeight/vh;
+  const mapH=map.naturalHeight||490;cy=vh>mapH?Math.round((mapH-vh)/2):Math.max(0,Math.round((450-vh)*.63));ctx.imageSmoothingEnabled=false;
 }
 function label(n,cmd,x,y,cls=''){
   let el=document.createElement('button');el.textContent=n;el.dataset.do=cmd;el.className=cls;
@@ -164,7 +165,10 @@ function night(){
 }
 function render(){
   cx=clamp(Math.round(cam-vw/2),WEST,EAST-vw);
-  ctx.drawImage(map,cx-WEST,cy,vw,vh,0,0,vw,vh);
+  const mh=map.naturalHeight||490,srcY=Math.max(0,cy),dstY=Math.max(0,-cy),visible=Math.min(mh-srcY,vh-dstY);
+  if(dstY){ctx.save();ctx.translate(0,dstY);ctx.scale(1,-1);ctx.drawImage(map,cx-WEST,0,vw,Math.min(mh,dstY),0,0,vw,dstY);ctx.restore()}
+  if(visible>0)ctx.drawImage(map,cx-WEST,srcY,vw,visible,0,dstY,vw,visible);
+  const tail=vh-dstY-visible;if(tail>0){ctx.save();ctx.translate(0,dstY+visible);ctx.scale(1,-1);ctx.drawImage(map,cx-WEST,mh-Math.min(mh,tail),vw,Math.min(mh,tail),0,-tail,vw,tail);ctx.restore()}
   renderDistricts();
   for(let i=0;i<98;i++){
     const y=126+(i*83+time*7)%350,x=1059+31*Math.cos(y/55+1)+10*Math.sin(y/24)-Math.max(0,y-270)*.94+Math.sin(i*21)*(12+(y-120)*.13);
@@ -198,7 +202,7 @@ function render(){
       px(x,y,13-j*2,1,'#633318');if(j>0&&j<6)px(x+1,y,11-j*2,1,j===1?'#fff8a2':'#ffb01c');
     }
   }
-  paintMultiplayer();
+  paintCompanions();paintMultiplayer();
   for(let i=0;i<11;i++){
     let x=Math.floor(cx/147)*147+i*147+Math.sin(time*.8+i)*24,y=292+42*Math.sin(i*35+time*.38)+Math.cos(time*3+i)*6;
     let w=1+Math.floor(Math.abs(Math.cos(time*9+i))*3);
@@ -1424,6 +1428,7 @@ quick.innerHTML=button('adv',icon('gold',20)+'<span>矿洞</span>','panel',false
 document.body.append(quick);
 paintShortcut();
 // @MULTIPLAYER@
+// @TOWN13@
 zoneRecover();
 if(testMode){try{const backup=localStorage.getItem(testBackupKey);if(backup)restore(backup);localStorage.removeItem(testBackupKey)}catch{}testMode=false}
 tickLife();save();labels();if(S.crime)custody();
