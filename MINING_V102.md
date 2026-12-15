@@ -1,0 +1,2 @@
+# v10.2 mine scavenging
+30 distinct collectible items; fixed sell values from 1 to 1500 gold, plus existing 4 ore tiers. Separate searches per room (ore, toolbox, relic supply chest). Search once per node per room, state persisted in run. Successful extraction stores items. Item footprints and value shown in backpack and recycler. Existing ore odds preserved per corresponding depth. Local browser game; no server-authoritative economy.

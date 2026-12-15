@@ -22,7 +22,22 @@ function petBattlePage(){const a=advState(),f=familyState(),mask=petMask(a),owne
 
 const ag=['普通','中级','高级','特级'],aslots=['枪械','刀具','头盔','胸甲','胸挂','背包','矿镐','子弹','回血药'];
 const anames=[['训练枪','巡林枪','晶核枪','星陨枪'],['铁刀','合金刀','晶刃','星陨刃'],['布面头盔','铁纹头盔','晶盾头盔','星陨头盔'],['轻型胸甲','合金胸甲','晶盾胸甲','星陨胸甲'],['布制胸挂','战术胸挂','强化胸挂','星陨胸挂'],['小型背包','旅行背包','探险背包','星陨背包'],['铁矿镐','合金矿镐','晶石矿镐','星陨矿镐']];
-const amats=['碎石','铁矿','铜矿','晶石','金条','金砖','星陨晶','遗迹核心','普通矿','高级矿','金矿','特级矿'],aval=[3,12,22,75,160,450,0,0,10,30,380,10000],aammo=[36,90,220,400],amed=[35,85,180,320];
+// Mine loot: [name, resale gold, backpack cells, rarity, icon].
+const mineCollectibles=[["碎玻璃",1,1,0,"junk"],["旧螺丝",1,1,0,"bolt"],["废电池",3,1,0,"battery"],["旧保险丝",5,1,0,"chip"],["铜线卷",8,1,0,"coil"],["铁皮罐",10,1,0,"can"],["扳手",15,2,0,"tool"],["压力表",15,1,0,"dial"],["照明灯泡",18,1,0,"lamp"],["机械齿轮",20,1,0,"gear"],["精密轴承",30,1,1,"gear"],["绝缘电缆",30,2,1,"coil"],["工业润滑剂",35,1,1,"can"],["矿工怀表",42,1,1,"dial"],["旧对讲机",48,2,1,"radio"],["电路板",64,1,1,"chip"],["高压电容",64,1,1,"battery"],["光学镜头",85,1,1,"lens"],["军规测距仪",110,2,2,"radio"],["银质纪念章",128,1,2,"medal"],["密封样本管",150,1,2,"tube"],["古董罗盘",180,1,2,"dial"],["精密传感器",220,1,2,"chip"],["宝石胸针",280,1,2,"gem"],["黄金怀表",380,1,3,"dial"],["古代金印",380,2,3,"medal"],["镶金矿石标本",380,1,3,"gem"],["稀有晶体透镜",640,1,3,"lens"],["遗迹数据模块",880,2,3,"chip"],["星陨收藏徽章",1500,1,3,"medal"]];
+const amats=['碎石','铁矿','铜矿','晶石','金条','金砖','星陨晶','遗迹核心','普通矿','高级矿','金矿','特级矿',...mineCollectibles.map(q=>q[0])],aval=[3,12,22,75,160,450,0,0,10,30,380,10000,...mineCollectibles.map(q=>q[1])],aammo=[36,90,220,400],amed=[35,85,180,320];
+const lootCells=i=>i<12?1:mineCollectibles[i-12][2];
+const lootRarity=i=>i<12?[0,0,0,1,2,3,3,3,0,1,3,4][i]:mineCollectibles[i-12][3];
+const lootColors=['#a8b5b8','#79c99e','#78b9e8','#eac16e','#ef86c5'],lootNames=['普通','实用','稀有','珍贵','特级'];
+const lootWorth=arr=>(arr||[]).reduce((n,q,i)=>n+q*(aval[i]||0),0);
+function rollCollectible(d,site,rand=Math.random){
+ const weights=[[75,22,2.8,.2],[69,26,4.5,.5],[61,31,7,1],[53,35,10,2]][d].slice();
+ if(site===2){weights[0]-=6;weights[1]+=3;weights[2]+=2.5;weights[3]+=.5}
+ let n=rand()*100,k=0;while(k<3&&n>=weights[k]){n-=weights[k];k++}
+ const pool=mineCollectibles.map((q,i)=>({q,i})).filter(v=>v.q[3]===k);
+ // The most valuable relics appear only in deeper zones; 380-gold finds can occur anywhere.
+ const eligible=pool.filter(v=>v.q[1]<=([380,640,880,1500][d]));return 12+eligible[Math.min(eligible.length-1,Math.floor(rand()*eligible.length))].i
+}
+
 
 const astats=Q.values,aheals=[25,45,70,100];
 const adepth=[['浅层矿道',42,8,78,12],['铜晶洞窟',118,17,228,26],['深渊晶窟',230,28,450,46],['星陨遗迹',380,42,765,70]],amounts=[['栗色小马',500,1.3],['疾风鹿',1600,1.65],['星辉灵兽',4000,2.05]];
@@ -31,7 +46,7 @@ const ai=(v,max=99999)=>Number.isFinite(v)?Math.max(0,Math.min(max,Math.floor(v)
 const asave=()=>{save();hud()},aown=(a,s,t)=>a.gear[s][t-1]>0,acost=(s,t)=>s===7?aammo[t-1]:s===8?amed[t-1]:Q.cost(s,t),
 aname=(s,t)=>s===7?ag[t-1]+'弹药 ×20':s===8?ag[t-1]+'回血药':anames[s][t-1];
 
-const acap=a=>12+Q.total(a,4)+Q.total(a,5),aload=r=>r.loot.reduce((x,y)=>x+y,0);
+const acap=a=>20+Q.total(a,4)+Q.total(a,5),aload=r=>r.loot.reduce((x,y,i)=>x+y*lootCells(i),0);
 const atier=t=>'<span class="advTier q'+t+'">'+ag[t-1]+'</span>',atabs=k=>'<div class="advTabs">'+[['adv','营地'],['advBuild','技能'],['advTalent','天赋'],['advShop','装备商'],['advGear','战备'],['advForge','制造炉'],['advArena','战斗区'],['advMount','坐骑'],['advPet','战宠']].map(([c,n])=>btn(c,n,c===k?'good':'')).join('')+'</div>';
 function highest(a,s){for(let t=4;t>0;t--)if(a.gear[s][t-1])return t;return 0}
 function minePick(a){return a.eq[6]}
@@ -60,7 +75,7 @@ function foeAt(a,r){
  return {name,traits:[],slots:[-1,-1,-1,-1],b:{hp,mp:0,attack,armor:0,magic:0,pet:0}}
 }
 function newRun(a,d,v={}){
- const r={d,s:ai(v.s,2),xp:ai(v.xp),mined:!!v.mined,loot:alist(v.loot,12,99999),round:ai(v.round),log:'已恢复探险进度',loop:false,
+ const r={d,s:ai(v.s,2),xp:ai(v.xp),mined:!!v.mined,searched:ai(v.searched,3),loot:alist(v.loot,amats.length,99999),round:ai(v.round),log:'已恢复探险进度',loop:false,
   finds:alist(v.finds,28,3),books:alist(v.books,Q.skills.length,1),kills:ai(v.kills,3)};
  r.me=battleState(stats(a),v.me||v);
  const b=foeAt(a,r).b;
@@ -79,7 +94,7 @@ function advState(){
  // Legacy inventories stored one bit per quality. eq is a display cache only.
  a.gear=freshGear().map((row,s)=>Array.isArray(v.gear?.[s])?alist(v.gear[s],4,Number.MAX_SAFE_INTEGER):row.map((_,i)=>Number(!!(ai(v.owned?.[s],15)&(1<<i)))));
  a.eq=a.gear.map((_,s)=>highest(a,s));
- for(const k of ['ammo','med','mat','clears'])a[k]=alist(v[k],k==='mat'?12:4,99999);
+ for(const k of ['ammo','med','mat','clears'])a[k]=alist(v[k],k==='mat'?amats.length:4,99999);
  a.overflow=alist(v.overflow,28,99999);
  a.traits=(Array.isArray(v.traits)?v.traits:[]).filter(i=>Number.isInteger(i)&&Q.talents[i]).slice(0,Q.points(a));
  a.known=alist(v.known,Q.skills.length,1);a.known[0]=1;
@@ -121,7 +136,7 @@ function mineSupply(){
 }
 function arecipe(s,t){const q=[[0,4,2,0,0,0,0,0],[0,8,5,2,0,0,0,0],[0,12,9,6,1,0,0,0],[0,12,12,10,0,1,2,1]][t-1];return {mat:q.map((n,i)=>s>=7?(i>=6?Math.min(n,1):Math.ceil(n/3)):n),gold:Math.ceil(acost(s,t)*.4)}}
 const ahas=(a,r)=>S.money>=r.gold&&r.mat.every((n,i)=>a.mat[i]>=n);
-function aloot(a,r,i,n){r.loot[i]+=Math.min(n,Math.max(0,acap(a)-aload(r)))}
+function aloot(a,r,i,n){const got=Math.min(n,Math.max(0,Math.floor((acap(a)-aload(r))/lootCells(i))));r.loot[i]+=got;return got}
 const expGain=(a,n)=>Math.round(n*(1+.25*Q.rank(a,5)));
 function drop(a,r){
  const d=r.d,boss=r.s===2,luck=Q.rank(a,6);
@@ -143,15 +158,20 @@ function drop(a,r){
  if(loot.length)toast('发现 '+loot.join('、')+'，撤离时带回')
 }
 const mineOdds=[1,.60,.36,.0000001],mineLabels=['普通矿','高级矿','金矿','特级矿'];
-function mineOre(a){
- const r=a.run;if(!r||r.enemy||r.mined||!a.eq[6]||aload(r)>=acap(a))return;
- r.mined=true;const d=r.d,xp=expGain(a,10*(d+1)),hit=Math.random()<mineOdds[d];r.xp+=xp;
- if(hit)aloot(a,r,8+d,1);
- r.log=mineLabels[d]+(hit?' · 成功获得 ×1':' · 本次未掉落')+' · +'+xp+' 经验';asave();awRefresh(true)
+function mineOre(a,site=0){
+ const r=a.run;if(!r||r.enemy||!Number.isInteger(site)||site<0||site>2||aload(r)>=acap(a))return;
+ if(site===0){if(r.mined||!a.eq[6])return;r.mined=true}
+ else{const bit=1<<(site-1);if(r.searched&bit)return;r.searched|=bit}
+ const d=r.d,xp=expGain(a,site===0?10*(d+1):4*(d+1)),found=[];r.xp+=xp;
+ const take=(i,n=1)=>{const got=aloot(a,r,i,n);if(got)found.push(amats[i]+' ×'+got+'（'+aval[i]*got+' 金）');else found.push(amats[i]+'（背包已满，未带走）')};
+ if(site===0&&Math.random()<mineOdds[d])take(8+d);
+ const count=site===0?1:site===1?1+(Math.random()<.40?1:0):1+(Math.random()<.65?1:0);
+ for(let j=0;j<count;j++)take(rollCollectible(d,site));
+ r.log=['矿脉','工具箱','遗迹物资箱'][site]+'：'+found.join('、')+' · +'+xp+' 经验';asave();awRefresh(true);toast(r.log)
 }
 function nextRoom(a){
  const r=a.run;if(!r||r.enemy||r.s>=2||!repairReady())return;
- r.s++;r.them=Q.state(foeAt(a,r).b);r.enemy=r.them.hp;r.mined=false;
+ r.s++;r.them=Q.state(foeAt(a,r).b);r.enemy=r.them.hp;r.mined=false;r.searched=0;
  r.me.drain=0;r.me.stun=0;r.log=r.s===2?'首领出现！':'进入下一层';asave();abattle()
 }
 function aextract(abandon=false){
@@ -173,10 +193,10 @@ function aextract(abandon=false){
  }
  advPage();const talent=a.traits.length<Q.points(a);
  qPanel('安全撤离',qHero(6,adepth[r.d][0]+(r.s===2?' · 通关':' · 归来'),'经验 +'+r.xp+'　战力 +'+delta+'　'+(up?'升级至 ':'')+'Lv.'+advLv(a))+
-  '<div class="qLoot">'+[...gained,...r.loot.map((n,i)=>n?amats[i]+' ×'+n:'').filter(Boolean)].map(s=>'<span>'+s+'</span>').join('')+'</div>'+
+  qNote('本次撤离可回收估值 '+coins(lootWorth(r.loot))+' 金币 · 已安全入库，出售后才到账')+'<div class="qLoot">'+gained.map(s=>'<span>'+s+'</span>').join('')+'</div>'+mineLootCards(r.loot,false)+
   (r.loop&&plan.reason?qNote('连刷已停止 · '+plan.reason):'')+
   (talent?btn('advTalent','选择天赋 · 剩余 '+(Q.points(a)-a.traits.length)+' 点','good'):'')+
-  (a.books.some(Boolean)?btn('advBuild','学习技能书'):'')+strip(btn('advEnter:'+r.d,'再来一次 · '+plan.fee+' 金','good',!!plan.reason),btn('adv','回营地')))
+  (a.books.some(Boolean)?btn('advBuild','学习技能书'):'')+strip(btn('advEnter:'+r.d,'再来一次 · '+plan.fee+' 金','good',!!plan.reason),btn('adv','回营地'),btn('advLootMarket','战利品回收')))
 }
 function opponent(lv){
  const idx=lv%3,t=lv>=30?4:lv>=20?3:lv>=10?2:1;
@@ -253,6 +273,8 @@ function autoStep(a,r,dt){
  }else if(a.run){
   aw.delay=1.25;
   if(!r.mined&&a.eq[6]&&aload(r)<acap(a))awAction('advMine');
+  else if(!(r.searched&1)&&aload(r)<acap(a))awAction('advMine:1');
+  else if(!(r.searched&2)&&aload(r)<acap(a))awAction('advMine:2');
   else if(r.s<2&&!econ().debt)awAction('advNext');
   else awAction('advExtract')
  }
@@ -270,7 +292,7 @@ function advCommand(cmd){
  case 'adv':advPage();break;case 'advShop':ashop(i);break;case 'advGear':agear();break;case 'advForge':aforge(i);break;case 'advArena':aarpage(x===undefined?undefined:i);break;case 'advPet':petBattlePage();break;case 'advMount':amountPage();break;
  case 'advBuy':if(i>=0&&i<=8&&t>=1&&t<=3){if(!warehouseRoom(i))toast('仓库空间不足');else if(spend(marketPrice(i,t),5)){agrant(a,i,t);marketBuy(i,t);asave();toast('购买成功')}}ashop(i);break;
  case 'advCraft':if(i>=0&&i<=8&&t>=1&&t<=4){const r=arecipe(i,t);if(warehouseRoom(i)&&ahas(a,r)&&spend(r.gold,15)){r.mat.forEach((n,j)=>a.mat[j]-=n);agrant(a,i,t);asave();toast('制造成功')}else toast('金币或材料不足')}aforge(i);break;
- case 'advSell':if(i>=0&&i<aval.length&&aval[i]>0&&a.mat[i]&&spend(0,0)){const n=a.mat[i]*aval[i];a.mat[i]=0;set('money',S.money+n);set('earnings',S.earnings+n);asave();toast('出售收入 '+n+'金币')}agear();break;
+ case 'advSell':if(i>=0&&i<aval.length&&aval[i]>0&&a.mat[i]&&spend(0,0)){const qty=Math.min(a.mat[i],Math.max(1,t||a.mat[i])),n=qty*aval[i];if(S.money+n>1000000000){toast('金币余额达到上限');break}a.mat[i]-=qty;set('money',S.money+n);set('earnings',Math.min(1000000000,S.earnings+n));asave();toast('出售 '+amats[i]+' ×'+qty+' · +'+n+' 金币')}agear();break;
  case 'advEnter':mineEnter(i);break;
  case 'advSupply':mineSupply();break;
  case 'advTestReady':if(testMode&&!a.run&&!a.arena){set('energy',C.maximum());set('minute',480);asave();toast('测试体力与时间已恢复');advPage()}break;
@@ -278,7 +300,7 @@ function advCommand(cmd){
  case 'advHit':turn(i===0?'shot':'basic');break;
  case 'advSkill':if(i>=0&&i<4)turn('skill',i);break;
  case 'advHeal':if(i>=0&&i<4)turn('med',i);break;
- case 'advMine':mineOre(a);break;
+ case 'advMine':mineOre(a,i);break;
  case 'advNext':nextRoom(a);break;
  case 'advExtract':aextract();break;
  case 'advRetreat':aextract(true);break;
