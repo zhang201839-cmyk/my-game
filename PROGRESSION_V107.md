@@ -1,0 +1,2 @@
+# v10.7 linked progression
+112-type permanent museum collection, 12 single-completion material orders with cosmetic titles, derived non-cash reputation, six unlockable farm decorations rendered on the map, separate 12-tile greenhouse with shared daily harvest quota. All progress persists locally. Orders are authored single-player tasks, not player-to-player trade. Greenhouse is a separate interactive grid, not a walkable interior. No new gold faucet.
