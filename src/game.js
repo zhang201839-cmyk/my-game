@@ -101,7 +101,7 @@ let townZoom=1;try{const z=localStorage.getItem('qingchuan.mapZoom');if(z!==null
 function resize(){
   let ratio=innerWidth/innerHeight;
   vh=clamp(820/ratio,378,482);vw=Math.min(1560,Math.round(vh*ratio));
-  if(ratio<.75){vh=486;vw=Math.max(198,Math.round(vh*ratio))}
+  if(ratio<.75){vh=355;vw=Math.round(vh*ratio)}
   if(ratio>2.25)vh=Math.max(330,Math.round(855/ratio)),vw=Math.min(1560,Math.round(vh*ratio));
   const factor=[1,1.18,1.38][townZoom];vh=Math.max(1,Math.min(Math.round(vh*factor),map.naturalHeight||490,Math.floor(1560/ratio)));vw=Math.max(1,Math.round(vh*ratio));canvas.width=vw;canvas.height=vh;sx=innerWidth/vw;sy=innerHeight/vh;
   const mapH=map.naturalHeight||490;cy=vh>mapH?Math.round((mapH-vh)/2):Math.max(0,Math.round((450-vh)*.63));ctx.imageSmoothingEnabled=false;

@@ -29,14 +29,17 @@ q15Tracks.push(
  ['w17grass','探索','farm','割草','拾取割草资源点次数','w17Explore',[1,5,20,50,120],['清理杂草','纤维收集者','草场达人','草原守护','自然大师']],
  ['w17gather','探索','seed','拾取','拾取野生资源点次数','w17Explore',[1,5,20,50,120],['野果初采','山野旅人','采集达人','四季采集者','荒野专家']],
  ['w17craft','经营','build','制作','制作或工具升级次数','w17Explore',[1,3,8,15,30],['第一件工具','工坊学徒','巧手匠人','工坊专家','制造大师']],
- ['w17explore','探索','scroll','踏遍世界','首次进入不同探索区域数','w17Explore',[1,3,6,9,12],['走出小镇','远行旅人','半境探索','山海漫游','晴川全境']]
+ ['w17explore','探索','scroll','踏遍世界','首次进入不同探索区域数','w17Explore',[1,3,6,9,12],['走出小镇','远行旅人','半境探索','山海漫游','晴川全境']],
+ ['w18world','探索','scroll','远方','首次进入不同探索区域数','w17Explore',[16,20,24],['山海外的路','远境漫游','世界旅行家']],
+ ['w18build','经营','build','营地建设','完成野外设施建设','w17Explore',[1,3,8,16,30],['野外长椅','营地工匠','旅途补给','山海建设者','荒野建筑师']],
+ ['w18event','探索','book','野外委托','完成野外委托','w17Explore',[1,5,15,40,100],['山野来信','远方差事','旅人信任','山海委托人','荒野之星']]
 );
 const q15Missions=q15Tracks.flatMap(([key,cat,art,verb,desc,cmd,targets,names])=>targets.map((goal,i)=>({id:'m:'+key+':'+i,key,cat,art,name:names[i],desc,cmd,goal,xp:[90,180,360,750,1500][i],tier:i})));
 const q15Daily=[
- ['harvest','farm','今日鲜蔬','收获1块成熟菜地','farm',1,100],['fish','fish','湖边小憩','成功钓鱼2次','fish',2,130],['shift','work','今日营业','亲自营业1次','work',1,120],['job','book','居民差事','完成1次职业工作','hall',1,120],['sell','market','市集供货','完成1次有效出售','inventoryLife',1,90],['herd','barn','牧场清晨','照顾羊群1次','ranch',1,110],['kill','gold','矿道守望','安全结算击败3只怪物','adv',3,170],['care','heart','伙伴时光','有效照护宠物1次','t13Tab:1',1,100],['meal','bread','认真生活','有效用餐1次','t13Tab:3',1,90],['plant','farm','新芽计划','播种2次','farm',2,110]
+ ['harvest','farm','今日鲜蔬','收获1块成熟菜地','farm',1,100],['fish','fish','湖边小憩','成功钓鱼2次','fish',2,130],['shift','work','今日营业','亲自营业1次','work',1,120],['job','book','居民差事','完成1次职业工作','hall',1,120],['sell','market','市集供货','完成1次有效出售','inventoryLife',1,90],['herd','barn','牧场清晨','照顾羊群1次','ranch',1,110],['kill','gold','矿道守望','安全结算击败3只怪物','adv',3,170],['care','heart','伙伴时光','有效照护宠物1次','t13Tab:1',1,100],['meal','bread','认真生活','有效用餐1次','t13Tab:3',1,90],['plant','farm','新芽计划','播种2次','farm',2,110],['w17wood','work','森林日课','拾取3处伐木资源','w17Explore',3,140],['w17stone','stone','山岩日课','拾取3处采石资源','w17Explore',3,140]
 ].map(([key,art,name,desc,cmd,goal,xp])=>({id:'d:'+key,key,art,name,desc,cmd,goal,xp,cat:'日常'}));
 const q15Weekly=[
- ['harvest','farm','丰收周','累计收获8块地','farm',8,700],['fish','fish','河湾渔讯','成功钓鱼12次','fish',12,800],['kill','gold','地下远征','安全结算击败20只怪物','adv',20,1100],['work','work','勤劳一周','完成8次工作或职业委托','hall',8,800],['care','heart','伙伴陪伴周','有效照护宠物7次','t13Tab:1',7,650],['plant','farm','春耕计划','播种12次','farm',12,700]
+ ['harvest','farm','丰收周','累计收获8块地','farm',8,700],['fish','fish','河湾渔讯','成功钓鱼12次','fish',12,800],['kill','gold','地下远征','安全结算击败20只怪物','adv',20,1100],['work','work','勤劳一周','完成8次工作或职业委托','hall',8,800],['care','heart','伙伴陪伴周','有效照护宠物7次','t13Tab:1',7,650],['plant','farm','春耕计划','播种12次','farm',12,700],['w18event','book','山海委托周','完成5次野外委托','w17Explore',5,800]
 ].map(([key,art,name,desc,cmd,goal,xp])=>({id:'w:'+key,key,art,name,desc,cmd,goal,xp,cat:'周常'}));
 const q15Story=Array.from({length:5},(_,i)=>({id:'s:'+i,key:'story'+i,cat:'主线',art:'book',goal:1,xp:[650,900,1200,1500,2000][i],cmd:'storyOpen:'+i,tier:2}));
 const q15All=[...q15Missions,...q15Daily,...q15Weekly,...q15Story];
@@ -72,7 +75,7 @@ function q15Decision(q,state,metrics,quotaCounts,xp,level,cap){
 function q15Metrics(){
  const l=life(),f=ftState(),cp=cpState(),st=storyState(),p=pfState(),current=advState(),all=[l.adventure,...familyState().children.map(c=>c.adventure)].filter(Boolean),sum=k=>all.reduce((n,a)=>n+q15Num(a[k]),0),arrays=k=>all.reduce((n,a)=>n+q15Sum(a[k]),0);
  const v={plant:S.planted,harvest:S.harvests,land:f.open,soil:q15Sum(f.lv),fish:S.fish,kill:sum('kills'),depth:arrays('mineBest'),clear:arrays('clears'),win:sum('wins'),work:S.jobs+S.shifts,job:S.jobs,shift:S.shifts,sell:S.sold,build:S.builds,chat:q15Sum(l.chats),rapport:q15Sum(st.rapport),visit:S.visits,donate:q15Sum(cp.donated),community:q15Sum(cp.done),pet:(petRoster(current).toString(2).match(/1/g)||[]).length+(l.pet?1:0),care:q15Num(l.quest15?.events?.care),meal:q15Num(l.quest15?.events?.meal),machine:p.machine.filter(m=>m.owned).length};
- st.arcs.forEach((a,i)=>v['story'+i]=a.claimed?1:0);for(const k of ['wood','stone','grass','gather','craft','explore'])v['w17'+k]=q15Num(l.world17?.counts?.[k]);
+ st.arcs.forEach((a,i)=>v['story'+i]=a.claimed?1:0);for(const k of ['wood','stone','grass','gather','craft','explore'])v['w17'+k]=q15Num(l.world17?.counts?.[k]);v.w18world=q15Num(l.world17?.counts?.explore);v.w18build=q15Num(l.world17?.counts?.build);v.w18event=q15Num(l.world17?.counts?.event);
  return q15CleanCounts(v)
 }
 const q15Checked=new WeakSet();

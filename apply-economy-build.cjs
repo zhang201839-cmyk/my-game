@@ -58,7 +58,7 @@ if(!h.includes('function p16OpenRooms(')){h=h.replace('\nzoneRecover();',()=>'\n
 h=h.replace('v15.0</span>','v16.0</span>');
 const w17=fs.readFileSync('src/world17.js','utf8'),w17css=fs.readFileSync('src/world17.css','utf8');
 if(!h.includes('const w17Regions=')){h=h.replace('\nzoneRecover();',()=>'\n'+w17+'\nzoneRecover();');h=h.replace('</style>',()=>w17css+'\n</style>')}
-h=h.replace('v16.0</span>','v17.0</span>');
+h=h.replace('v16.0</span>','v18.0</span>');
 require('./test-multiplayer.cjs');
 
 for(const m of h.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
