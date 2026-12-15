@@ -1,0 +1,18 @@
+
+/* v12 multiplayer HUD, matching original town panel */
+#mpRoot{position:fixed;z-index:70;top:max(76px,calc(env(safe-area-inset-top) + 58px));right:10px;color:#502d22;font-size:12px}
+#mpToggle{padding:7px 12px;font-size:12px;color:#502d22}
+#mpPanel{position:absolute;top:45px;right:0;width:min(340px,calc(100vw - 20px));max-height:min(68dvh,500px);overflow:auto;touch-action:pan-y;background:#ffedb4;border:3px solid #754428;border-radius:8px;box-shadow:inset 0 0 0 2px #ffce78,0 4px #613927;padding:9px}
+#mpPanel header,#mpJoin,.mpPerson,.mpFoot,#mpForm{display:flex;align-items:center;gap:5px;justify-content:space-between}
+#mpPanel header b{font-size:15px}
+#mpPanel button{background:#ffd18b;border:2px solid #9f6437;border-radius:4px;color:#613b25;padding:6px 8px;font-size:12px;min-height:32px}
+#mpPanel input,#mpPanel select{border:2px solid #a97548;border-radius:4px;background:#fff8dc;color:#502d22;padding:6px;font-size:13px;user-select:text;min-width:0}
+#mpRoom{width:112px;text-transform:uppercase}
+#mpStatus{font-size:11px;padding:6px 0;line-height:1.35}
+#mpPlayers{max-height:100px;overflow:auto;touch-action:pan-y}
+.mpPerson{border-bottom:1px solid #d5ab73;padding:3px 0}
+#mpChat{height:100px;overflow:auto;background:#fff6d1;border:1px solid #c1935d;padding:5px;margin:7px 0;overflow-wrap:anywhere;touch-action:pan-y}
+#mpChat>div{margin:2px 0}#mpText{flex:1}.mpFoot{margin-top:6px}
+.mpInvite{background:#ffe0a0;border:1px solid #b98048;padding:4px;margin-top:4px}
+body.inTacticalArena #mpRoot,body.inAdventure #mpRoot,body.inPixelFarm #mpRoot,body.driving #mpRoot{display:none}
+@media(max-height:460px){#mpRoot{top:54px;right:8px}#mpPanel{max-height:65dvh}}

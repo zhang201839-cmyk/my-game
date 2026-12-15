@@ -198,6 +198,7 @@ function render(){
       px(x,y,13-j*2,1,'#633318');if(j>0&&j<6)px(x+1,y,11-j*2,1,j===1?'#fff8a2':'#ffb01c');
     }
   }
+  if(typeof mpDraw==='function')mpDraw();
   for(let i=0;i<11;i++){
     let x=Math.floor(cx/147)*147+i*147+Math.sin(time*.8+i)*24,y=292+42*Math.sin(i*35+time*.38)+Math.cos(time*3+i)*6;
     let w=1+Math.floor(Math.abs(Math.cos(time*9+i))*3);
@@ -1411,6 +1412,7 @@ const quick=document.createElement('div');quick.id='lifeQuick';
 quick.innerHTML=button('adv',icon('gold',20)+'<span>矿洞</span>','panel',false,'矿洞探险')+button('myCar','<canvas class="carGlyph" width="70" height="44"></canvas><span>开车</span>','panel',false,'开车');
 document.body.append(quick);
 paintShortcut();
+// @MULTIPLAYER@
 zoneRecover();
 if(testMode){try{const backup=localStorage.getItem(testBackupKey);if(backup)restore(backup);localStorage.removeItem(testBackupKey)}catch{}testMode=false}
 tickLife();save();labels();if(S.crime)custody();

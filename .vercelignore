@@ -12,3 +12,6 @@ README.md
 atlas.json
 *.wasm
 *.wasm.o
+
+!src/multiplayer.js
+!src/multiplayer.css

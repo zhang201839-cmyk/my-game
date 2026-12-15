@@ -1,0 +1,64 @@
+'use strict';
+const crypto=require('node:crypto');
+const TTL=20000, ROOM_TTL=3600, MAX=32, rooms=new Map();
+const redisURL=process.env.UPSTASH_REDIS_REST_URL||process.env.KV_REST_API_URL;
+const redisToken=process.env.UPSTASH_REDIS_REST_TOKEN||process.env.KV_REST_API_TOKEN;
+const shared=!!(redisURL&&redisToken);
+const demo=process.env.VERCEL_ENV!=='production'||process.env.NODE_ENV==='test';
+const empty=()=>({players:{},messages:[],seq:0});
+const digest=k=>crypto.createHash('sha256').update(k).digest('hex');
+const text=(x,n)=>typeof x==='string'?Array.from(x.replace(/[\x00-\x1f\x7f]/g,'').trim()).slice(0,n).join(''):'';
+const num=(x,min,max)=>Number.isFinite(x)?Math.round(Math.max(min,Math.min(max,x))):null;
+const validRoom=x=>typeof x==='string'&&/^[A-Z0-9]{4,12}$/.test(x);
+const validKey=x=>typeof x==='string'&&/^[0-9a-f]{48}$/.test(x);
+const publicPlayer=p=>({id:p.id,name:p.name,x:p.x,y:p.y,back:p.back,move:p.move,party:p.party||null});
+function prune(r,now){
+ for(const [k,p] of Object.entries(r.players))if(p.until<=now)delete r.players[k];
+ for(const p of Object.values(r.players)){if(p.invite&&(!r.players[p.invite.from]||p.invite.until<=now))delete p.invite}
+ r.messages=r.messages.filter(m=>now-m.at<300000).slice(-60);
+}
+function transition(r,b,now){
+ prune(r,now);const id=digest(b.key).slice(0,32);let p=r.players[id];
+ const lookup=k=>typeof k==='string'&&/^[0-9a-f]{32}$/.test(k)?r.players[k]:null;
+ if(b.op==='leave'){delete r.players[id];return {left:true}}
+ if(!p&&b.op!=='join')return {expired:true};
+ if(b.op==='join'&&!p){if(Object.keys(r.players).length>=MAX)return {error:'full'};p=r.players[id]={id,name:text(b.name,16)||'旅人',x:720,y:274,back:false,move:false,until:now+TTL,party:null,lastChat:0,lastInvite:0,lastSync:0}}
+ p.until=now+TTL;
+ if(b.op==='join'||b.op==='sync'){
+  const x=num(b.x,-1100,2660),y=num(b.y,100,490);
+  if(x!==null&&y!==null){p.x=x;p.y=y;p.back=!!b.back;p.move=!!b.move}
+ }
+ let notice='';
+ if(b.op==='chat'){
+  const msg=text(b.message,120);if(!msg)notice='消息不能为空';else if(now-p.lastChat<1500)notice='发送太快';else{p.lastChat=now;r.messages.push({seq:++r.seq,from:id,name:p.name,text:msg,at:now,party:b.scope==='party'&&p.party?p.party:null})}
+ }
+ if(b.op==='invite'){
+  const t=lookup(b.target);if(!t||t===p)notice='玩家已离线';else if(now-p.lastInvite<3000)notice='邀请太快';else if(t.party)notice='对方已有队伍';else{p.lastInvite=now;t.invite={from:id,name:p.name,until:now+30000};notice='邀请已发出'}
+ }
+ if(b.op==='accept'&&p.invite){const t=lookup(p.invite.from);delete p.invite;if(t){const party=t.party||crypto.randomBytes(8).toString('hex');if(Object.values(r.players).filter(v=>v.party===party).length>=4)notice='队伍已满';else{t.party=party;p.party=party;notice='已加入队伍'}}}
+ if(b.op==='decline')delete p.invite;
+ if(b.op==='leaveParty'){p.party=null;delete p.invite}
+ for(const t of Object.values(r.players))if(t.party&&Object.values(r.players).filter(v=>v.party===t.party).length<2)t.party=null;
+ return {self:publicPlayer(p),players:Object.values(r.players).filter(v=>v!==p).map(publicPlayer),messages:r.messages.filter(m=>!m.party||m.party===p.party),invite:p.invite?{name:p.invite.name}:null,notice,mode:shared?'shared':'instance-demo',max:MAX};
+}
+async function redis(...args){
+ const res=await fetch(redisURL,{method:'POST',headers:{Authorization:'Bearer '+redisToken,'Content-Type':'application/json'},body:JSON.stringify(args),signal:AbortSignal.timeout(3500)});
+ const data=await res.json();if(!res.ok||data.error)throw Error('storage');return data.result;
+}
+const CAS="local v=redis.call('GET',KEYS[1]);if (v or '')~=ARGV[1] then return 0 end;redis.call('SET',KEYS[1],ARGV[2],'EX',ARGV[3]);return 1";
+async function operate(b){
+ const k='qingchuan:v12:room:'+b.room,now=Date.now();
+ if(shared){for(let i=0;i<7;i++){const raw=await redis('GET',k),r=raw?JSON.parse(raw):empty(),result=transition(r,b,now);if(await redis('EVAL',CAS,1,k,raw||'',JSON.stringify(r),ROOM_TTL))return result}return {error:'busy'}}
+ if(!demo)return {error:'storage_required'};
+ for(const [k,v] of rooms)if(now-v.at>ROOM_TTL*1000)rooms.delete(k);
+ if(!rooms.has(k)&&rooms.size>=100)return {error:'full'};
+ const r=rooms.get(k)?.r||empty(),result=transition(r,b,now);rooms.set(k,{r,at:now});return result;
+}
+async function handler(req,res){
+ res.setHeader('Cache-Control','private, no-store');
+ if(req.method==='GET')return res.status(200).json({version:12,mode:shared?'shared':demo?'instance-demo':'disabled',max:MAX});
+ if(req.method!=='POST')return res.status(405).json({error:'method'});
+ const b=req.body;if(!b||typeof b!=='object'||JSON.stringify(b).length>1600||!validRoom(b.room)||!validKey(b.key)||!['join','sync','leave','chat','invite','accept','decline','leaveParty'].includes(b.op))return res.status(400).json({error:'input'});
+ try{const result=await operate(b);return res.status(result.error==='storage_required'?503:200).json(result)}catch{return res.status(503).json({error:'storage_unavailable'})}
+}
+module.exports=handler;module.exports.transition=transition;module.exports.empty=empty;

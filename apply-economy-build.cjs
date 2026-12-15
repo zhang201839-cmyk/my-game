@@ -13,6 +13,11 @@ sync("awRefresh=function(force=false){if(!aw||aw.mode!=='mine')","awTick=functio
 const mark='/* v10.9 original-town arena skin */',skin=css.slice(css.indexOf(mark));
 if(!skin.startsWith(mark))throw Error('Missing skin');
 if(!h.includes(mark))h=h.replace('</style>',()=>skin+'\n</style>');
+
+const mp=fs.readFileSync('src/multiplayer.js','utf8'),mpCss=fs.readFileSync('src/multiplayer.css','utf8');
+if(!h.includes('function mpDraw()')){const needle='\nzoneRecover();';if(!h.includes(needle))throw Error('Multiplayer boot marker missing');h=h.replace(needle,()=>'\n'+mp+'\nzoneRecover();');const drawMarker='  for(let i=0;i<11;i++){';if(!h.includes(drawMarker))throw Error('World draw marker missing');h=h.replace(drawMarker,()=> '  mpDraw();\n'+drawMarker);h=h.replace('</style>',()=>mpCss+'\n</style>')}
+require('./test-multiplayer.cjs');
+
 for(const m of h.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
 if(!h.includes('arPixelLand')||!h.includes('ftAdvance')||!h.includes('立即出招')||h.includes('确定当前单位'))throw Error('Interaction patch not applied');
 fs.writeFileSync(file,h);console.log('Game scripts parsed; pixel arena, direct farm and mine interaction applied');
