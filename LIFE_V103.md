@@ -1,0 +1,2 @@
+# v10.3
+100 collectible types (70 appended), 112 including old ores. Farm: 12 plots, six expandable, three per-plot tiers, 15 crop types; shared daily three harvests. Six food trucks with crop inputs and two shared daily sales. Five KTV themes, four room labels, eight short generated motifs, visit existing interior. Room selection labels do not change floorplan; trucks are management interfaces, not driveable. Local data; browser regression pending.
