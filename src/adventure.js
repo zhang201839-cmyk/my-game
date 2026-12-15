@@ -99,7 +99,7 @@ function mineInit(r,v={},legacy=false){
  r.mineSeed=Number.isInteger(v.mineSeed)&&v.mineSeed>0?v.mineSeed>>>0:1+Math.floor(Math.random()*4294967294);
  const m=mineMap(r);r.wave=ai(v.wave,m.waves-1);r.hits=m.sites.map((q,i)=>Number.isInteger(v.hits?.[i])?ai(v.hits[i],q.hits):legacy&&(i===0&&v.mined||i===1&&(v.searched&1)||i===2&&(v.searched&2))?0:q.hits);
  r.seen=alist(v.seen,mineCols*mineRows,1);r.ladder=!!v.ladder||(!r.hits[m.hidden]&&!['infested','boss'].includes(m.type));r.pos=Number.isInteger(v.pos)&&m.tiles[v.pos]&&!m.sites.some((q,i)=>q.k===v.pos&&r.hits[i])?v.pos:m.start;
- r.containers=Array.from({length:mineSlots},(_,i)=>Array.isArray(v.containers?.[i])?alist(v.containers[i],amats.length,99999):null)
+ r.containers=Array.from({length:mineSlots},(_,i)=>Array.isArray(v.containers?.[i])?alist(v.containers[i],amats.length,99999):null);r.enemyCell=Number.isInteger(v.enemyCell)&&m.tiles[v.enemyCell]&&!m.sites.some((q,i)=>q.k===v.enemyCell&&r.hits[i])?v.enemyCell:m.enemy[r.wave];r.dropCells=m.enemy.map((k,i)=>Number.isInteger(v.dropCells?.[i])&&m.tiles[v.dropCells[i]]?v.dropCells[i]:k)
 }
 function mineSiteLabel(r,i){if(i>=18)return '怪物遗留战利品';return {vein:mineLabels[r.d]+'矿脉',ore:'含矿岩石',crate:'废弃工具箱',relic:'遗迹物资箱',barrel:'木桶',rock:'碎岩'}[mineMap(r).sites[i]?.kind]||'矿区物资'}
 function mineLadderReady(r){return r.ladder&&(!['infested','boss'].includes(mineMap(r).type)||!r.enemy)}
@@ -107,7 +107,7 @@ function mineCheckpoint(a,d){return Math.min(25,Math.floor((a.mineBest?.[d]||0)/
 
 function newRun(a,d,v={}){
  const r={d,s:ai(v.s,2),xp:ai(v.xp),mined:!!v.mined,searched:ai(v.searched,3),containers:Array.from({length:3},(_,j)=>Array.isArray(v.containers?.[j])?alist(v.containers[j],amats.length,30):null),loot:alist(v.loot,amats.length,99999),round:ai(v.round),log:'已恢复探险进度',loop:false,
-  finds:alist(v.finds,28,3),books:alist(v.books,Q.skills.length,1),kills:ai(v.kills,3)};
+  finds:alist(v.finds,28,99999),books:alist(v.books,Q.skills.length,1),kills:ai(v.kills,120)};
  mineInit(r,v,v.mineSeed===undefined&&v.s!==undefined);
  r.me=battleState(stats(a),v.me||v);
  const b=foeAt(a,r).b;
@@ -175,7 +175,7 @@ function drop(a,r){
  const d=r.d,boss=r.s===2,luck=Q.rank(a,6);
  const items=boss?[[6,d>=2?d-1:0],[7,d>=2?1:0],[5,d>=1?1:0],[4,1+d],[3,2+d]]:
  [[3,d>=1?1:0],[4,Math.random()<.20+d*.08+luck*.04?1:0],[1,2+d],[2,1+d]];
- const stash=r.containers[18+r.wave]||(r.containers[18+r.wave]=az(amats.length));for(const [i,n] of items)if(n)stash[i]+=n;
+ r.dropCells[r.wave]=r.enemyCell;const stash=r.containers[18+r.wave]||(r.containers[18+r.wave]=az(amats.length));for(const [i,n] of items)if(n)stash[i]+=n;
  let loot=[];
  if(Math.random()<(boss?.055:.012)*(1+.12*luck)){
   const roll=Math.random(),quality=roll<.005*(d+1)*(1+luck*.5)?4:roll<.045*(d+1)*(1+luck*.45)?3:roll<.22+.1*d+luck*.04?2:1;
@@ -202,7 +202,7 @@ function mineOre(a,site=0){
  else{let count=n.kind==='relic'?2+Math.floor(rand()*3):1+Math.floor(rand()*2);if(m.type==='treasure'&&n.kind==='relic')count+=2;for(let j=0;j<count;j++)stock[rollCollectible(d,n.kind==='relic'?2:1,rand)]++;xp=4*(d+1)}
  r.containers[site]=stock;r.xp+=expGain(a,xp);if(site===m.hidden&&!['infested','boss'].includes(m.type)){r.ladder=true;toast('发现隐藏下层楼梯！')}r.log=mineSiteLabel(r,site)+' · '+(stock.some(Boolean)?'发现物品，点击拾取':'没有发现物品')+(r.ladder?' · 下层通道已发现':'');asave();awRefresh(true);if(stock.some(Boolean))mineContainerPage(site)
 }
-function mineAfterKill(a,r){const m=mineMap(r);if(r.wave+1<m.waves){r.wave++;r.them=Q.state(foeAt(a,r).b);r.enemy=r.them.hp;if(aw){const q=minePoint(m.enemy[r.wave]);aw.ex=q.x;aw.ey=q.y;aw.delay=1.8}r.log='另一处守卫出现，继续探索';return}if(['infested','boss'].includes(m.type)){r.ladder=true;r.log+=' · 守卫已清除，通道开启'}}
+function mineAfterKill(a,r){const m=mineMap(r);if(r.wave+1<m.waves){r.wave++;r.enemyCell=m.enemy[r.wave];r.them=Q.state(foeAt(a,r).b);r.enemy=r.them.hp;if(aw){const q=minePoint(r.enemyCell);aw.ex=q.x;aw.ey=q.y;aw.enemyGoal=null;aw.enemyWait=.7;aw.delay=1.8}r.log='另一处守卫出现，继续探索';return}if(['infested','boss'].includes(m.type)){r.ladder=true;r.log+=' · 守卫已清除，通道开启'}}
 function nextRoom(a){const r=a.run;if(!r||r.floor>=mineFloors||!mineLadderReady(r)||!repairReady())return toast('需要先找到下层入口');const next=r.floor+1;mineInit(r,{floor:next});r.them=Q.state(foeAt(a,r).b);r.enemy=r.them.hp;r.mined=false;r.searched=0;r.me.drain=0;r.me.stun=0;r.log='进入 '+next+' 层 · '+mineMap(r).type;asave();abattle()}
 function aextract(abandon=false){
  const a=advState(),r=a.run;if(!r)return;if(!abandon&&aw?.mode==='mine'&&!mineAtExit(r))return toast('请到入口或已开启的通关出口撤离');
@@ -297,7 +297,7 @@ function autoStep(a,r,dt){
  if(!a.auto||!r||aw.confirm||awGoal||!$('#veil').hidden||document.hidden)return;
  aw.delay=(aw.delay??.9)-dt*a.tempo;if(aw.delay>0)return;
  if(r.enemy){
-  if(a.run&&adist(aw,{x:aw.ex,y:aw.ey})>115)return;
+  if(a.run&&(adist(aw,{x:aw.ex,y:aw.ey})>115||!mineLine(r,aw,{x:aw.ex,y:aw.ey})))return;
   const i=Q.pick({...a,b:stats(a)},r.me,r.them);
   aw.delay=.85/(1+.12*Q.rank(a,0)*r.me.haste);
   awAction(i<0?'advHit:1':'advSkill:'+i)
