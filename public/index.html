@@ -1425,7 +1425,7 @@ document.addEventListener('click',e=>{
 $('#load').onchange=async e=>{
   const file=e.target.files[0];if(!file)return;
   e.target.value='';
-  if(file.size>20000)return toast('文件过大，请选择游戏存档');
+  if(file.size>100000)return toast('文件过大，请选择游戏存档');
   loading=await file.text();page('confirmLoad');
 };
 if(S.crime)page('custody');
@@ -1445,6 +1445,7 @@ function normalize(v){
  x.car=clampLife(v.car,4);x.fuel=x.car?clampLife(v.fuel,100):0;x.carCondition=x.car?clampLife(v.carCondition,100):0;x.carX=Number.isInteger(v.carX)?Math.max(-1100,Math.min(2650,v.carX)):510;x.carY=Number.isFinite(v.carY)?clamp(Math.round(v.carY),Math.min(275,ceiling(x.carX)+18),Math.max(275,floorLimit(x.carX)-8)):275;x.carFacing=['up','down','left','right'].includes(v.carFacing)?v.carFacing:'right';x.driveCount=clampLife(v.driveCount,1000000);x.mileage=clampLife(v.mileage,1000000000);x.deliveryDay=clampLife(v.deliveryDay,S.day);x.outfit=!!v.outfit;x.decor=x.decor.map((_,i)=>clampLife(v.decor?.[i],5));
  x.adventure=v.adventure;
  x.family=familyNormalize(v.family);
+ x.story=storyNormalize(v.story);
  x.tv=v.tv===undefined?1:clampLife(v.tv,3);
  x.freelanceDay=clampLife(v.freelanceDay,S.day);
  x.fabric=x.fabric.map((_,i)=>clampLife(v.fabric?.[i],3));
@@ -2106,7 +2107,7 @@ function turnCard(i){
 const homeNames=['晴川老宅',...houses];const domesticIds=[0,1,2,3,4,19,20,21,22];const dirtyIndex=i=>residenceView*9+domesticIds.indexOf(i);const dirtyLevel=i=>life().dirty[dirtyIndex(i)]||0;const dirtyWord=n=>n>=75?'非常脏':n>=45?'脏乱':n>=20?'有灰尘':'干净';
 const nav=(list,selected=-1)=>'<div class="life-nav">'+list.map(i=>btn('room:'+i,rooms[i][0],i===selected?'good roomSelected':'')).join('')+'</div>';
 function add(html,prepend=true){$('#body').insertAdjacentHTML(prepend?'afterbegin':'beforeend',html)}
-function custom(title,html,roomIndex=null){menu='life';param=0;keys.clear();route=[];$('#modal').classList.remove('wide','hubModal');$('#heading').innerHTML=(S.crime?icon('badge',28):button('lifeDirectory',icon('market',23),'close',false,'全部功能'))+'<span class="screenTitle">'+title+'</span><small>'+icon('gold',22)+goldLabel()+'</small>'+button('close','×','close',false,'关闭');$('#body').innerHTML=html;$('#veil').hidden=false;$('#body').scrollTop=0;setWorld(roomIndex)}
+function custom(title,html,roomIndex=null){menu='life';param=0;keys.clear();route=[];$('#modal').classList.remove('wide','hubModal');$('#heading').innerHTML=(S.crime?icon('badge',28):button('lifeDirectory',icon('market',23),'close',false,'全部功能'))+'<span class="screenTitle">'+title+'</span><small>'+icon('gold',22)+goldLabel()+'</small>'+button('close','×','close',false,'关闭');$('#body').innerHTML=html;$('#veil').hidden=false;$('#body').scrollTop=0;setWorld(roomIndex);if(inside&&/家庭|备孕|宝宝|产检|剧情|对话/.test(title))showSheet()}
 function room(i,entering=false){
  if(!rooms[i])return;
  const [name,kind]=rooms[i];
@@ -2971,6 +2972,144 @@ advCommand=function(cmd){const [op,ss,tt]=cmd.split(':'),s=Number(ss),t=Number(t
   save();hud();familyPage();return true
  }
 
+const storyArcs=[{"n":"消失的花车","sub":"美食节 · 商业竞争与人情","reward":1350,"ev":["被改写的花车订单","仓库收货条","港口发货记录"],"sites":[720,903,2090],"places":["镇公所","杂货铺","白帆湾"],"steps":[{"npc":0,"title":"节日前的求助","opening":"我订的二十箱鲜花不见了。取消庆典，小商户的预付款也会损失。","opts":[["先保密查订单","谢谢，你没有急着怪任何人。",2],["召集商户共同承担风险","至少大家能一起商量。",1],["直接指责送货商","如果说错了，花店的信誉也会受损。",-2]],"clue":0},{"npc":2,"title":"清晨的账目","opening":"收货单写的是昨天下午，编号却不连贯。我可以帮你查原件。","opts":[["比对订单与签名","两页签名不是同一个人。",2],["询问工人是否改班","两人换班，但没人见过搬运。",1],["逼问工人","工人拒绝在你面前作证。",-2]],"clue":0},{"npc":5,"title":"仓库旁的目击者","opening":"我看见一辆没挂花店标志的货车，司机把箱子交给中间商。","opts":[["请他描述收货条","我捡到了条子，你可以核对。",2],["承诺保护证人","那我愿意提供书面描述。",1],["公开目击者姓名","我不会再说了。",-2]],"clue":1},{"npc":4,"title":"顾平的解释","opening":"货经过码头，但付款人不是花店。公开客户账单会影响我的生意。","opts":[["只核对相关编号","好，我提供相关的一页。",2],["由警官保管记录","有正式交接，我可以配合。",1],["威胁公布所有客户资料","我拒绝交出无关记录。",-2]],"clue":2},{"npc":1,"title":"竞争对手的邀请","opening":"有人愿意低价接手庆典，条件是抹去林夏的品牌。","opts":[["公开公平竞价","我帮大家设计招募海报。",2],["谈联合署名","合作也许比争夺更有利。",1],["签排他协议","林夏不会再轻易相信你。",-2]],"clue":-1},{"npc":3,"title":"警局的交叉核验","opening":"两家公司说法矛盾。你有足够材料区分证词和事实吗？","opts":[["提交原始记录","我按时间线核验。",2],["先调解，保留调查权","我们先阻止进一步损失。",1],["只坚持最初猜测","无法把猜测当证据。",-2]],"clue":-1},{"npc":0,"title":"庆典前的取舍","opening":"真相逐渐清楚，但庆典只剩一天。你更看重什么？","opts":[["优先退款，缩小庆典","至少小商户不会背新债。",2],["联合摊位，分担成本","能保留更多商户，但需要协商。",1],["隐瞒风险照常宣传","未能交付会造成更大损失。",-2]],"clue":-1},{"npc":1,"title":"海湾灯火","opening":"展板必须写下调查结论。你希望大家记住什么？","opts":[["公开事实及整改协议","让后来的人知道为什么改变。",2],["强调互助，保留记录","人情与规则可以共存。",1],["只宣布庆典成功","问题可能在下一届重现。",-2]],"clue":-1}]},{"n":"白帆酒店的秘密","sub":"经营 · 合同、债务与员工","reward":2300,"ev":["旧租约附页","维修预算","员工排班表"],"sites":[-1010,1020,720],"places":["白帆酒店","晴川银行","镇公所"],"steps":[{"npc":4,"title":"未签的合同","opening":"酒店准备扩建，旧债与维修费却没写进合同。","opts":[["要求披露债务","双方才知道自己承担什么。",2],["谈分期付款","风险条款需要保留。",1],["立即签字锁定低价","低价不代表没有隐藏费用。",-2]],"clue":0},{"npc":6,"title":"管家的夜班","opening":"走廊漏水，布草不足，员工已经连续加班。","opts":[["记录维修需求","这份清单能帮助预算核算。",2],["先处理最危险的漏水","客房安全最重要。",1],["让员工自行解决","大家会觉得没人听见他们。",-2]],"clue":1},{"npc":5,"title":"客人的投诉","opening":"昨晚办理入住等了半小时，前台只有一个人。","opts":[["核验多次投诉与排班","我保留了前台排班记录。",2],["先体验入住流程","现场能发现实际瓶颈。",1],["只送优惠券","下一位客人仍会等待。",-2]],"clue":2},{"npc":3,"title":"合规与预算","opening":"贷款可以分期，但安全检查不能省略。","opts":[["先修缮再扩建","风险较低，也更容易执行。",2],["限额分阶段融资","要留足维修储备。",1],["隐瞒维修费用","会损害商业信用。",-2]],"clue":-1},{"npc":2,"title":"本地采购","opening":"供应商愿降价，农户担心一年固定低价会亏损。","opts":[["保底价与浮动条款","双方都能应对价格变化。",2],["试供货一个月","用真实订单判断合作。",1],["要求无条件低价","农户可能退出。",-2]],"clue":-1},{"npc":1,"title":"宣传图","opening":"新图要不要承诺尚未建成的海景露台？","opts":[["展示真实设施","客人不会被误导。",2],["注明未来计划","只要区分现实和愿景。",1],["把效果图当现实","客人有权质疑。",-2]],"clue":-1},{"npc":7,"title":"听证会","opening":"请解释旧债、员工工资和经营风险。","opts":[["提供记录与申诉机制","事实与程序受到尊重。",2],["临时协议，预约复核","协议需要继续监督。",1],["拒绝披露支出","无法确认双方知情。",-2]],"clue":-1},{"npc":4,"title":"第一份新账本","opening":"酒店试营业的结余该怎样分配？","opts":[["按约定分配维修、工资、利润","稳定经营从这里开始。",2],["先建应急储备","短期回报小，长期抗风险。",1],["全部投入豪华装修","旧问题可能重现。",-2]],"clue":-1}]},{"n":"雾夜的未寄之信","sub":"悬疑 · 证据链与社区信任","reward":1900,"ev":["信封邮戳","渡船登记","时间核验单"],"sites":[-815,2140,1730],"places":["风车磨坊","海湾码头","警局"],"steps":[{"npc":3,"title":"匿名来信","opening":"有人送来无署名信，称社区档案被调换，但没指认任何人。","opts":[["记录原件和时间","原件与时间都将登记。",2],["询问收发人员","传闻不是事实。",1],["公开猜测嫌疑人","可能伤害无辜居民。",-2]],"clue":0},{"npc":2,"title":"磨坊停电","opening":"那夜停过电，我看到有人临时借了手推车。","opts":[["询问墙钟误差","墙钟慢了二十分钟。",2],["核对借车记录","能缩小调查范围。",1],["断定借车人有罪","借车本身不能证明责任。",-2]],"clue":2},{"npc":4,"title":"夜间渡船","opening":"最后一班船提前停航，登记却多出一名乘客。","opts":[["比对航班和登记","登记时间早于停航。",2],["向港务员交叉确认","第二来源能帮助核验。",1],["只听一人描述","证词可能记错。",-2]],"clue":1},{"npc":5,"title":"矛盾的目击","opening":"两人都说看见车，一个在桥上，一个在磨坊。","opts":[["分别记录时间距离","这样能判断是否真的矛盾。",2],["请两人分别复述","不要让证词互相影响。",1],["要求统一说法","真实信息可能丢失。",-2]],"clue":-1},{"npc":1,"title":"图纸夹层","opening":"档案盒图案与旧库房标签相同。","opts":[["对照原图与标签","旧库房有一份备份目录。",2],["找档案管理员","他能解释借阅流程。",1],["公开图案主人姓名","这不能证明他负有责任。",-2]],"clue":-1},{"npc":0,"title":"花店传言","opening":"顾客开始拒绝与某位居民交易。","opts":[["说明调查尚未结束","大家应等事实而非站队。",2],["召开说明会","要保护证人身份。",1],["利用传言吸引顾客","社区信任会受到伤害。",-2]],"clue":-1},{"npc":7,"title":"核验会议","opening":"只有互相印证的证据才能支持结论。","opts":[["核验并说明不确定处","可据此作出有限结论。",2],["申请暂缓调查","宁慢一点也别误伤。",1],["要求接受个人推断","这不是可靠结论。",-2]],"clue":-1},{"npc":3,"title":"档案归还","opening":"管理员搬迁时把文件装错箱，又因害怕处分隐瞒错误。","opts":[["归还档案并改进管理","修复损失也保留责任记录。",2],["先补齐居民记录","之后仍要保留报告。",1],["删掉所有记录","下次可能重演。",-2]],"clue":-1}]},{"n":"家的另一种答案","sub":"亲情 · 照护、邻里和代际选择","reward":1550,"ev":["居民需求清单","照护排班","公共预算表"],"sites":[720,1340,1020],"places":["镇公所","社区诊所","晴川银行"],"steps":[{"npc":6,"title":"管家的请求","opening":"很多居民忙经营，没有时间照顾家人和宠物。我想建立互助站。","opts":[["调查各家庭真实需求","我整理了需求清单。",2],["自愿小规模试点","先让居民适应。",1],["强制家庭加入","每个家庭安排不同。",-2]],"clue":0},{"npc":0,"title":"花店的两难","opening":"我想照顾家人，却也不愿放弃经营多年的花店。","opts":[["共同制定弹性轮班","照顾家人不意味着放弃事业。",2],["先询问我的时间底线","谢谢你没有替我决定。",1],["要求关闭花店","那不是我自己的选择。",-2]],"clue":1},{"npc":1,"title":"兴趣与期待","opening":"孩子成年后应该能选择农场、创作、经商或冒险。","opts":[["提供不同体验","引导比替人决定重要。",2],["先学习生活能力","基础能力支持更多选择。",1],["要求继承家业","这会限制他们的探索。",-2]],"clue":-1},{"npc":2,"title":"宠物伙伴","opening":"宠物需要休息与照料，不该只当作战力。","opts":[["制定训练与照护轮班","伙伴的生活与冒险可以兼顾。",2],["先增加陪伴","耐心会增进默契。",1],["忽略健康一直出战","这样的安排难以持续。",-2]],"clue":-1},{"npc":5,"title":"不同的邻居","opening":"有人独居，有人结婚，也有人不想生育。","opts":[["建立自愿平等规则","互助不是评判生活方式。",2],["提供不同参与时段","让更多人有参与机会。",1],["只服务某类家庭","其他居民会被排除。",-2]],"clue":-1},{"npc":4,"title":"资金来源","opening":"我愿为互助站捐款，但希望支出公开。","opts":[["公开预算并独立核对","我提供预算表作为基础。",2],["接受小额试点资金","之后需要公布报告。",1],["拒绝任何监督","捐助者会失去信任。",-2]],"clue":2},{"npc":7,"title":"社区会议","opening":"居民担心互助站泄露隐私。","opts":[["只收集必要信息","成员可自己决定是否参与。",2],["明确授权用途","授权边界必须清楚。",1],["公开全部家庭资料","居民会不敢寻求帮助。",-2]],"clue":-1},{"npc":6,"title":"新的家庭手账","opening":"互助站开门了，怎样衡量成功？","opts":[["定期听反馈并改善","每个家庭的生活更自由。",2],["保留试点逐步扩展","慢慢建立信任也很好。",1],["只追求参与人数","数字不等于实际受益。",-2]],"clue":-1}]},{"n":"星陨矿区的契约","sub":"冒险 · 公会、宠物和资源分配","reward":2800,"ev":["矿工求助信","矿石样本登记","公会安全条款"],"sites":[720,-815,1730],"places":["矿区事务处","风车磨坊","晴川警局"],"steps":[{"npc":2,"title":"矿工的求助","opening":"矿区涌入探险者，矿工担心过度开采与宠物疲劳。","opts":[["听取双方意见","我给你矿工的求助信。",2],["先检查入口与撤离点","安全应当排在收益前面。",1],["鼓励抢夺矿脉","资源纠纷会加剧。",-2]],"clue":0},{"npc":4,"title":"装备商的提议","opening":"商人想让稀有装备只卖给承诺独占矿物的人。","opts":[["公开公平交易规则","探险者都应有机会选择。",2],["谈限期合作","保留退出权可以降低风险。",1],["同意独占矿物","其他矿工可能失去生计。",-2]],"clue":-1},{"npc":1,"title":"神秘矿石","opening":"特殊矿石让商人争相抬价，可没有品质记录。","opts":[["登记样本与来源","我为样本制作编号。",2],["请求独立检测","不同检测结果需要核对。",1],["宣称它必然最稀有","可能误导买家。",-2]],"clue":1},{"npc":3,"title":"公会安全章程","opening":"公会需要明确撤离、争议处理及宠物休息安排。","opts":[["制定并公布章程","这是公会条款。",2],["请不同等级玩家评审","实际参与者应有发言权。",1],["把风险全转给新人","这样的分配不公平。",-2]],"clue":2},{"npc":5,"title":"挑战前的试炼","opening":"新手想打高难副本，却不了解装备与药品。","opts":[["从适合等级的矿区练习","循序渐进可以积累经验。",2],["观看训练并学习机制","他能理解撤离和药品用途。",1],["鼓励赌上全部装备","他可能承受不了损失。",-2]],"clue":-1},{"npc":0,"title":"小镇需要矿物","opening":"花店想用晶石装饰节日，矿工要材料维修工具。","opts":[["约定配额优先维修","两种需求得以协调。",2],["寻找替代装饰材料","可以减轻开采压力。",1],["全部卖给最高价者","公共需求可能被忽视。",-2]],"clue":-1},{"npc":7,"title":"公会争议","opening":"竞技场选手对比赛收益及装备损失意见不同。","opts":[["公开规则与自愿参赛","风险应事先说明。",2],["讨论低风险练习场","练习与正式竞技应区分。",1],["比赛后修改规则","选手会失去信任。",-2]],"clue":-1},{"npc":3,"title":"公会揭牌","opening":"公会已有基本规则，资源分配方式需要最终决定。","opts":[["公开账目与安全复核","矿区能建立长期秩序。",2],["试运行并根据反馈调整","让真实数据指导下一步。",1],["交给一名商人决定","其他参与者缺乏保障。",-2]],"clue":-1}]}];
+const storyNPC=[{"name":"林夏","job":"花店店主","intro":"鲜花后面，总有一些没说出口的话。","topics":[{"name":"花店订单","opening":"我快忙不过来了。","opts":[["先保证已承诺的品质","谢谢，老顾客不能失望。"],["试小批量预订","我可以加一个预约单。"],["继续接所有订单","我会担心无法交付。"]]},{"name":"童年记忆","opening":"我常想起母亲的花圃。","opts":[["最想念什么","她教我不要催花开放。"],["为何回乡","我想在故乡生活。"],["换个话题","当然，改天再聊。"]]},{"name":"感情未来","opening":"我希望事业与感情都属于自己。","opts":[["尊重你的决定","这样我才愿意谈未来。"],["商量日程","我们可以一起规划。"],["先不谈未来","我们还有时间。"]]}]},{"name":"许知晴","job":"插画师","intro":"画画让我看见生活中容易忽略的小事。","topics":[{"name":"创作委托","opening":"客户想让我照抄别人的设计。","opts":[["支持原创","我会坚持自己的方案。"],["讨论预算和期限","可以争取合理修改时间。"],["只看收入","那会失去我的坚持。"]]},{"name":"海湾记忆","opening":"第一次画海时天色阴沉。","opts":[["继续讲那天","顾平借了我一把伞。"],["约定去写生","傍晚的颜色很好看。"],["换个话题","没关系。"]]},{"name":"关系空间","opening":"我希望亲密的人也能独处。","opts":[["尊重彼此边界","不必时时一起才能相爱。"],["商量安排","提前说清楚很好。"],["不谈这个","以后再聊。"]]}]},{"name":"苏禾","job":"农艺师","intro":"土壤、雨水与季节，都是农田的语言。","topics":[{"name":"农场难题","opening":"菜地最近变干了。","opts":[["先观察湿度","我会记录天气。"],["小范围改种","先试验再扩大。"],["照旧种植","还需观察收成。"]]},{"name":"祖父的磨坊","opening":"祖父曾教我照料种子。","opts":[["说说祖父","他说要耐心等待。"],["一起种菜","收成会让人开心。"],["下次聊","春天再讲。"]]},{"name":"农业未来","opening":"希望年轻人能自主选择农业。","opts":[["支持培训","让大家有学习机会。"],["谈经营计划","需要考虑长期成本。"],["先做好现在","很踏实。"]]}]},{"name":"周警官","job":"社区警务","intro":"信任不是靠猜测得来的。","topics":[{"name":"社区争议","opening":"两家店因摊位位置争执。","opts":[["分别听诉求","我会核实实际问题。"],["组织调解","应尊重双方意愿。"],["暂不介入","有需要他们会来警局。"]]},{"name":"案件证据","opening":"证词为什么需要核验？","opts":[["记忆可能不准确","不同来源能互证。"],["建立时间线","这是关键的一步。"],["不确定","我们可以一起学习。"]]},{"name":"巡逻日常","opening":"巡逻也是建立社区信任。","opts":[["询问实际需求","我会登记问题。"],["参与社区服务","欢迎来警局。"],["今天先不了","有空再来。"]]}]},{"name":"顾平","job":"海湾旅商","intro":"商人最重要的是让顾客愿意再次回来。","topics":[{"name":"码头生意","opening":"运费上涨，我担心老顾客。","opts":[["解释涨价原因","透明能减少误解。"],["保留平价小份","我可以调整份量。"],["直接改价","也要接受顾客离开。"]]},{"name":"旅行见闻","opening":"我在许多城镇住过。","opts":[["最难忘哪里","一家免费借书的小店。"],["为何留下","这里的人记得彼此名字。"],["换话题","海风正好。"]]},{"name":"合作机会","opening":"我想和农户合作配送。","opts":[["公平分成","成本利润先说清。"],["小批试运","用数据评估效果。"],["暂不参加","未来还有机会。"]]}]},{"name":"街坊","job":"小镇居民","intro":"我每天经过镇公所，看到大家为生活努力。","topics":[{"name":"街道生活","opening":"买菜时人行道很拥挤。","opts":[["记录高峰时段","可以具体向镇里反映。"],["和商铺讨论","大家或许能协商。"],["暂不讨论","我之后再反映。"]]},{"name":"小镇传闻","opening":"听说酒店要换主人，不知真假。","opts":[["核实再传播","确实不能只听传闻。"],["问负责人","有正式消息再说。"],["先不聊","也好。"]]},{"name":"个人愿望","opening":"我想开小店却没资金。","opts":[["先算成本","我可以先摆摊。"],["询问擅长什么","我擅长点心。"],["积累经验","先打工也能学到不少。"]]}]},{"name":"阿宁","job":"家政管家","intro":"照顾一个家，也包括理解住在这里的人。","topics":[{"name":"家庭照护","opening":"不同家庭的需求差异很大。","opts":[["询问真实需求","不会好心办错事。"],["共同制定计划","每周复盘很好。"],["保持原计划","有需要再调整。"]]},{"name":"工作时间","opening":"管家也需要休息。","opts":[["约定合理时间","长期合作才有保障。"],["询问忙碌时段","上午最集中。"],["以后讨论","请预留时间。"]]},{"name":"孩子与宠物","opening":"陪伴需要适合年龄和状态。","opts":[["尊重成长节奏","不必所有人一个时间表。"],["安排共同休闲","散步阅读都好。"],["先处理家务","晚点安排活动。"]]}]},{"name":"法官","job":"社区司法","intro":"事实、程序与表达意见的机会都很重要。","topics":[{"name":"公平程序","opening":"不能因为有钱就相信一个人。","opts":[["核验事实","判断要建立在证据上。"],["听取双方意见","每个人都有表达机会。"],["保留意见","不确定可以继续查。"]]},{"name":"合同纠纷","opening":"合同双方需要真正理解条款。","opts":[["逐条确认义务","尤其付款、履行与退出。"],["协商补充协议","双方自愿就可以。"],["暂不签署","谨慎是合理的。"]]},{"name":"社区修复","opening":"解决争议也要避免重演。","opts":[["制定后续监督","落实比承诺重要。"],["保留完整记录","便于以后审查。"],["观察实际变化","可设复核日期。"]]}]}];
+
+
+ // v9.5 authored story engine. Never depend on current UI to restore saved data.
+ function storyNormalize(v){
+  const num=(n,max)=>Number.isInteger(n)?Math.max(0,Math.min(max,n)):0;
+  return {rapport:Array.from({length:8},(_,i)=>num(v?.rapport?.[i],100)),seen:Array.from({length:8},(_,i)=>Array.from({length:3},(_,j)=>num(v?.seen?.[i]?.[j],1000000000))),memory:Array.from({length:8},(_,i)=>Array.from({length:3},(_,j)=>Number.isInteger(v?.memory?.[i]?.[j])?Math.max(-1,Math.min(2,v.memory[i][j])):-1)),arcs:Array.from({length:5},(_,i)=>{
+   const a=v?.arcs?.[i],p=num(a?.p,8),pending=a?.pending;
+   return {p,started:!!a?.started||p>0,score:Number.isInteger(a?.score)?Math.max(-24,Math.min(24,a.score)):0,evidence:num(a?.evidence,7),history:Array.from({length:p},(_,j)=>num(a?.history?.[j],2)),follow:Array.from({length:p},(_,j)=>num(a?.follow?.[j],2)),pending:p<8&&Number.isInteger(pending)&&pending>=0&&pending<3?pending:null,act:num(a?.act,3),claimed:p===8&&!!a?.claimed}
+  })};
+ }
+ function storyState(){const l=life();return l.story||(l.story=storyNormalize(null))}
+ const storyBits=n=>[1,2,4].filter(k=>n&k).length;
+ const storyAvailable=i=>Number.isInteger(i)&&i>=0&&i<8&&!isDead(i)&&!(i===4&&S.grave);
+ const storyFace=i=>i<3?'p'+(i+1)+'0':i===3?'p60':i===4?'p80':'p50';
+ const storySpeaker=i=>storyAvailable(i)?i:3;
+ const storyEnds=[
+  ['花车重返广场 · 联合庆典','缩小的庆典 · 商户仍有希望','熄灯的花车 · 商户要求补偿'],
+  ['白帆新生 · 安稳的酒店','试营业 · 债务仍待化解','空荡大堂 · 经营信任受损'],
+  ['档案归来 · 雾夜散去','暂缓结案 · 继续核查','遗留争议 · 证据不足'],
+  ['互助之家 · 自愿共建','小型试点 · 尚待扩展','分歧中的家庭 · 互助暂停'],
+  ['星陨公会 · 公平契约','试行章程 · 矿区待复核','矿区争端 · 公会失去信任']
+ ];
+ function storyRank(a){return a.score>=12&&storyBits(a.evidence)>=2&&a.act?0:a.score>=3?1:2}
+ function storyReward(q,a){return Math.floor(q.reward*[1,.7,.4][storyRank(a)])}
+ function storyCommit(){save();hud()}
+ function storyPanel(title,html,i=0){custom(title,scene(i===3?'police':i===7?'court':'home','剧情对话')+html);if(inside)showSheet()}
+ const storyClues=[
+  [['订单编号F-20，印章时间14:10；原单F-20写着次日06:00。两份记录编号相同。','哪一点值得进一步核验？',['两份记录时间不同','花的颜色不同','箱子重量相同'],0],['收货条记载20箱，接收方签名是中间商。','这份材料能直接证明什么？',['司机身份','有中间商签收','货物已被偷窃'],1],['发货登记与收货条编号一致，付款账户与原订单不同。','哪一项可以关联两份记录？',['船名','天气','相同编号'],2]],
+  [['旧租约附页有一笔未结维修债务，主合同没有列出。','签约前应确认什么？',['债务归属及金额','酒店装饰','客人姓名'],0],['预算表列出漏水维修和大厅装饰两类支出。','优先核验哪类项目？',['墙纸颜色','漏水维修','门牌样式'],1],['排班表显示前台每晚仅一人，同时有多份客诉。','下一步怎样核实？',['只改宣传文案','取消投诉记录','核对高峰客流和工时'],2]],
+  [['信封邮戳为前日19:20，但正文未写交寄人。','邮戳支持哪项判断？',['处理时间','寄信人身份','盗档者姓名'],0],['渡船提前停航，末名乘客登记时间早于停航。','可以确定什么？',['乘客就是盗档者','登记发生在停航前','所有证词都真实'],1],['磨坊时钟慢20分钟，目击者用墙钟记时。','怎样校正？',['减去20分钟','保持不变','加上20分钟'],2]],
+  [['需求清单中独居者、育儿家庭和宠物家庭都有不同需求。','怎样设计规则？',['允许自愿选择服务','只照顾育儿家庭','统一规定时间'],0],['照护排班显示周二早上空缺，其他时段已有人员。','应优先处理什么？',['周末宣传','周二早上缺口','增加重复班次'],1],['预算将照护物资、培训和管理费分开。','怎样保证透明？',['公布家庭隐私','拒绝监督','公布分类支出与凭证'],2]],
+  [['矿工求助信提到入口拥堵和撤离指示不清。','应先核验什么？',['撤离通道与标识','矿石价格','花店订单'],0],['两块相似矿石登记编号不同，检测结果也不同。','交易时应依据什么？',['卖家口头承诺','样本编号及检测结果','矿石颜色'],1],['公会章程写明自愿参赛、退出权和安全责任。','比赛前应确认什么？',['装备颜色','对手姓名','规则与风险告知'],2]]
+ ];
+ // Action requirements genuinely consume town resources or time; all arcs have a free alternative.
+ const storyActs=[
+  [['捐交番茄2份与河鱼2条',0,20,0,()=>S.items[3]>=2&&S.items[9]>=2,()=>{S.items[3]-=2;S.items[9]-=2}],['出资300金币补贴摊位',300,15,0,()=>true,()=>{}],['志愿协助搬运与登记',0,90,15,()=>true,()=>{}]],
+  [['支付400金币维修基金',400,20,0,()=>true,()=>{}],['提交酒店库存2份',0,15,0,()=>life().hotelOwned&&life().hotelStock>=2,()=>{life().hotelStock-=2}],['亲自清点客房与排班',0,100,15,()=>true,()=>{}]],
+  [['提交三份完整核验记录',0,20,0,a=>storyBits(a.evidence)===3,()=>{}],['出资180金币复印归档',180,30,0,()=>true,()=>{}],['志愿逐页整理社区档案',0,100,10,()=>true,()=>{}]],
+  [['捐赠宠物粮和清洁包各一份',0,20,0,()=>life().goods[1]>=1&&life().goods[2]>=1,()=>{life().goods[1]--;life().goods[2]--}],['支付240金币互助基金',240,20,0,()=>true,()=>{}],['亲自参与社区照护排班',0,90,15,()=>true,()=>{}]],
+  [['提交一次实际矿洞通关记录',0,15,0,()=>advState().clears.some(n=>n>0),()=>{}],['出资350金币建设安全标识',350,20,0,()=>true,()=>{}],['志愿维护矿区安全标识',0,100,15,()=>true,()=>{}]]
+ ];
+ function storyJournal(){
+  const st=storyState();let h=hint('故事主线 · 八幕连续任务，每幕两轮决策。证据、承诺、资源投入和居民信任共同决定不同结局。');
+  storyArcs.forEach((q,i)=>{let a=st.arcs[i],next=q.steps[a.p];h+=row('book',q.n+' · '+a.p+'/8',q.sub+'<br>'+(a.p===8?storyEnds[i][storyRank(a)]+(a.claimed?' · 已结算':' · 待结算'):a.started?(a.pending!==null?'待完成第二轮沟通：':'下一步：')+next.title+' · '+storyNPC[storySpeaker(next.npc)].name:'尚未接取'),btn('storyOpen:'+i,a.p===8?'查看结局':a.started?'继续调查':'了解任务','good'),38)});
+  h+=strip(btn('storyResidents','居民对话'),btn('oldQuests','旧版经营委托'),btn('book','原有手账'),btn('close','返回'));
+  custom('晴川故事手账 · 五条主线',h)
+ }
+ function storyResidents(){
+  const s=storyState();custom('晴川居民 · 自由交流',hint('每位居民有独立话题、回答反馈和长期记忆。每日同一话题仅首次增加信任。')+storyNPC.map((n,i)=>row(storyFace(i),n.name+' · '+n.job,storyAvailable(i)?'交流信任 '+s.rapport[i]+'/100':'当前不可见',btn('storyNPC:'+i,'面对面聊天','good',!storyAvailable(i)),44)).join('')+strip(btn('questsLife','故事手账'),btn('heart','恋爱关系'),btn('close','返回')))
+ }
+ function storyNPCPage(i,topic=-1,choice=-1){
+  if(!storyAvailable(i))return toast('这位居民当前不在小镇');
+  const n=storyNPC[i],s=storyState(),r=s.rapport[i];let h=row(storyFace(i),n.name+' · '+n.job,'交流信任 '+r+'/100 · '+(r>=70?'知己':r>=30?'熟悉':'初识'),'',52);
+  if(topic<0){let mem=s.memory[i].findIndex(x=>x>=0);h+=dialog((mem<0?'初次见面。':('上回你说「'+n.topics[mem].opts[s.memory[i][mem]][0]+'」，我还记得。'))+n.intro);h+=n.topics.map((t,j)=>row('heart',t.name,s.seen[i][j]?'聊过 · 可以回顾':'新的话题',btn('storyTopic:'+i+':'+j,'聊聊','good'))).join('')}
+  else{const t=n.topics[topic];if(!t)return storyNPCPage(i);h+=dialog(t.opening);if(choice<0)h+=t.opts.map((o,j)=>row('book',o[0],'',btn('storyReply:'+i+':'+topic+':'+j,'回答','good'))).join('');else h+=dialog('你：'+t.opts[choice][0]+'<br>'+n.name+'：'+t.opts[choice][1])+hint('回答已记入居民记忆。')+strip(btn('storyNPC:'+i,'继续聊其他话题','good'))}
+  const arcs=storyArcs.map((q,j)=>{const a=s.arcs[j],step=q.steps[a.p];return step&&storySpeaker(step.npc)===i?row('book',q.n,'当前剧情：'+step.title,btn('storyOpen:'+j,a.started?'继续任务':'接取任务','good')):''}).join('');
+  if(arcs)h+='<h3>与我有关的委托</h3>'+arcs;
+  h+=strip(i<3?btn('person:'+i,'送礼 / 约会 / 求婚'):'',i===3?btn('police','警局业务'):'',i===4?btn('traveler','旅商交易'):'',i===5?btn('thief','失窃事件'):'',i===6?btn('butler','家政服务'):'',i===7?btn('site:court','法院业务'):'',btn('storyResidents','其他居民'),btn('questsLife','任务'),btn('close','结束对话'));
+  storyPanel(n.name+' · 多轮对话',h,i)
+ }
+ function storyOpen(qi){const q=storyArcs[qi],a=storyState().arcs[qi];if(!q||!a)return;
+  let h=hint(q.sub+' · 基础报酬 '+q.reward+' 金币');
+  if(!a.started){h+=dialog('八幕剧情、每幕两轮沟通、三个现场调查点和三种结局。接取后需要亲自作出决策。')+strip(btn('storyAccept:'+qi,'接取委托','good'),btn('questsLife','返回手账'));return custom(q.n,h)}
+  if(a.p===8){const bonus=storyReward(q,a);h+=dialog(storyEnds[qi][storyRank(a)]+'<br>沟通评分 '+a.score+' · 线索 '+storyBits(a.evidence)+'/3 · 实际行动 '+(a.act?'已完成':'未完成'))+hint('本次报酬 '+bonus+' 金币。不能重复领取。')+strip(btn('storyClaim:'+qi,a.claimed?'已结算':'结算 '+bonus+' 金币','good',a.claimed),btn('questsLife','其他故事'))}
+  else{const step=q.steps[a.p],i=storySpeaker(step.npc);h+=row(storyFace(i),'第 '+(a.p+1)+' 幕 · '+step.title,'与 '+storyNPC[i].name+' 沟通 · 线索 '+storyBits(a.evidence)+'/3',btn('storyMeet:'+qi,a.pending!==null?'继续第二轮':'前往并交谈','good'),48);h+=hint('当前沟通倾向：'+(a.score>=4?'相互信任':a.score<0?'存在争议':'尚在了解')+'。证据、实际行动和回应方式都会影响结果。');
+  q.ev.forEach((v,j)=>h+=row('scroll',v,q.places[j],btn('storyInspect:'+qi+':'+j,a.evidence&(1<<j)?'已核验':'查看现场','',!!(a.evidence&(1<<j)))));
+  if(a.p>=3)h+='<h3>实际行动 · '+(a.act?'已完成':'三选一')+'</h3>'+storyActs[qi].map((d,j)=>row('work',d[0],d[1]+'金币 · '+d[2]+'分钟 · '+d[3]+'体力',btn('storyAct:'+qi+':'+j,a.act===j+1?'已完成':'执行','good',!!a.act||!d[4](a)))).join('');
+  h+=strip(btn('questsLife','返回手账'),btn('storyResidents','自由聊天'))}
+  if(a.history.length){h+='<h3>沟通档案</h3>'+a.history.map((v,j)=>{const s=q.steps[j],opt=s.opts[v];return row('book',(j+1)+' · '+s.title,'你：'+opt[0]+'<br>回应：'+opt[1]+'<br>第二轮：'+['承诺落实','保留复核','暂不承诺'][a.follow[j]],'')}).join('')}
+  custom(q.n+' · 调查档案',h)
+ }
+ function storyMeet(qi,result=false,previous=-1){
+  const q=storyArcs[qi],a=storyState().arcs[qi];if(!q||!a||!a.started)return;
+  let p=result?previous:a.p,step=q.steps[p];if(!step)return storyOpen(qi);
+  const speaker=storySpeaker(step.npc),n=storyNPC[speaker],st=storyState();let h=row(storyFace(speaker),q.n+' · 第 '+(p+1)+' 幕',step.title+' · '+n.name+' · 信任 '+st.rapport[speaker]+'/100','',52);
+  if(speaker!==step.npc)h+=hint('原联系人无法出面，由周警官转述其留存材料。');
+  h+=dialog(step.opening);
+  if(result){const opt=step.opts[a.history[p]];h+=dialog('你：'+opt[0]+'<br>'+n.name+'：'+opt[1])+dialog(['我会记住你的承诺。请用后续行动证明。','我们先保留意见，等证据和记录齐备再确认。','我明白你的立场，但这并不意味着我赞同。'][a.follow[p]])+hint('本幕已存档。')+strip(btn('storyOpen:'+qi,a.p===8?'查看结局':'查看下一幕','good'),btn('storyResidents','继续自由交流'))}
+  else if(a.pending===null){if(p>0){const prior=q.steps[p-1].opts[a.history[p-1]];h+=hint('上一幕你选择「'+prior[0]+'」。'+(a.score<0?'居民对你的态度仍有顾虑。':'之前的承诺会影响后续判断。'))}h+=step.opts.map((o,j)=>row('heart',o[0],'',btn('storyChoose:'+qi+':'+p+':'+j,'选择','good'))).join('')}
+  else{const opt=step.opts[a.pending];h+=dialog('你：'+opt[0]+'<br>'+n.name+'：'+opt[1])+dialog(a.pending===2?'你的做法引起了顾虑。你愿意接受后续监督，还是坚持自己的立场？':a.pending===1?'协商方案还缺少明确的保障，你愿意继续承担责任吗？':'你提出的方案值得讨论，但如何保证这不是空话？');
+  const canVerify=storyBits(a.evidence)>0||st.rapport[speaker]>=15;
+  h+=row('heart','承诺落实并承担后续责任','消耗5分钟；承诺会写入档案',btn('storyFollow:'+qi+':'+p+':0','确认','good'))+row('scroll','提出复核或补充证据',canVerify?'已具备信任或至少一项证据':'需要先获得线索或提高该居民信任',btn('storyFollow:'+qi+':'+p+':1','复核','good',!canVerify))+row('book','暂不承诺，保留不同立场','继续剧情，但对方可能降低信任',btn('storyFollow:'+qi+':'+p+':2','继续'))}
+  h+=strip(btn('storyOpen:'+qi,'调查档案'),btn('close','稍后再谈'));
+  storyPanel(step.title+' · 对话',h,speaker)
+ }
+ function storyCommand(cmd){
+  const [op,x,y,z]=cmd.split(':'),i=Number(x),j=Number(y),k=Number(z);if(op==='oldQuests'){questsLife();return true}
+  if(op==='questsLife'){storyJournal();return true}
+  if(op==='storyResidents'){storyResidents();return true}
+  if(['npcChat','chatNext','storyNPC'].includes(op)){storyNPCPage(i);return true}
+  if(op==='storyTopic'){if(storyAvailable(i)&&Number.isInteger(j)&&j>=0&&j<3)storyNPCPage(i,j);return true}
+  if(op==='storyReply'){
+   if(!storyAvailable(i)||!Number.isInteger(j)||j<0||j>2||!Number.isInteger(k)||k<0||k>2)return true;
+   const s=storyState(),l=life();if(!spend(0,5))return true;
+   if(s.seen[i][j]!==S.day){s.rapport[i]=Math.min(100,s.rapport[i]+[5,3,1][k]);s.seen[i][j]=S.day;l.chats[i]=Math.min(1000000,l.chats[i]+1);l.fun=Math.min(100,l.fun+2)}
+   s.memory[i][j]=k;l.choices[i]=k;storyCommit();storyNPCPage(i,j,k);return true
+  }
+  if(!['storyOpen','storyAccept','storyMeet','storyChoose','storyFollow','storyInspect','storyVerify','storyAct','storyClaim'].includes(op))return false;
+  const q=storyArcs[i],a=storyState().arcs[i];if(!Number.isInteger(i)||!q||!a)return true;
+  if(op==='storyOpen'){storyOpen(i);return true}
+  if(op==='storyAccept'){if(!a.started){a.started=true;storyCommit()}storyOpen(i);return true}
+  if(!a.started)return true;
+  if(op==='storyMeet'){const s=q.steps[a.p];if(s){const n=storySpeaker(s.npc),pos=n<3?npcs[n].x:n===3?cop.x:n===4?guest.x:n===5?268:n===6?homeX():1860;go(pos);storyMeet(i)}else storyOpen(i);return true}
+  if(op==='storyChoose'){
+   if(j!==a.p||j<0||j>=8||a.pending!==null||!Number.isInteger(k)||k<0||k>2)return true;
+   if(!spend(0,5))return true;a.pending=k;storyCommit();storyMeet(i);return true
+  }
+  if(op==='storyFollow'){
+   if(j!==a.p||j<0||j>=8||a.pending===null||!Number.isInteger(k)||k<0||k>2)return true;
+   const s=q.steps[j],opt=s.opts[a.pending],n=storySpeaker(s.npc),st=storyState();
+   if(k===1&&!storyBits(a.evidence)&&st.rapport[n]<15)return toast('先核验一项线索或提高居民信任'),true;
+   if(!spend(0,5))return true;
+   const v=a.pending,delta=opt[2]+(k===0?1:k===1?1:-1);
+   a.history.push(v);a.follow.push(k);a.score=Math.max(-24,Math.min(24,a.score+delta));if(s.clue>=0&&v===0&&k!==2)a.evidence|=1<<s.clue;a.p++;a.pending=null;
+   st.rapport[n]=Math.max(0,Math.min(100,st.rapport[n]+delta*2));life().chats[n]=Math.min(1000000,life().chats[n]+1);storyCommit();storyMeet(i,true,j);return true
+  }
+  if(op==='storyInspect'||op==='storyVerify'){
+   if(a.p>=8||!Number.isInteger(j)||j<0||j>2||a.evidence&(1<<j))return true;
+   const d=storyClues[i][j];
+   if(op==='storyInspect'){go(q.sites[j]);storyPanel(q.places[j]+' · 现场调查',dialog(d[0])+hint(d[1])+d[2].map((v,k)=>row('scroll',v,'',btn('storyVerify:'+i+':'+j+':'+k,'提交判断','good'))).join('')+strip(btn('storyOpen:'+i,'暂不核验')));return true}
+   if(!Number.isInteger(k)||k<0||k>2||!spend(0,15))return true;
+   if(k!==d[3]){storyCommit();toast('判断有误，请重新阅读材料');storyCommand('storyInspect:'+i+':'+j);return true}
+   a.evidence|=1<<j;storyCommit();toast('已获得线索：'+q.ev[j]);storyOpen(i);return true
+  }
+  if(op==='storyAct'){if(a.p<3||a.p>=8||a.act||!Number.isInteger(j)||j<0||j>2)return true;const d=storyActs[i][j];if(!d[4](a)||!spend(d[1],d[2],d[3]))return true;d[5]();a.act=j+1;storyCommit();toast('已落实实际行动');storyOpen(i);return true}
+  if(op==='storyClaim'){if(a.p!==8||a.claimed)return true;const bonus=storyReward(q,a);
+   if(!spend(0,0))return true;set('money',Math.min(1000000000,S.money+bonus));set('earnings',Math.min(1000000000,S.earnings+bonus));set('trust',Math.max(0,Math.min(100,S.trust+[8,3,-4][storyRank(a)])));a.claimed=true;storyCommit();storyOpen(i);return true}
+  return true
+ }
+ // NPC sprite hit-testing has priority over buildings; original services remain available via menus.
+ const storyMapId=p=>p.id<=3?p.id-1:p.id===6?3:p.id===8?4:5;
+ const storyOldAt=at;at=function(x,y){for(const p of [...npcs,...locals()])if(Math.abs(x-p.x)<25&&y>p.y-49&&y<p.y+8){const i=storyMapId(p);if(storyAvailable(i))return 'storyNPC:'+i}return storyOldAt(x,y)};
+ const storyOldLabels=labels;labels=function(){storyOldLabels();for(const p of [...npcs,...locals()]){const i=storyMapId(p);if(storyAvailable(i))label(storyNPC[i].name+' · 对话','storyNPC:'+i,()=>p.x,()=>p.y-57)}};
+ const storyOldPage=page;page=function(which,i=0){if(S.crime)return storyOldPage(which,i);if(which==='heart'){storyOldPage(which,i);add(strip(btn('storyResidents','所有居民 · 深度对话','good'),btn('questsLife','故事手账')));return}storyOldPage(which,i);if(which==='person'&&storyAvailable(i))add(strip(btn('storyNPC:'+i,'深入交流','good'),btn('questsLife','剧情任务')));if(which==='police')add(strip(btn('storyNPC:3','与周警官对话','good')));if(which==='traveler'&&storyAvailable(4))add(strip(btn('storyNPC:4','与顾平对话','good')))};
+ const storyKeys=window.onkeydown;window.onkeydown=function(e){if(!inside&&!aw&&!motor&&!menu&&!S.crime&&e.key.toLowerCase()==='e'){const p=[...npcs,...locals()].find(p=>Math.hypot(hero.x-p.x,hero.y-p.y)<50);if(p){const i=storyMapId(p);if(storyAvailable(i)){e.preventDefault();return dispatch('storyNPC:'+i)}}}return storyKeys(e)};
+
  // V8.7: a single reliable touch-friendly directory and visible release identifier.
 
  const directoryGroups=[
@@ -2979,7 +3118,7 @@ advCommand=function(cmd){const [op,ss,tt]=cmd.split(':'),s=Number(ss),t=Number(t
  ['商店消费','market',[['site:goods','market','综合百货','购买生活道具'],['inventoryLife','bag','道具背包','使用或出售'],['market','seed','杂货铺','种子与食物'],['sell','gold','出售物品','回收商品'],['site:dine','bread','河畔餐厅','点餐与用餐'],['site:hotel','villa1','白帆酒店','住宿与经营'],['site:clinic','heart','社区诊所','人物治疗'],['site:bank','gold','晴川银行','存款与取款']]],
  ['商业经营','work',[['work','work','产业管理','公司、餐馆、KTV'],['build','build','建筑开发','购买地块建设'],['hall','hall','镇公所','工作和委托'],['farm','farm','我的菜园','种植和收获'],['ranch','barn','牧场','照顾羊群'],['mill','mill','风车磨坊','加工与工作'],['site:hotel','villa1','经营酒店','库存、员工、营业'],['questsLife','book','经营委托','多阶段任务']]],
  ['交通探索','scroll',[['site:dealer','gold','汽车销售','四款汽车'],['myCar','key','我的车辆','驾驶、油量、车况'],['site:garage','work','加油维修','车辆维护'],['carDelivery','bag','运输委托','驾驶配送赚金币'],['fish','fish','钓鱼','抛竿和收竿'],['lake','sail','月牙湖','野餐和休闲'],['travel','scroll','世界地图','浏览各个区域']]],
- ['社交剧情','heart',[['heart','heart','居民社交','对话、礼物、关系'],['questsLife','book','多阶段委托','任务与奖励'],['guide','scroll','新手任务','游戏进度'],['book','book','手账','订单和成就'],['police','badge','晴川警局','案件调查'],['site:court','hall','晴川法院','法庭参观'],['site:prison','station','晴川监狱','监区探访'],['traveler','p80','旅商剧情','小镇故事']]],
+ ['社交剧情','heart',[['storyResidents','heart','全体居民深度对话','专属话题、记忆与信任'],['heart','heart','居民社交','对话、礼物、关系'],['questsLife','book','故事手账','五条主线、证据与多结局'],['guide','scroll','新手任务','游戏进度'],['book','book','手账','订单和成就'],['police','badge','晴川警局','案件调查'],['site:court','hall','晴川法院','法庭参观'],['site:prison','station','晴川监狱','监区探访'],['traveler','p80','旅商剧情','小镇故事']]],
  ['设置存档','gear',[['summary','gold','资产统计','查看经营记录'],['settings','gear','设置与存档','导入、导出、设置'],['sound','music','音乐开关','切换背景音乐'],['rest','moon','结束今天','推进游戏日期']]]
  ];
  let directoryIndex=0;
@@ -2988,7 +3127,7 @@ advCommand=function(cmd){const [op,ss,tt]=cmd.split(':'),s=Number(ss),t=Number(t
  const [name,_,links]=directoryGroups[directoryIndex],l=life();
  const tabsHtml='<div class="hubTabs">'+directoryGroups.map(([n,img],i)=>button('hubTab:'+i,icon(img,22)+'<span>'+n+'</span>','hubTab'+(directoryIndex===i?' selected':''),false,n)).join('')+'</div>';
  const cards=links.map(([cmd,img,label,desc])=>button(cmd,'<span class="hubIcon">'+icon(img,32)+'</span><span class="hubText"><strong>'+label+'</strong><small>'+desc+'</small></span><span class="hubArrow">›</span>','hubCard',false,label)).join('');
- custom('晴川小镇 · 全部功能','<div class="hubIntro"><div><strong>今天想做什么？</strong><small>第 '+S.day+' 天 · '+clock()+'</small></div><span class="hubVersion">v9.4.1</span></div><div class="hubVitals">'+[['健康',l.health],['饱食',l.hunger],['卫生',l.hygiene],['娱乐',l.fun]].map(([n,v])=>'<div><small>'+n+'</small><b>'+v+'</b><span><i style="width:'+v+'%"></i></span></div>').join('')+'</div>'+tabsHtml+'<h3 class="hubSection">'+name+'</h3><div class="lifeDirectoryGrid">'+cards+'</div>');
+ custom('晴川小镇 · 全部功能','<div class="hubIntro"><div><strong>今天想做什么？</strong><small>第 '+S.day+' 天 · '+clock()+'</small></div><span class="hubVersion">v9.5.0</span></div><div class="hubVitals">'+[['健康',l.health],['饱食',l.hunger],['卫生',l.hygiene],['娱乐',l.fun]].map(([n,v])=>'<div><small>'+n+'</small><b>'+v+'</b><span><i style="width:'+v+'%"></i></span></div>').join('')+'</div>'+tabsHtml+'<h3 class="hubSection">'+name+'</h3><div class="lifeDirectoryGrid">'+cards+'</div>');
  $('#modal').classList.add('hubModal');
  }
  function beginGoldTest(){
@@ -3011,6 +3150,7 @@ advCommand=function(cmd){const [op,ss,tt]=cmd.split(':'),s=Number(ss),t=Number(t
  if(!S.crime&&cmd==='startDrive')return startDrive();
  if(!S.crime&&cmd==='close'&&inside&&inside.sheet)return hideSheet();
  if(S.crime)return directoryDispatch(cmd);
+  if(storyCommand(cmd))return;
   if(familyCommand(cmd))return;
   if(familyActive()&&/^(date|propose|breakfast)(:|$)/.test(cmd))return toast('此关系属于原主角，请先切回主角');
   if(advCommand(cmd))return;
