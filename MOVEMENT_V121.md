@@ -1,0 +1,2 @@
+## v12.1 movement hotfix
+Root cause: the v12 bundled map called mpDraw outside its enclosing IIFE, throwing ReferenceError every frame. The map now uses a top-level callback registered by the multiplayer module. Animation scheduling survives exceptions; multiplayer failures are isolated. Touch release is authoritative, drag and cancellation do not trigger movement. Existing storage keys and data are unchanged.

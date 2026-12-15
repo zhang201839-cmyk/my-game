@@ -15,9 +15,21 @@ if(!skin.startsWith(mark))throw Error('Missing skin');
 if(!h.includes(mark))h=h.replace('</style>',()=>skin+'\n</style>');
 
 const mp=fs.readFileSync('src/multiplayer.js','utf8'),mpCss=fs.readFileSync('src/multiplayer.css','utf8');
-if(!h.includes('function mpDraw()')){const needle='\nzoneRecover();';if(!h.includes(needle))throw Error('Multiplayer boot marker missing');h=h.replace(needle,()=>'\n'+mp+'\nzoneRecover();');const drawMarker='  for(let i=0;i<11;i++){';if(!h.includes(drawMarker))throw Error('World draw marker missing');h=h.replace(drawMarker,()=> '  mpDraw();\n'+drawMarker);h=h.replace('</style>',()=>mpCss+'\n</style>')}
+if(!h.includes('function mpDraw()')){const needle='\nzoneRecover();';if(!h.includes(needle))throw Error('Multiplayer boot marker missing');h=h.replace(needle,()=>'\n'+mp+'\nzoneRecover();');const drawMarker='  for(let i=0;i<11;i++){';if(!h.includes(drawMarker))throw Error('World draw marker missing');h=h.replace(drawMarker,()=> '  paintMultiplayer();\n'+drawMarker);h=h.replace('</style>',()=>mpCss+'\n</style>')}
+
+function swap(a,b,src){const i=h.indexOf(a),j=h.indexOf(b,i+1),p=src.indexOf(a),q=src.indexOf(b,p+1);if(i<0||j<i||p<0||q<p)throw Error('Runtime patch markers missing: '+a);h=h.slice(0,i)+src.slice(p,q)+h.slice(j)}
+swap('let drawInterior=','let menu=',game);
+swap('function frame(ms){','function at(x,y){',game);
+if(!h.includes('let frameFaultAt='))h=h.replace('function frame(ms){','let frameFaultAt=0,frameFaultCount=0;\nfunction frame(ms){');
+const input='// Pointer-up tap is authoritative;';
+if(!h.includes(input)){const a=h.indexOf('canvas.onpointerdown=e=>{'),z=h.indexOf('window.onresize=resize;',a),p=game.indexOf(input),q=game.indexOf('window.onresize=resize;',p);if(a<0||z<a||p<0||q<p)throw Error('Pointer patch markers missing');h=h.slice(0,a)+game.slice(p,q)+h.slice(z)}
+h=h.replace('Promise.all([art.decode(),map.decode()]).then(()=>requestAnimationFrame(frame));',()=>game.split('\n').find(l=>l.startsWith('Promise.all([art.decode(),map.decode()])')));
+h=h.replace('游戏 v10.0.0 加载失败。','游戏加载失败。');
+if(h.includes('\n  mpDraw();'))throw Error('Out-of-scope multiplayer renderer call');
+if(!h.includes('paintMultiplayer=()=>{')||!h.includes('finally{requestAnimationFrame(frame)}'))throw Error('Runtime fixes missing');
+
 require('./test-multiplayer.cjs');
 
 for(const m of h.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
 if(!h.includes('arPixelLand')||!h.includes('ftAdvance')||!h.includes('立即出招')||h.includes('确定当前单位'))throw Error('Interaction patch not applied');
-fs.writeFileSync(file,h);console.log('Game scripts parsed; pixel arena, direct farm and mine interaction applied');
+fs.writeFileSync(file,h);require('./test-movement.cjs');console.log('Game scripts parsed; pixel arena, direct farm and mine interaction applied');

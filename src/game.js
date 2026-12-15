@@ -73,7 +73,7 @@ setInterval(()=>{
   if(beat%4===0)tone([48,52,53,55,45,53,48,55][beat/4%8],1.6,.036);
   beat++;
 },370);
-let drawInterior=()=>false,advanceCar=()=>false,paintStreet=()=>{};
+let drawInterior=()=>false,advanceCar=()=>false,paintStreet=()=>{},paintMultiplayer=()=>{};
 let menu='',param=0,choice=0,fishStart=0,fishTarget=0,speech='',currentQuest=0;
 let paintShortcut=()=>{};
 function hud(){
@@ -198,7 +198,7 @@ function render(){
       px(x,y,13-j*2,1,'#633318');if(j>0&&j<6)px(x+1,y,11-j*2,1,j===1?'#fff8a2':'#ffb01c');
     }
   }
-  if(typeof mpDraw==='function')mpDraw();
+  paintMultiplayer();
   for(let i=0;i<11;i++){
     let x=Math.floor(cx/147)*147+i*147+Math.sin(time*.8+i)*24,y=292+42*Math.sin(i*35+time*.38)+Math.cos(time*3+i)*6;
     let w=1+Math.floor(Math.abs(Math.cos(time*9+i))*3);
@@ -278,12 +278,16 @@ function update(dt){
     }else p.x=p.base+Math.sin(a)*24;
   }
 }
+let frameFaultAt=0,frameFaultCount=0;
 function frame(ms){
-  time=ms/1000;const dt=Math.min(.06,time-last);last=time;
-  if(!document.body.classList.contains('inPixelFarm')&&!drawInterior(dt)){if(!advanceCar(dt))update(dt);render()}
-  if(menu==='reel'&&$('#needle'))$('#needle').style.left=needle()+'%';
-  if(menu==='stage')playSong(ms);
-  requestAnimationFrame(frame);
+  const dt=Math.max(0,Math.min(.06,ms/1000-last||0));time=ms/1000;last=time;
+  try{
+    if(!document.body.classList.contains('inPixelFarm')&&!drawInterior(dt)){if(!advanceCar(dt))update(dt);render()}
+    if(menu==='reel'&&$('#needle'))$('#needle').style.left=needle()+'%';
+    if(menu==='stage')playSong(ms);
+  }catch(e){
+    frameFaultCount++;if(ms-frameFaultAt>3000||frameFaultCount===1){frameFaultAt=ms;console.error('Game frame failed',e);toast('画面异常，游戏继续运行；可尝试返回小镇')}
+  }finally{requestAnimationFrame(frame)}
 }
 function at(x,y){
   const dest=hitDistrict(x,y);if(dest)return dest;
@@ -304,25 +308,32 @@ let pan=null,detached=false,suppressClick=false;
 function resetView(){
   if(detached){detached=false;$('#recenter').hidden=true}
 }
+// Pointer-up tap is authoritative; native click remains a keyboard/legacy fallback.
+let lastMapTap=0;
+function mapTap(e){
+ if(menu||!$('#veil').hidden)return;
+ const b=canvas.getBoundingClientRect();if(!b.width||!b.height)return;
+ const x=(e.clientX-b.left)*vw/b.width+cx,y=(e.clientY-b.top)*vh/b.height+cy,cmd=at(x,y);
+ if(cmd)dispatch(cmd);else walk(x,y)
+}
 canvas.onpointerdown=e=>{
-  if(!e.isPrimary||e.button!==0)return;
-  canvas.setPointerCapture(e.pointerId);suppressClick=false;
-  pan={id:e.pointerId,start:e.clientX,left:cx};
+ if(e.isPrimary===false||e.button!==0||menu||!$('#veil').hidden)return;
+ try{canvas.setPointerCapture(e.pointerId)}catch{}
+ suppressClick=false;pan={id:e.pointerId,start:e.clientX,startY:e.clientY,left:cx}
 };
 canvas.onpointermove=e=>{
-  if(!pan||pan.id!==e.pointerId||menu)return;
-  const delta=e.clientX-pan.start;
-  if(Math.abs(delta)<7&&!suppressClick)return;
-  suppressClick=detached=true;
-  cam=clamp(pan.left-delta/sx, WEST, EAST-vw)+vw/2;
-  $('#recenter').hidden=false;
+ if(!pan||pan.id!==e.pointerId||menu)return;
+ const delta=e.clientX-pan.start,dy=e.clientY-pan.startY;
+ if(Math.hypot(delta,dy)<10&&!suppressClick)return;
+ suppressClick=true;
+ if(Math.abs(delta)>Math.abs(dy)||detached){detached=true;cam=clamp(pan.left-delta/sx,WEST,EAST-vw)+vw/2;$('#recenter').hidden=false}
 };
-canvas.onpointerup=canvas.onpointercancel=e=>{if(e.pointerId===pan?.id)pan=null};
-canvas.onclick=e=>{
-  if(suppressClick){suppressClick=false;return}
-  let x=e.clientX/sx+cx,y=e.clientY/sy+cy,cmd=at(x,y);
-  if(cmd)dispatch(cmd);else walk(x,y);
+canvas.onpointerup=e=>{
+ if(!pan||pan.id!==e.pointerId)return;
+ const tap=!suppressClick;pan=null;lastMapTap=performance.now();if(tap)mapTap(e)
 };
+canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(pan?.id===e.pointerId){pan=null;suppressClick=false;lastMapTap=performance.now()}};
+canvas.onclick=e=>{if(performance.now()-lastMapTap<650||suppressClick){suppressClick=false;return}mapTap(e)};
 window.onresize=resize;
 window.onblur=()=>keys.clear();
 window.onkeyup=e=>keys.delete(e.key.toLowerCase());
@@ -346,7 +357,7 @@ window.onkeydown=e=>{
   if(k.startsWith('arrow')||'wasd'.includes(k))keys.add(k);
 };
 resize();hud();if(S.residence){cam=hero.x=homeX()}
-Promise.all([art.decode(),map.decode()]).then(()=>requestAnimationFrame(frame));
+Promise.all([art.decode(),map.decode()]).then(()=>requestAnimationFrame(frame)).catch(e=>{console.error('Original pixel assets failed',e);toast('地图资源加载失败，请刷新页面（存档保留）')});
 const errors=['','金币不足，可以去镇公所打工','体力不足，吃点面包或早点休息吧','太晚了，休息后再来吧','现在还不能这样做','体力已经满了','种子用完了，去商店补货吧','今天已经做过啦','需要至少一份蔬果','背包里没有这件礼物','好感度达到 30 才能约会','需要好感 90、扩建老宅或入住新房，并准备钻戒','今日次数已用完','背包里没有足够的蔬果','请先处理警局的案件'];
 function closeMenu(){
   if(S.crime)return page('custody');

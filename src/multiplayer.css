@@ -16,3 +16,6 @@
 .mpInvite{background:#ffe0a0;border:1px solid #b98048;padding:4px;margin-top:4px}
 body.inTacticalArena #mpRoot,body.inAdventure #mpRoot,body.inPixelFarm #mpRoot,body.driving #mpRoot{display:none}
 @media(max-height:460px){#mpRoot{top:54px;right:8px}#mpPanel{max-height:65dvh}}
+
+/* v12.1 input isolation: only visible controls intercept map gestures. */
+#mpRoot{pointer-events:none}#mpToggle,#mpPanel{pointer-events:auto}body.inRoom #mpRoot{display:none!important}#world{touch-action:none}#mpPanel[hidden]{display:none!important}

@@ -1,0 +1,14 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const h=fs.readFileSync('public/index.html','utf8');
+const take=(a,b)=>{const i=h.indexOf(a),j=h.indexOf(b,i+1);assert(i>=0&&j>i,a);return h.slice(i,j)};
+const draw=take('function render(){','function at(x,y){');
+assert.match(draw,/\bpaintMultiplayer\(\);/);assert.doesNotMatch(draw,/\bmpDraw\(\);/);
+let count=0,frames=0,failures=0;const sandbox={document:{body:{classList:{contains:()=>false}}},drawInterior:()=>false,advanceCar:()=>false,update:()=>count++,render:()=>{if(count===1)throw Error('injected render failure')},menu:'',last:0,time:0,console:{error:()=>failures++},toast:()=>{},requestAnimationFrame:()=>frames++};
+vm.runInNewContext('let frameFaultAt=0,frameFaultCount=0;'+take('function frame(ms){','function at(x,y){')+'\nframe(16);frame(32)',sandbox);
+assert.equal(count,2);assert.equal(frames,2);assert.equal(failures,1);
+const pointer=take('// Pointer-up tap is authoritative;','window.onresize=resize;');
+let walks=0,interactions=0,clock=1000;
+const input={canvas:{setPointerCapture(){},getBoundingClientRect:()=>({left:0,top:0,width:400,height:400})},menu:'', $:()=>({hidden:true}),vw:400,vh:400,cx:0,cy:0,pan:null,suppressClick:false,detached:false,cam:0,sx:1,WEST:-1100,EAST:2660,clamp:(x,a,b)=>Math.max(a,Math.min(b,x)),at:()=>'',dispatch:()=>interactions++,walk:()=>walks++,performance:{now:()=>clock}};
+vm.runInNewContext(pointer,input);const e={isPrimary:true,button:0,pointerId:1,clientX:200,clientY:200};input.canvas.onpointerdown(e);input.canvas.onpointerup(e);input.canvas.onclick(e);assert.equal(walks,1,'touch tap exactly once');clock+=1000;input.canvas.onpointerdown(e);input.canvas.onpointermove({...e,clientX:250});input.canvas.onpointerup({...e,clientX:250});input.canvas.onclick(e);assert.equal(walks,1,'drag never walks');clock+=1000;input.canvas.onpointerdown(e);input.canvas.onpointercancel(e);input.canvas.onclick(e);assert.equal(walks,1,'canceled gesture never walks');
+console.log('Movement regression: renderer scope, frame exception recovery, tap, drag and cancel passed');

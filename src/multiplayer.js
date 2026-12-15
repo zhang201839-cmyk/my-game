@@ -23,7 +23,7 @@ async function mpRequest(op,extra={}){
  if(mp.busy){if(op==='sync'||mp.queue.length>=6)return false;return new Promise(resolve=>mp.queue.push({op,extra,resolve}))}
  const gen=mp.gen;mp.busy=true;clearTimeout(mp.timer);
  try{
-  const res=await fetch('/api/world',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,key:mp.key,room:mp.room,name:prefs.name,x:hero.x,y:hero.y,back:hero.back,move:hero.move,...extra}),signal:AbortSignal.timeout(6000),cache:'no-store'});
+  const res=await fetch('/api/world',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,key:mp.key,room:mp.room,name:prefs.name,x:hero.x,y:hero.y,back:hero.back,move:hero.move,...extra}),signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(6000):undefined,cache:'no-store'});
   const data=await res.json();if(gen!==mp.gen)return false;
   if(data.expired){mp.lastError='联机已断开，请重新进入';mpStop();return false}
   if(data.error){mp.lastError=({full:'房间已满',storage_required:'共享数据库尚未接通',storage_unavailable:'联机服务器暂时不可用',busy:'服务器繁忙，请重试'})[data.error]||'联机请求失败';return false}
@@ -38,12 +38,12 @@ async function mpRequest(op,extra={}){
 }
 mpEl('mpToggle').onclick=()=>{mp.open=!mp.open;mpEl('mpPanel').hidden=!mp.open;mpPaint()};
 mpEl('mpClose').onclick=()=>{mp.open=false;mpEl('mpPanel').hidden=true};
-mpEl('mpEnter').onclick=()=>{if(mp.busy)return;if(testMode||location.protocol==='file:'||S.crime){mp.lastError='当前模式不能联机';return mpPaint()}const room=mpEl('mpRoom').value.trim().toUpperCase();if(!/^[A-Z0-9]{4,12}$/.test(room)){mp.lastError='房间码为4–12位英文字母或数字';return mpPaint()}mp.room=room;mp.key=Array.from(crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,'0')).join('');mp.gen++;mpRequest('join')};
+mpEl('mpEnter').onclick=()=>{if(mp.busy)return;if(testMode||location.protocol==='file:'||S.crime){mp.lastError='当前模式不能联机';return mpPaint()}const room=mpEl('mpRoom').value.trim().toUpperCase();if(!/^[A-Z0-9]{4,12}$/.test(room)){mp.lastError='房间码为4–12位英文字母或数字';return mpPaint()}mp.room=room;mp.key=Array.from(crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,'0')).join('');mp.gen++;mpRenderFault=false;mpRequest('join')};
 mpEl('mpLeave').onclick=()=>mpRequest('leave');
 mpEl('mpPartyLeave').onclick=()=>mpRequest('leaveParty');
 mpRoot.addEventListener('click',e=>{const b=e.target.closest('[data-mp-invite]');if(b)mpRequest('invite',{target:b.dataset.mpInvite});else if(e.target.id==='mpAccept')mpRequest('accept');else if(e.target.id==='mpDecline')mpRequest('decline')});
 mpEl('mpForm').onsubmit=async e=>{e.preventDefault();const msg=mpEl('mpText').value.trim();if(msg&&await mpRequest('chat',{message:msg,scope:mpEl('mpScope').value}))mpEl('mpText').value=''};
-mpRoot.addEventListener('keydown',e=>e.stopPropagation());
+mpRoot.addEventListener('keydown',e=>e.stopPropagation());mpRoot.addEventListener('focusin',()=>keys.clear());
 window.addEventListener('pagehide',()=>{if(mp.active)navigator.sendBeacon('/api/world',new Blob([JSON.stringify({op:'leave',key:mp.key,room:mp.room})],{type:'application/json'}))});
 function mpDraw(){
  if(!mp.active)return;
@@ -52,3 +52,6 @@ function mpDraw(){
  ctx.save();ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';const x=Math.round(p.x-cx),y=Math.round(p.y-cy-46),name=p.name+(p.party&&p.party===mp.self?.party?' · 队友':'');const w=Math.min(150,ctx.measureText(name).width+8);ctx.fillStyle='#613c2be8';ctx.fillRect(x-w/2,y-12,w,14);ctx.fillStyle='#fff0bd';ctx.fillText(name,x,y,145);ctx.restore()
  }
 }
+
+// Main map lives outside this module's IIFE. Register a guarded renderer instead of a free identifier.
+let mpRenderFault=false;paintMultiplayer=()=>{if(mpRenderFault)return;try{mpDraw()}catch(e){mpRenderFault=true;console.error('Multiplayer renderer isolated',e);mp.lastError='联机画面异常，已隔离；单机仍可操作';mpStop()}};
