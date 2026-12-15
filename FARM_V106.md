@@ -1,0 +1,2 @@
+# v10.6
+Original canvas farm map, 48 expandable plots with original 15 crop types, tap-to-walk and interact, farm house, greenhouse management entrance, bridge, river, physical chest, 24 installable production machines, four processed goods, tool bar. Storage grids use existing inventory and a separate transferable chest; gear stays governed by previous rules. Existing real-day quotas preserved. No copied Stardew Valley assets. Greenhouse is a management entrance, not a separate planting simulation. Browser validation pending.
