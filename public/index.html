@@ -2797,7 +2797,7 @@ const QuestCombat = (() => {
   // Shared turn-based arena rules; one hero and every deployed pet act independently.
   const teamPets=[['岩耳兔',8,3],['矿洞狸',10,2],['疾风狼',23,9],['铜羽鹰',27,7],['晶甲熊',45,18],['霜火狐',52,14],['星陨龙',88,30],['幽冥麒麟',96,34],['狗',7,3],['猫',5,3]];
   function teamSide(a,ids,name){
-    const base={...a,b:stats(a,0,0)},lv=level(a.xp);
+    const base={xp:a.xp,kills:a.kills,gear:a.gear.map(r=>r.slice()),traits:a.traits.slice(),slots:a.slots.slice(),b:stats(a,0,0)},lv=level(a.xp);
     return [{name,pet:-1,p:base,u:state(base.b)},...ids.filter((id,i)=>Number.isInteger(id)&&teamPets[id]&&ids.indexOf(id)===i).slice(0,9).map(id=>{
       const q=teamPets[id],amp=1+.2*rank(a,9),b={hp:Math.round(45+lv*5+q[1]*1.7),mp:24+lv,attack:Math.round((q[1]+lv)*amp),armor:Math.round(lv/2+q[2]),magic:Math.round((q[2]+lv*1.3)*amp),pet:0};
       return {name:q[0],pet:id,p:{b,traits:[],slots:[0,-1,-1,-1]},u:state(b)}
@@ -3021,7 +3021,7 @@ function aextract(abandon=false){
  const up=advLv(a)>before,delta=fightScore(a)-power;
  const next=Q.points(a)>Q.points({xp:xpAt(before)}),plan=minePlan(a,r.d);
  asave();
- if(false&&r.loop&&a.auto&&r.s===2&&!next&&!plan.reason&&!plan.buy){
+ if(r.loop&&a.auto&&r.s===2&&!next&&!plan.reason&&!plan.buy&&r.containers===undefined){
   toast('已结算 +'+r.xp+' 经验 · '+(gained.join('、')||'继续探索'));
   mineEnter(r.d);if(a.run)a.run.loop=true;return
  }
@@ -3042,7 +3042,7 @@ function opponent(lv){
 }
 function startDuel(l){
  const a=advState();if(a.run||a.arena||l<1||l>100||Math.abs(l-advLv(a))>3||!repairReady())return;
- a.arena=newDuel(a,l);a.arena.ver=4;a.arena.team=Q.teamCreate(a,opponent(l),arenaPets(a),[Math.min(7,Math.floor(l/12))],['我方角色',opponent(l).name]);asave();if(aw)awExit();arenaTeamPage(a.arena.team,0,false)
+ a.arena=newDuel(a,l);a.arena.ver=4;a.arena.teamId=Date.now();a.arena.team=Q.teamCreate(a,opponent(l),arenaPets(a),[Math.min(7,Math.floor(l/12))],['我方角色',opponent(l).name]);asave();if(aw)awExit();arenaTeamPage(a.arena.team,0,false)
 }
 function applyPrize(a,prize,win){
  if(!prize)return '没有可转移的战利品';
@@ -3270,7 +3270,7 @@ const zoneKey='qingchuan.frontier.10';
 const arenaPets=a=>{const m=petMask(a),ids=battlePets.map((_,i)=>i).filter(i=>m&(1<<i));if(m&256)ids.push(life().pet.type==='狗'?8:9);return ids};
 let arenaOrderKey='',arenaOrders=[],arenaUnit=0;
 function arenaTeamPage(team,side,online=false,submitted=false){
- if(!team)return;const key=(online?'on':'local')+':'+team.round+':'+side+':'+(online?zoneSession?.match:'');if(arenaOrderKey!==key){arenaOrderKey=key;arenaOrders=team.sides[side].map(()=>({action:'attack',slot:-1,target:0}));arenaUnit=0}
+ if(!team)return;const key=(online?'on':'local')+':'+team.round+':'+side+':'+(online?zoneSession?.match:advState().arena?.teamId||'');if(arenaOrderKey!==key){arenaOrderKey=key;arenaOrders=team.sides[side].map(()=>({action:'attack',slot:-1,target:0}));arenaUnit=0}
  const mine=team.sides[side],foes=team.sides[1-side],unit=mine[arenaUnit]||mine[0],order=arenaOrders[arenaUnit]||arenaOrders[0];
  const unitCard=(v,i,enemy)=>'<button class="arenaUnit '+(enemy?order.target===i?'target':'':arenaUnit===i?'selected':'')+(v.u.hp?'':' down')+'" data-do="team'+(enemy?'Target':'Unit')+':'+i+'" '+(!v.u.hp||submitted?'disabled':'')+'><span class="arenaPortrait">'+(v.pet<0?'⚔':v.pet<8?petArt(v.pet):'🐾')+'</span><b>'+v.name+'</b><small>HP '+v.u.hp+'/'+v.p.b.hp+'</small><span class="arenaHP"><i style="width:'+100*v.u.hp/v.p.b.hp+'%"></i></span><small>MP '+v.u.mp+'/'+v.p.b.mp+(v.u.shield?' · 盾 '+v.u.shield:'')+'</small></button>';
  let h='<div class="arenaHero"><small>'+(online?'真人同步对战':'AI 回合制陪练')+'</small><h2>赤砂原 · 回合 '+team.round+'</h2><span>'+(submitted?'指令已提交，等待对方':online?'每回合30秒，超时自动行动':'选择每个单位的行动，再提交回合')+'</span></div><div class="arenaBoard"><h3>对方阵容 · 点击选中目标</h3><div class="arenaUnits enemy">'+foes.map((v,i)=>unitCard(v,i,true)).join('')+'</div><div class="arenaVS">VS</div><h3>我方阵容 · 点击切换行动单位</h3><div class="arenaUnits">'+mine.map((v,i)=>unitCard(v,i,false)).join('')+'</div></div><div class="arenaControl"><b>'+unit.name+' · '+(order.action==='skill'?'技能':order.action==='guard'?'防御':'普攻')+' → '+(foes[order.target]?.name||'自动目标')+'</b>'+strip(btn('teamAttack','普通攻击',order.action==='attack'?'good':'',submitted||!unit.u.hp),btn('teamGuard','防御 / 回蓝',order.action==='guard'?'good':'',submitted||!unit.u.hp))+strip(...unit.p.slots.map((id,j)=>id<0?'':btn('teamSkill:'+j,Q.skills[id][0]+' · '+Q.skills[id][1]+'蓝'+(unit.u.cd[j]?' · CD '+unit.u.cd[j]:''),order.action==='skill'&&order.slot===j?'good':'',submitted||!unit.u.hp||unit.u.mp<Q.skills[id][1]||!!unit.u.cd[j])))+strip(btn('teamSubmit',submitted?'等待对方':'确认全队指令 · 开始回合','good',submitted),btn('teamAuto','自动配置', '',submitted),btn('teamQuit','认输'))+'</div><h3>战斗记录</h3>'+team.trace.slice(-12).reverse().map(e=>hint((e[0]===side?'我方':'对方')+' · '+e[1]+' · 伤害 '+e[2])).join('');
@@ -3521,7 +3521,7 @@ function awDraw(dt){if(!aw)return;const a=advState(),r=aw.mode==='mine'?a.run:aw
  ellipse(aw.x,aw.y,14,5,'#17222a88');sprite('p0'+((aw.back?3:0)+(aw.walk?1+Math.floor(time*9)%2:0)),aw.x,aw.y,43,47);if(a.eq[2])rect(aw.x-9,aw.y-42,18,4,['#a18f70','#a1bdc6','#b9a1dc','#edc57d'][a.eq[2]-1]);txt(prefs.name,aw.x,aw.y-53,'#f7f3ce');petSquad(a).forEach((p,i)=>pet(clamp(aw.px+(i%3)*23-23,14,346),clamp(aw.py+Math.floor(i/3)*22,30,430),p));
  for(const e of awFx){ac.save();ac.globalAlpha=Math.min(1,e.ttl/.22);if(e.k==='ward'){ac.strokeStyle='#87eaff';ac.lineWidth=3;ac.beginPath();ac.arc(e.x,e.y,32-e.ttl*13,0,Math.PI*2);ac.stroke()}else if(e.k==='shot'){ac.strokeStyle='#ffd889';ac.lineWidth=2;ac.beginPath();ac.moveTo(e.x,e.y);ac.lineTo(e.tx,e.ty);ac.stroke();ellipse(e.tx,e.ty,7,7,'#fff2ad99')}else if(e.k==='magic'){ellipse(e.tx,e.ty,18,11,'#87c7ff77');gem(e.tx,e.ty,25,'#8bbcff')}else if(e.k==='slash'){ac.strokeStyle='#ffe8bc';ac.lineWidth=4;ac.beginPath();ac.arc(e.tx,e.ty,23,-2.2,.2);ac.stroke()}else if(e.k==='mine'){for(let i=0;i<6;i++)rect(e.x+Math.cos(i)*e.ttl*22,e.y+Math.sin(i)*e.ttl*22,4,4,'#fff1a8')}else txt(e.text,e.x,e.y-(1-e.ttl/.8)*28,e.k==='heal'?'#b9f7a2':'#ffbe9d',16);ac.restore();e.ttl-=dt}awFx=awFx.filter(e=>e.ttl>0)}
 function move(x,y,cmd=null,radius=3){awGoal={x:clamp(x,22,338),y:clamp(y,57,413),cmd,radius};awDir=null}
-function awAction(cmd,fromMap=false,arrived=false){if(!aw)return;const a=advState(),r=aw.mode==='mine'?a.run:aw.mode==='arena'?a.arena:null;if(cmd==='exit'){if(r)r.loop=false;awExit();return toast('已返回小镇，副本进度保留')}if(cmd==='no'){aw.confirm=null;return awRefresh(true)}if(cmd==='yes'){const c=aw.confirm?.cmd;aw.confirm=null;if(c){if(c==='advNext'||c==='advExtract')return awAction(c,false,true);advCommand(c)}return awRefresh(true)}if((cmd==='advNext'||cmd==='advExtract')&&!arrived&&a.run&&!r.enemy&&(r.containers||[]).some(q=>q?.some(n=>n>0))){aw.confirm={cmd,label:'放弃本层未拾取物品'};return awRefresh(true)}if(cmd==='advRetreat'||cmd==='advDuelQuit'){aw.confirm={cmd,label:cmd==='advRetreat'?'放弃战利品':'认输并结算'};return awRefresh(true)}if(cmd==='rest'){awExit();return dispatch('rest')}
+function awAction(cmd,fromMap=false,arrived=false){if(!aw)return;const a=advState(),r=aw.mode==='mine'?a.run:aw.mode==='arena'?a.arena:null;if(cmd==='exit'){if(r)r.loop=false;awExit();return toast('已返回小镇，副本进度保留')}if(cmd==='no'){aw.confirm=null;return awRefresh(true)}if(cmd==='yes'){const c=aw.confirm?.cmd;aw.confirm=null;if(c){if(c==='advNext'||c==='advExtract'){const n=nodes().find(n=>n.cmd===c);if(n&&adist(aw,n)>38){move(n.x,n.y,c,30);return awRefresh(true)}return awAction(c,false,true)}advCommand(c)}return awRefresh(true)}if((cmd==='advNext'||cmd==='advExtract')&&!arrived&&a.run&&!r.enemy&&(r.containers||[]).some(q=>q?.some(n=>n>0))){aw.confirm={cmd,label:'放弃本层未拾取物品'};return awRefresh(true)}if(cmd==='advRetreat'||cmd==='advDuelQuit'){aw.confirm={cmd,label:cmd==='advRetreat'?'放弃战利品':'认输并结算'};return awRefresh(true)}if(cmd==='rest'){awExit();return dispatch('rest')}
  if(cmd==='chooseMine')return chooseMine();
  if(aw.mode==='camp'&&cmd.startsWith('advEnter:')&&arrived)return chooseMine(+cmd.split(':')[1]);
  if(cmd==='advLoop'&&r&&!r.loop)toast('连刷会反复扣门票与维修费，随时可停止');

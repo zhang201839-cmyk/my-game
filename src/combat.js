@@ -134,7 +134,7 @@ const QuestCombat = (() => {
   // Shared turn-based arena rules; one hero and every deployed pet act independently.
   const teamPets=[['岩耳兔',8,3],['矿洞狸',10,2],['疾风狼',23,9],['铜羽鹰',27,7],['晶甲熊',45,18],['霜火狐',52,14],['星陨龙',88,30],['幽冥麒麟',96,34],['狗',7,3],['猫',5,3]];
   function teamSide(a,ids,name){
-    const base={...a,b:stats(a,0,0)},lv=level(a.xp);
+    const base={xp:a.xp,kills:a.kills,gear:a.gear.map(r=>r.slice()),traits:a.traits.slice(),slots:a.slots.slice(),b:stats(a,0,0)},lv=level(a.xp);
     return [{name,pet:-1,p:base,u:state(base.b)},...ids.filter((id,i)=>Number.isInteger(id)&&teamPets[id]&&ids.indexOf(id)===i).slice(0,9).map(id=>{
       const q=teamPets[id],amp=1+.2*rank(a,9),b={hp:Math.round(45+lv*5+q[1]*1.7),mp:24+lv,attack:Math.round((q[1]+lv)*amp),armor:Math.round(lv/2+q[2]),magic:Math.round((q[2]+lv*1.3)*amp),pet:0};
       return {name:q[0],pet:id,p:{b,traits:[],slots:[0,-1,-1,-1]},u:state(b)}

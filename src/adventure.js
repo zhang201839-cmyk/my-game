@@ -190,7 +190,7 @@ function aextract(abandon=false){
  const up=advLv(a)>before,delta=fightScore(a)-power;
  const next=Q.points(a)>Q.points({xp:xpAt(before)}),plan=minePlan(a,r.d);
  asave();
- if(false&&r.loop&&a.auto&&r.s===2&&!next&&!plan.reason&&!plan.buy){
+ if(r.loop&&a.auto&&r.s===2&&!next&&!plan.reason&&!plan.buy&&r.containers===undefined){
   toast('已结算 +'+r.xp+' 经验 · '+(gained.join('、')||'继续探索'));
   mineEnter(r.d);if(a.run)a.run.loop=true;return
  }
@@ -211,7 +211,7 @@ function opponent(lv){
 }
 function startDuel(l){
  const a=advState();if(a.run||a.arena||l<1||l>100||Math.abs(l-advLv(a))>3||!repairReady())return;
- a.arena=newDuel(a,l);a.arena.ver=4;a.arena.team=Q.teamCreate(a,opponent(l),arenaPets(a),[Math.min(7,Math.floor(l/12))],['我方角色',opponent(l).name]);asave();if(aw)awExit();arenaTeamPage(a.arena.team,0,false)
+ a.arena=newDuel(a,l);a.arena.ver=4;a.arena.teamId=Date.now();a.arena.team=Q.teamCreate(a,opponent(l),arenaPets(a),[Math.min(7,Math.floor(l/12))],['我方角色',opponent(l).name]);asave();if(aw)awExit();arenaTeamPage(a.arena.team,0,false)
 }
 function applyPrize(a,prize,win){
  if(!prize)return '没有可转移的战利品';
