@@ -4,25 +4,58 @@ let zoneSession=null;
 const zoneKey='qingchuan.frontier.10';
 
 const arenaPets=a=>{const m=petMask(a),ids=battlePets.map((_,i)=>i).filter(i=>m&(1<<i));if(m&256)ids.push(life().pet.type==='狗'?8:9);return ids};
-let arenaOrderKey='',arenaOrders=[],arenaUnit=0;
-function arenaTeamPage(team,side,online=false,submitted=false){
- if(!team)return;const key=(online?'on':'local')+':'+team.round+':'+side+':'+(online?zoneSession?.match:advState().arena?.teamId||'');if(arenaOrderKey!==key){arenaOrderKey=key;arenaOrders=team.sides[side].map(()=>({action:'attack',slot:-1,target:0}));arenaUnit=0}
- const mine=team.sides[side],foes=team.sides[1-side],unit=mine[arenaUnit]||mine[0],order=arenaOrders[arenaUnit]||arenaOrders[0];
- const unitCard=(v,i,enemy)=>'<button class="arenaUnit '+(enemy?order.target===i?'target':'':arenaUnit===i?'selected':'')+(v.u.hp?'':' down')+'" data-do="team'+(enemy?'Target':'Unit')+':'+i+'" '+(!v.u.hp||submitted?'disabled':'')+'><span class="arenaPortrait">'+(v.pet<0?'⚔':v.pet<8?petArt(v.pet):'🐾')+'</span><b>'+v.name+'</b><small>HP '+v.u.hp+'/'+v.p.b.hp+'</small><span class="arenaHP"><i style="width:'+100*v.u.hp/v.p.b.hp+'%"></i></span><small>MP '+v.u.mp+'/'+v.p.b.mp+(v.u.shield?' · 盾 '+v.u.shield:'')+'</small></button>';
- let h='<div class="arenaHero"><small>'+(online?'真人同步对战':'AI 回合制陪练')+'</small><h2>赤砂原 · 回合 '+team.round+'</h2><span>'+(submitted?'指令已提交，等待对方':online?'每回合30秒，超时自动行动':'选择每个单位的行动，再提交回合')+'</span></div><div class="arenaBoard"><h3>对方阵容 · 点击选中目标</h3><div class="arenaUnits enemy">'+foes.map((v,i)=>unitCard(v,i,true)).join('')+'</div><div class="arenaVS">VS</div><h3>我方阵容 · 点击切换行动单位</h3><div class="arenaUnits">'+mine.map((v,i)=>unitCard(v,i,false)).join('')+'</div></div><div class="arenaControl"><b>'+unit.name+' · '+(order.action==='skill'?'技能':order.action==='guard'?'防御':'普攻')+' → '+(foes[order.target]?.name||'自动目标')+'</b>'+strip(btn('teamAttack','普通攻击',order.action==='attack'?'good':'',submitted||!unit.u.hp),btn('teamGuard','防御 / 回蓝',order.action==='guard'?'good':'',submitted||!unit.u.hp))+strip(...unit.p.slots.map((id,j)=>id<0?'':btn('teamSkill:'+j,Q.skills[id][0]+' · '+Q.skills[id][1]+'蓝'+(unit.u.cd[j]?' · CD '+unit.u.cd[j]:''),order.action==='skill'&&order.slot===j?'good':'',submitted||!unit.u.hp||unit.u.mp<Q.skills[id][1]||!!unit.u.cd[j])))+strip(btn('teamSubmit',submitted?'等待对方':'确认全队指令 · 开始回合','good',submitted),btn('teamAuto','自动配置', '',submitted),btn('teamQuit','认输'))+'</div><h3>战斗记录</h3>'+team.trace.slice(-12).reverse().map(e=>hint((e[0]===side?'我方':'对方')+' · '+e[1]+' · 伤害 '+e[2])).join('');
- custom('回合制对战 · '+(online?'真人':'练习'),h)
+
+let arenaOrderKey='',arenaOrders=[],arenaUnit=0,arenaReady=[],arScene=null,arBusy=false,arToken=0,arTimer=null,arLast='';
+const arLayer=document.createElement('section');arLayer.id='arenaFull';arLayer.hidden=true;document.body.append(arLayer);
+const arEsc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const arSleep=ms=>new Promise(r=>setTimeout(r,ms));
+function arHide(){arToken++;arBusy=false;clearInterval(arTimer);arScene=null;arLayer.hidden=true;arLayer.innerHTML='';document.body.classList.remove('inTacticalArena')}
+function arLand(){return '<svg class="arLand" viewBox="0 0 900 650" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="arSky" x2="0" y2="1"><stop stop-color="#193f55"/><stop offset=".6" stop-color="#9bc4ba"/><stop offset="1" stop-color="#f1c7a0"/></linearGradient><linearGradient id="arGrass" x2=".1" y2="1"><stop stop-color="#779571"/><stop offset="1" stop-color="#28554a"/></linearGradient><linearGradient id="arStone" x2=".1" y2="1"><stop stop-color="#d7c4a1"/><stop offset="1" stop-color="#8f9072"/></linearGradient><pattern id="arTile" width="72" height="40" patternUnits="userSpaceOnUse"><path d="M0 20L36 0 72 20 36 40Z" fill="none" stroke="#6c6856" stroke-opacity=".3"/></pattern></defs><rect width="900" height="650" fill="url(#arSky)"/><circle cx="704" cy="102" r="44" fill="#ffe7b2"/><path d="M0 260L130 75 215 186 293 49 405 212 494 133 570 223 700 88 780 188 900 112V400H0Z" fill="#4d7378"/><path d="M0 296L117 168 210 257 316 144 420 268 550 173 640 283 766 160 900 247V420H0Z" fill="#3c6461"/><path d="M0 291Q170 246 425 320T900 290V650H0Z" fill="url(#arGrass)"/><path d="M42 465L454 245 860 417 470 640Z" fill="#1c433b"/><path d="M42 449L454 229 860 401 470 624Z" fill="url(#arStone)" stroke="#e4ce9f" stroke-width="5"/><path d="M42 449L454 229 860 401 470 624Z" fill="url(#arTile)"/><path d="M80 449L454 251 820 402 470 600Z" fill="none" stroke="#f2dfae" stroke-width="3"/><ellipse cx="452" cy="427" rx="133" ry="65" fill="#7b8872" opacity=".3" stroke="#eee0b1" stroke-width="4"/><path d="M350 427L452 378 554 427 452 476Z" fill="none" stroke="#eee0b1" stroke-width="3"/>'+Array.from({length:14},(_,i)=>{let x=(i*163+26)%900,y=290+(i*67)%89;return '<g transform="translate('+x+' '+y+')"><path d="M0 12V-62M0-25L-18-45M0-30L18-54" stroke="#584738" stroke-width="7"/><path d="M-37-44Q-44-69-18-74Q0-96 20-75Q47-71 35-42Q0-29-37-44Z" fill="#27564c"/><path d="M-25-63Q0-81 21-65L30-53Q0-43-25-63Z" fill="#568773"/></g>'}).join('')+'<g fill="#f5d9a1" opacity=".7">'+Array.from({length:34},(_,i)=>'<circle cx="'+(i*137%900)+'" cy="'+(i*61%620)+'" r="'+(1+i%2)+'"/>').join('')+'</g></svg>'}
+function arActor(v,enemy){
+ const id=v.pet,c=enemy?'#b85952':'#3c899b',trim=enemy?'#f0ac80':'#cce1bb';
+ if(id<0)return '<svg viewBox="0 0 100 132" class="arModel"><ellipse cx="51" cy="120" rx="31" ry="7" fill="#172a28" opacity=".42"/><g '+(enemy?'transform="translate(100 0) scale(-1 1)"':'')+'><path d="M43 57Q16 64 18 110L42 104 51 69Z" fill="'+c+'" stroke="#293d45" stroke-width="2"/><path d="M43 89L34 119 47 120 53 99 59 120 71 117 65 87Z" fill="#25373f"/><path d="M34 53Q51 42 67 54L76 95 55 108 30 96Z" fill="'+c+'" stroke="#223c43" stroke-width="2"/><path d="M42 54L51 72 63 53M31 92L53 101 72 92" fill="none" stroke="'+trim+'" stroke-width="3"/><path d="M38 57L24 77 32 85 45 69M67 57L81 74 73 84 61 67" fill="'+c+'" stroke="#203842" stroke-width="3"/><path d="M31 78L37 84 33 92 24 89Z M75 75L82 77 80 86 72 84Z" fill="#edbc91"/><path d="M32 83L13 50 4 33 14 39 39 78Z" fill="#e0e8df" stroke="#607a81" stroke-width="2"/><path d="M24 79L42 73" stroke="#d9ac5f" stroke-width="5" stroke-linecap="round"/><path d="M32 30Q29 9 51 8Q73 11 73 35L65 51 39 48Z" fill="#26333f"/><path d="M38 29Q46 22 63 28L65 39Q61 53 51 54Q40 51 37 40Z" fill="#f1c39a"/><path d="M30 31Q27 8 50 7Q72 6 76 23L69 35 58 21 48 29 38 26 35 37Z" fill="#354751"/><path d="M48 9Q48-2 56 2L61 11" fill="#273842"/><path d="M43 37L48 36M57 36L62 37" stroke="#283941" stroke-width="2.5" stroke-linecap="round"/><path d="M49 45Q53 47 57 44" fill="none" stroke="#a46661" stroke-width="1.5"/><path d="M33 27L43 22 54 26 69 20" fill="none" stroke="'+trim+'" stroke-width="2"/><circle cx="54" cy="26" r="3" fill="#f4c870"/><path d="M33 84L70 84" stroke="#bc945c" stroke-width="5"/><rect x="48" y="80" width="10" height="8" rx="2" fill="#e7ca88"/></g></svg>';
+ const colors=['#dbc2a2','#a7b8ac','#718da7','#b59d6e','#98735d','#c06d5f','#69b4ab','#a491d0','#c49c72','#c1b5a9'],p=colors[id]||colors[0],d='#39464a',ear=id===0?'M31 48Q20 6 33 7Q48 8 45 44M56 44Q55 4 70 7Q82 10 69 50':id===3?'M27 57L6 31 29 40 44 52M63 53L94 26 88 61 70 78':id===6||id===7?'M29 49L13 11 47 30M60 31L86 9 72 56':'M23 54L23 23 45 43M57 42L78 22 80 57';
+ return '<svg viewBox="0 0 100 132" class="arModel"><ellipse cx="52" cy="120" rx="31" ry="6" fill="#172a28" opacity=".38"/><g '+(enemy?'transform="translate(100 0) scale(-1 1)"':'')+'>'+((id===3||id===6)?'<path d="M35 66Q2 25 3 79L29 88M64 64Q97 27 98 77L71 88" fill="'+p+'" stroke="'+d+'" stroke-width="3"/>':'')+'<path d="M68 94Q94 94 88 65" fill="none" stroke="'+p+'" stroke-width="12" stroke-linecap="round"/><ellipse cx="53" cy="93" rx="'+(id===4?34:26)+'" ry="23" fill="'+p+'" stroke="'+d+'" stroke-width="2"/><path d="M30 105L25 119 42 119 45 106M61 105L64 119 80 119 74 105" fill="'+p+'" stroke="'+d+'" stroke-width="2"/><path d="'+ear+'" fill="'+p+'" stroke="'+d+'" stroke-width="2.8"/><path d="M21 60Q20 40 49 39Q79 39 81 62L74 82Q53 99 28 83Z" fill="'+p+'" stroke="'+d+'" stroke-width="2.5"/><path d="M34 72Q50 63 65 72L65 85Q51 91 37 85Z" fill="#f1e3ca"/><path d="M34 60L41 60M61 60L68 60" stroke="'+d+'" stroke-width="5" stroke-linecap="round"/><path d="M48 75L55 75 52 79Z" fill="'+d+'"/><path d="M34 91L53 98 72 90" stroke="#e3c575" stroke-width="4" fill="none"/><circle cx="53" cy="99" r="4" fill="#f4d98d"/></g></svg>'
 }
-function arenaTeamCommand(cmd){const [op,x]=cmd.split(':'),i=Number(x),online=!!zoneSession?.battle,team=online?zoneSession.battle.team:advState().arena?.ver===4?advState().arena.team:null;if(!team)return false;const side=online?zoneSession.battle.side:0,submitted=online&&zoneSession.battle.submitted,mine=team.sides[side],foes=team.sides[1-side];if(!op.startsWith('team'))return false;
- if(op==='teamQuit'){if(online)zoneRequest('leave');else endDuel(false);return true}
- if(submitted)return true;
+function arPos(i,enemy){if(!i)return enemy?[73,30]:[29,72];const j=i-1,r=Math.floor(j/4),c=j%4;return enemy?[50+c*11-r*9,44-c*7+r*13]:[11+c*12+r*9,87-c*8-r*14]}
+function arLabel(o){return o.action==='skill'?'法术':o.action==='guard'?'防御':'攻击'}
+function arUnit(v,i,enemy,n,sub){const [x,y]=arPos(i,enemy),sel=enemy?arenaOrders[arenaUnit]?.target===i:arenaUnit===i;return '<button class="arFighter '+(enemy?'enemy':'ally')+(sel?' selected':'')+(!v.u.hp?' fallen':'')+'" data-ar-key="'+(enemy?'e':'m')+i+'" data-do="team'+(enemy?'Target':'Unit')+':'+i+'" style="--x:'+x+'%;--y:'+y+'%;--depth:'+Math.round(y)+';--size:'+(n>5?70:i===0?112:91)+'px" '+(!v.u.hp||sub?'disabled':'')+'><span class="arRing"></span><span class="arBody">'+arActor(v,enemy)+'</span><span class="arName">'+arEsc(v.name)+'</span><span class="arBars"><i class="arHp" style="width:'+100*v.u.hp/v.p.b.hp+'%"></i></span><span class="arBars mana"><i class="arMp" style="width:'+100*v.u.mp/v.p.b.mp+'%"></i></span><span class="arStatus">'+(v.u.shield?'盾 '+v.u.shield:'')+(v.u.stun?' · 封印':'')+'</span><span class="arOrder">'+(!enemy&&arenaReady[i]?'✓ '+arLabel(arenaOrders[i]):'')+'</span></button>'}
+function arClock(){const n=arLayer.querySelector('#arClock');if(n&&arScene)n.textContent=arScene.online&&zoneSession?.battle?.deadline?Math.max(0,Math.ceil((zoneSession.battle.deadline-Date.now())/1000))+'秒':'自由操作'}
+function arenaTeamPage(team,side,online=false,submitted=false){
+ if(!team||arBusy)return;const key=(online?'on':'local')+':'+team.round+':'+side+':'+(online?zoneSession?.match:advState().arena?.teamId||'');
+ if(arenaOrderKey!==key){arenaOrderKey=key;arenaOrders=team.sides[side].map(()=>({action:'attack',slot:-1,target:0}));arenaReady=team.sides[side].map(()=>false);arenaUnit=Math.max(0,team.sides[side].findIndex(v=>v.u.hp))}
+ const mine=team.sides[side],foes=team.sides[1-side],unit=mine[arenaUnit]||mine[0],order=arenaOrders[arenaUnit]||arenaOrders[0],alive=mine.filter(v=>v.u.hp).length,ready=arenaReady.filter((v,i)=>v&&mine[i].u.hp).length,disabled=submitted||!unit.u.hp;
+ arScene={team,side,online,submitted};if(arLayer.hidden){if(aw)awExit();else closeMenu();arLayer.hidden=false;document.body.classList.add('inTacticalArena')}
+ const cmd=(op,title,sub,active=false,dis=false)=>button(op,'<b>'+title+'</b><small>'+sub+'</small>','arCmd'+(active?' active':''),dis);
+ const skills=unit.p.slots.map((id,j)=>id<0?'':cmd('teamSkill:'+j,Q.skills[id][0],unit.u.cd[j]?'冷却 '+unit.u.cd[j]+'回合':Q.skills[id][1]+' 法力 · '+Q.skills[id][4],order.action==='skill'&&order.slot===j,disabled||unit.u.mp<Q.skills[id][1]||!!unit.u.cd[j])).join('');
+ arLayer.innerHTML='<header class="arHeader"><div class="arTitle"><small>晴川小镇 · '+(online?'真人竞技':'擂台演武')+'</small><b>赤砂原</b></div><div class="arRound"><small>回合</small><strong>'+team.round+'</strong><span id="arClock"></span></div>'+button('teamQuit','认输','arExit')+'</header><main class="arField">'+arLand()+'<div class="arBanner">'+(submitted?'等待对方下达指令':'点击战场人物或宠物选择目标')+'</div>'+foes.map((v,i)=>arUnit(v,i,true,foes.length,submitted)).join('')+mine.map((v,i)=>arUnit(v,i,false,mine.length,submitted)).join('')+'<div class="arEffects"></div><div class="arBattleLog">'+(team.trace.length?arEsc(team.trace.at(-1)[1])+' · '+team.trace.at(-1)[2]+'伤害':'双方列阵，战斗开始')+'</div></main><footer class="arDock"><div class="arParty">'+mine.map((v,i)=>button('teamUnit:'+i,'<span>'+arActor(v,false)+'</span><b>'+arEsc(v.name)+'</b><small>'+(!v.u.hp?'倒地':arenaReady[i]?'✓ 已就绪':i===arenaUnit?'指令中':'待命')+'</small>','arPartyUnit'+(i===arenaUnit?' active':''),submitted||!v.u.hp)).join('')+'</div><div class="arCurrent"><div><b>'+arEsc(unit.name)+'</b><small>生命 '+unit.u.hp+'/'+unit.p.b.hp+' · 法力 '+unit.u.mp+'/'+unit.p.b.mp+'</small></div><div><small>当前指令 '+arLabel(order)+'</small><b>目标 '+arEsc(foes[order.target]?.name||'自动')+'</b></div></div><div class="arCommands">'+cmd('teamAttack','攻击','普通攻击',order.action==='attack',disabled)+cmd('teamGuard','防御','护盾 / 回蓝',order.action==='guard',disabled)+skills+'</div><div class="arBottom">'+button('teamAuto','智能配招','arMinor',submitted)+button('teamReady','确定当前单位','arMinor',disabled)+button('teamSubmit',submitted?'等待对方':'开始回合 · '+ready+'/'+alive+' 就绪','arSubmit',submitted)+'</div></footer>';
+ clearInterval(arTimer);arClock();arTimer=setInterval(arClock,350)
+}
+function arUpdate(q,hp,mp,shield){if(!q)return;const k=q.dataset.arKey,side=k[0]==='e'?1-arScene.side:arScene.side,v=arScene.team.sides[side][+k.slice(1)];q.querySelector('.arHp').style.width=Math.max(0,hp/v.p.b.hp*100)+'%';if(Number.isFinite(mp))q.querySelector('.arMp').style.width=Math.max(0,mp/v.p.b.mp*100)+'%';q.classList.toggle('fallen',hp<=0);if(shield!==undefined)q.querySelector('.arStatus').textContent=shield?'盾 '+shield:''}
+async function arAnimate(team,side,online,finish,sub=false){
+ if(!arScene||arLayer.hidden){if(finish)return finish();return arenaTeamPage(team,side,online,sub)}
+ const id=(online?zoneSession?.match:advState().arena?.teamId)+':'+team.eventRound;if(arLast===id||!team.events?.length){if(finish){arHide();return finish()}return arenaTeamPage(team,side,online,sub)}arLast=id;
+ const token=++arToken;arBusy=true;arLayer.classList.add('resolving');arLayer.querySelectorAll('button').forEach(b=>b.disabled=true);const get=(s,i)=>arLayer.querySelector('[data-ar-key="'+(s===side?'m':'e')+i+'"]');
+ for(const e of team.events){if(token!==arToken||arLayer.hidden)return;const actor=get(e.side,e.i),target=get(1-e.side,e.target),stage=arLayer.querySelector('.arField');if(!actor||!target||!stage)continue;
+ arLayer.querySelector('.arBattleLog').textContent=(e.side===side?'我方':'敌方')+' · '+e.name+(e.hit?' · '+e.hit+' 伤害':'');actor.classList.add('acting');const a=actor.getBoundingClientRect(),b=target.getBoundingClientRect(),f=stage.getBoundingClientRect(),physical=e.kind==='strike',dx=b.left-a.left,dy=b.top-a.top,visual=actor.querySelector('.arBody');
+ if(visual.animate)visual.animate(physical&&e.hit?[{transform:'translate(0,0)'},{transform:'translate('+dx*.84+'px,'+dy*.84+'px) scale(1.1)',offset:.47},{transform:'translate(0,0)'}]:[{transform:'scale(1)'},{transform:'scale(1.16) translateY(-8px)'},{transform:'scale(1)'}],{duration:550,easing:'ease-in-out'});
+ await arSleep(physical?240:160);if(token!==arToken)return;
+ const hit=document.createElement('div');hit.className='arHit '+(e.hit?'damage':e.kind==='heal'?'heal':'ward');const r=e.hit?b:a;hit.style.left=(r.left+r.width/2-f.left)+'px';hit.style.top=(r.top+r.height*.35-f.top)+'px';hit.innerHTML='<i></i><em>'+arEsc(e.hit?'-'+e.hit:e.name)+'</em>';stage.querySelector('.arEffects').append(hit);
+ if(e.hit){target.classList.add('struck');setTimeout(()=>target.classList.remove('struck'),300)}arUpdate(actor,e.hp,e.mp,e.shield);arUpdate(target,e.targetHP,undefined,e.targetShield);setTimeout(()=>hit.remove(),950);try{tone(e.hit?44:72,.12,.035)}catch{}await arSleep(365);actor.classList.remove('acting')
+ }
+ if(token!==arToken)return;arBusy=false;arLayer.classList.remove('resolving');if(finish){arHide();finish()}else arenaTeamPage(team,side,online,sub)
+}
+function arLocalFinish(team){const a=advState();if(team.winner===-1){battleRepair(a);a.arena=null;asave();awOpen('camp');toast('平局，双方没有损失')}else endDuel(team.winner===0)}
+function arenaTeamCommand(cmd){const [op,x]=cmd.split(':'),i=Number(x),online=!!zoneSession?.battle,team=online?zoneSession.battle.team:advState().arena?.ver===4?advState().arena.team:null;if(!team||!op.startsWith('team'))return false;const side=online?zoneSession.battle.side:0,submitted=online&&zoneSession.battle.submitted,mine=team.sides[side],foes=team.sides[1-side];if(arBusy)return true;
+ if(op==='teamQuit'){if(!window.confirm('认输将按战败结算，确定退出？'))return true;arHide();if(online)zoneRequest('leave');else endDuel(false);return true}if(submitted)return true;
  if(op==='teamUnit'&&Number.isInteger(i)&&mine[i]?.u.hp)arenaUnit=i;
  else if(op==='teamTarget'&&Number.isInteger(i)&&foes[i]?.u.hp)arenaOrders[arenaUnit].target=i;
  else if(op==='teamAttack')arenaOrders[arenaUnit].action='attack';
  else if(op==='teamGuard')arenaOrders[arenaUnit].action='guard';
  else if(op==='teamSkill'&&Number.isInteger(i)&&i>=0&&i<4&&mine[arenaUnit].p.slots[i]>=0){arenaOrders[arenaUnit].action='skill';arenaOrders[arenaUnit].slot=i}
- else if(op==='teamAuto')arenaOrders=Q.teamDefault(team,side);
- else if(op==='teamSubmit'){if(online){zoneSession.battle.submitted=true;arenaTeamPage(team,side,true,true);zoneRequest('turn',{round:team.round,orders:arenaOrders});return true}
- const a=advState(),r=a.arena;Q.teamRound(team,[arenaOrders,Q.teamDefault(team,1)]);asave();if(team.winner!==null){if(team.winner===-1){battleRepair(a);a.arena=null;asave();awOpen('camp');return toast('平局，双方没有损失')}return endDuel(team.winner===0)}}
+ else if(op==='teamReady'){arenaReady[arenaUnit]=true;const n=mine.findIndex((v,j)=>v.u.hp&&!arenaReady[j]);if(n>=0)arenaUnit=n}
+ else if(op==='teamAuto'){arenaOrders=Q.teamDefault(team,side);arenaReady=mine.map(v=>!!v.u.hp)}
+ else if(op==='teamSubmit'){if(online){zoneSession.battle.submitted=true;arenaTeamPage(team,side,true,true);zoneRequest('turn',{round:team.round,orders:arenaOrders});return true}Q.teamRound(team,[arenaOrders,Q.teamDefault(team,1)]);asave();arAnimate(team,0,false,team.winner!==null?()=>arLocalFinish(team):null);return true}
  arenaTeamPage(team,side,online,false);return true
 }
 
@@ -47,7 +80,7 @@ function joinZone(preference){
  zoneRequest('join')
 }
 function zoneEnd(){
- clearTimeout(zoneSession?.timer);zoneSession=null;
+ arHide();clearTimeout(zoneSession?.timer);zoneSession=null;
  try{localStorage.removeItem(zoneKey)}catch{}
 }
 function zoneResult(z,r){
@@ -77,11 +110,11 @@ async function zoneRequest(op,against){
   if(!res.ok)throw Error();
   const result=await res.json();
   if(z!==zoneSession)return;
-  if(result.result)return zoneResult(z,result.result);
+  if(result.result){const f=result.result;if(arBusy){z.final=f;return}if(f.team&&arScene){arAnimate(f.team,f.side,true,()=>zoneResult(z,f));return}return zoneResult(z,f)}
   if(result.left||result.expired){
    zoneEnd();aarpage();return toast(result.expired?'临时房间已失效，请重新进入':'已离开真人战斗区')
   }
-  z.fail=0;if(result.battle){z.match=result.battle.match;z.battle=result.battle;const k=JSON.stringify([result.battle.team.round,result.battle.submitted,result.battle.team.winner]);if(z.view!==k){z.view=k;arenaTeamPage(result.battle.team,result.battle.side,true,result.battle.submitted)}return}z.others=result.nearby;
+  z.fail=0;if(result.battle){z.match=result.battle.match;z.battle=result.battle;const k=JSON.stringify([result.battle.team.round,result.battle.submitted,result.battle.team.winner]);if(z.view!==k&&!arBusy){z.view=k;const t=result.battle.team;if(arScene&&t.round>arScene.team.round)arAnimate(t,result.battle.side,true,null,result.battle.submitted);else arenaTeamPage(t,result.battle.side,true,result.battle.submitted)}return}z.others=result.nearby;
   if(result.miss)toast('对方已离开或正在战斗');
   const view=JSON.stringify([result.self,result.nearby]);
   if(z.view!==view||!$('#zoneList')){
@@ -98,7 +131,7 @@ async function zoneRequest(op,against){
   clearTimeout(timeout);z.pending=false;
   if(zoneSession===z){
    if(z.next){const n=z.next;z.next=null;zoneRequest(...n)}
-   else z.timer=setTimeout(()=>zoneRequest('poll'),2600)
+   else z.timer=setTimeout(()=>{if(z.final&&!arBusy){const f=z.final;z.final=null;zoneResult(z,f)}else zoneRequest('poll')},arBusy?800:2600)
   }
  }
 }

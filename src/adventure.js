@@ -278,7 +278,7 @@ function autoStep(a,r,dt){
   aw.delay=1.25;
  }
 }
-function advPage(){const a=advState();if(a.arena?.ver===4&&a.arena.enemy)return arenaTeamPage(a.arena.team,0,false);awOpen(a.run?'mine':a.arena?.enemy?'arena':'camp')}
+function advPage(){const a=advState();if(a.arena?.ver===4&&a.arena.enemy){if(a.arena.team.winner!==null)return arLocalFinish(a.arena.team);return arenaTeamPage(a.arena.team,0,false)}awOpen(a.run?'mine':a.arena?.enemy?'arena':'camp')}
 function abattle(){advPage()}
 function amountPage(){
  const a=advState(),on=a.mount&&a.mountUntil>S.day;custom('坐骑驿站',atabs('advMount')+'<div class="advFurnace">♞ '+(a.mount?amounts[a.mount-1][0]:'尚未拥有坐骑')+' · '+(on?'剩余 '+(a.mountUntil-S.day)+'天':'休眠 / 待唤醒')+'</div>'+strip(btn('advPill','灵丹 · 40金币 / 7天','good',!a.mount||S.money<40),btn('advRide',a.riding&&on?'下坐骑':'骑乘','good',!on))+amounts.map(([n,p,s],i)=>row('gold',n,'移速 '+Math.round(s*100)+'% · '+p+'金币'+(i===2?' · 星陨晶×2 + 核心×1':''),btn('advMountBuy:'+(i+1),a.mount===i+1?'已拥有':'购买','good',a.mount===i+1||S.money<p||(i===2&&(a.mat[6]<2||a.mat[7]<1))))).join('')+hint('灵丹可延长有效期，每颗7个游戏日。到期自动休眠，步行速度恢复，不自动扣款。'))

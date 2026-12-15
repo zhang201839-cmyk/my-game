@@ -6,7 +6,7 @@ function fighter(v){if(!v||!integer(v.xp,Q.xpAt(100))||!integer(v.kills,Number.M
  const {xp,kills,traits,gear,slots}=v,a={xp,kills,traits,gear,slots};a.b=Q.stats(a);a.pets=(Array.isArray(v.pets)?v.pets:[]).filter((i,j,arr)=>integer(i,9)&&arr.indexOf(i)===j).slice(0,9);return a}
 function transfer(w,l){const xp=Math.min(Q.xpRisk(l.fighter.xp),Q.xpAt(100)-w.fighter.xp),item=Q.lootOptions(l.fighter)[0];return w.wantXP&&xp?{xp}:item||(xp?{xp}:null)}
 function summary(p){return {id:p.id,lv:Q.level(p.fighter.xp),hp:p.fighter.b.hp,atk:p.fighter.b.attack}}
-function finish(m,w,now){if(m.done)return;m.done=true;const loot=w<0?null:transfer(m.pair[w],m.pair[1-w]);m.pair.forEach((p,i)=>{p.expires=now+retention;p.result={match:m.id,opponent:m.pair[1-i].id,side:i,won:w<0?null:i===w,loot,trace:m.team.trace};delete p.battle})}
+function finish(m,w,now){if(m.done)return;m.done=true;const loot=w<0?null:transfer(m.pair[w],m.pair[1-w]);m.pair.forEach((p,i)=>{p.expires=now+retention;p.result={match:m.id,opponent:m.pair[1-i].id,side:i,won:w<0?null:i===w,loot,trace:m.team.trace,team:m.team};delete p.battle})}
 function advance(m,now){if(m.done)return;if(m.orders.every(Boolean)||now>=m.deadline){Q.teamRound(m.team,m.orders.map((q,i)=>q||Q.teamDefault(m.team,i)));if(m.team.winner!==null)finish(m,m.team.winner,now);else{m.orders=[null,null];m.deadline=now+turnMs}}}
 function orders(v,team,side){if(!Array.isArray(v)||v.length!==team.sides[side].length)return null;return v.map(q=>({action:['attack','skill','guard'].includes(q?.action)?q.action:'attack',slot:integer(q?.slot,3)?q.slot:-1,target:integer(q?.target,9)?q.target:0}))}
 module.exports=function frontier(req,res){

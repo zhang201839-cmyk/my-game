@@ -137,7 +137,7 @@ const QuestCombat = (() => {
     const base={xp:a.xp,kills:a.kills,gear:a.gear.map(r=>r.slice()),traits:a.traits.slice(),slots:a.slots.slice(),b:stats(a,0,0)},lv=level(a.xp);
     return [{name,pet:-1,p:base,u:state(base.b)},...ids.filter((id,i)=>Number.isInteger(id)&&teamPets[id]&&ids.indexOf(id)===i).slice(0,9).map(id=>{
       const q=teamPets[id],amp=1+.2*rank(a,9),b={hp:Math.round(45+lv*5+q[1]*1.7),mp:24+lv,attack:Math.round((q[1]+lv)*amp),armor:Math.round(lv/2+q[2]),magic:Math.round((q[2]+lv*1.3)*amp),pet:0};
-      return {name:q[0],pet:id,p:{b,traits:[],slots:[0,-1,-1,-1]},u:state(b)}
+      return {name:q[0],pet:id,p:{b,traits:[],slots:[[5,1],[0,5],[5,8],[3,5],[1,9],[0,3],[6,0],[7,8],[5,4],[3,4]][id].concat([-1,-1])},u:state(b)}
     })]
   }
   function teamCreate(a,b,idsA=[],idsB=[],names=['我方角色','对方角色']){
@@ -146,7 +146,7 @@ const QuestCombat = (() => {
   function teamDefault(t,side){return t.sides[side].map((q,i)=>{const enemies=t.sides[1-side],target=enemies.findIndex(x=>x.u.hp>0),slot=pick(q.p,q.u,enemies[Math.max(0,target)].u);return {action:slot>=0?'skill':'attack',slot,target:Math.max(0,target)}})}
   function teamRound(t,orders=[]){
     if(t.winner!==null)return t;
-    const list=[];for(let side=0;side<2;side++)t.sides[side].forEach((q,i)=>list.push({side,i,speed:q.pet<0?100+level(q.p.xp):75+q.p.b.attack/5}));
+    t.events=[];const list=[];for(let side=0;side<2;side++)t.sides[side].forEach((q,i)=>list.push({side,i,speed:q.pet<0?100+level(q.p.xp):75+q.p.b.attack/5}));
     list.sort((a,b)=>b.speed-a.speed||((a.side+t.round)%2)-((b.side+t.round)%2)||a.i-b.i);
     for(const {side,i} of list){
       const q=t.sides[side][i],enemies=t.sides[1-side];if(!q.u.hp||!enemies.some(x=>x.u.hp>0))continue;
@@ -154,12 +154,12 @@ const QuestCombat = (() => {
       let e;
       if(cmd.action==='guard'&&!q.u.stun){q.u.cd=q.u.cd.map(n=>Math.max(0,n-1));q.u.shield=Math.min(Math.ceil(q.p.b.hp*.6),q.u.shield+Math.ceil(q.p.b.hp*.18));q.u.mp=Math.min(q.p.b.mp,q.u.mp+3);e={name:'防御',hit:0}}
       else{const slot=cmd.action==='skill'&&Number.isInteger(cmd.slot)&&cmd.slot>=0&&cmd.slot<4?cmd.slot:-1;e=act(q.p,q.u,target.p,target.u,slot)||act(q.p,q.u,target.p,target.u,-1)}
-      if(e)t.trace.push([side,q.name+' · '+e.name+(e.hit?' → '+target.name:''),e.hit,t.sides[side][0].u.hp,t.sides[1-side][0].u.hp,q.u.mp]);
+      if(e){t.trace.push([side,q.name+' · '+e.name+(e.hit?' → '+target.name:''),e.hit,t.sides[side][0].u.hp,t.sides[1-side][0].u.hp,q.u.mp]);t.events.push({side,i,target:k,name:e.name,kind:e.kind||'ward',hit:e.hit,hp:q.u.hp,mp:q.u.mp,shield:q.u.shield,targetHP:target.u.hp,targetShield:target.u.shield})}
     }
     const alive=t.sides.map(side=>side.some(q=>q.u.hp>0));
     if(!alive[0]||!alive[1])t.winner=alive[0]?0:alive[1]?1:-1;
     else if(t.round>=40){const score=t.sides.map(side=>side.reduce((n,q)=>n+q.u.hp,0)/side.reduce((n,q)=>n+q.p.b.hp,0));t.winner=score[0]===score[1]?-1:score[0]>score[1]?0:1}
-    t.round++;t.trace=t.trace.slice(-240);return t
+    t.eventRound=t.round;t.round++;t.trace=t.trace.slice(-240);return t
   }
 
   return {tiers,gates,talents,skills,values,cost,maxValue,xpAt,level,points,rank,total,stats,xpRisk,lootOptions,state,pick,act,match,teamPets,teamCreate,teamRound,teamDefault};
