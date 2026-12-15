@@ -3865,7 +3865,7 @@ const storyNPC=[{"name":"林夏","job":"花店店主","intro":"鲜花后面，�
  if(motor)return;
  if(zoneSession)return zoneCommand(cmd);
  if(cmd==='testOn'||cmd==='testOff'){toast('正式服已关闭金币测试');return page('settings')}
- if(!S.crime&&/^field:\d+$/.test(cmd)){const i=Number(cmd.split(':')[1]);if(i>=0&&i<6){ftState().sel=i;return lifePlusCommand('farm')}}
+ if(!S.crime&&/^field:[0-9]+$/.test(cmd)){const i=Number(cmd.split(':')[1]);if(i>=0&&i<6){ftState().sel=i;return lifePlusCommand('farm')}}
  if(lifePlusCommand(cmd))return;
  if(warehouseCommand(cmd))return;
  if(testMode&&['export','import','loadNow','newgame'].includes(cmd)){toast('请先退出测试模式，再操作正式存档');return}
