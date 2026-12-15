@@ -751,7 +751,7 @@ function petPage(kind){tickLife();let p=life().pet,html='';
  if(kind==='adopt')html=scene(kind,'宠物商店')+(p?hint('已有一只宠物。'):strip(btn('adoptPet:0','领养猫 · 300','good'),btn('adoptPet:1','领养狗 · 450','good')));
  else if(kind==='vet')html=scene(kind,'宠物医院')+hint(p?(p.sick?'宠物生病，需要诊疗。游戏诊断：'+(['身体不适','营养不足','卫生问题','环境不适'][p.ill]||'身体不适'):'宠物当前没有疾病。'):'请先领养宠物。')+strip(btn('healPet','治疗 · 160','good',!p||!p.sick));
  else html=scene('pets','宠物房')+(p?row('heart',p.type+(p.sick?' · 生病':' · 健康'),'饱食 '+p.food+'/100 · 健康 '+p.health+'/100 · 心情 '+p.mood+'/100 · 清洁 '+p.clean+'/100',btn('feedPet','喂食','good')+btn('playPet','陪玩')+btn('washPet','清洁')):hint('还没有宠物，去宠物商店领养。'));
- custom(kind==='vet'?'宠物医院':kind==='adopt'?'宠物商店':'我的宠物',html+strip(btn('pets','宠物房'),btn('adopt','宠物商店'),btn('vet','宠物医院')));
+ custom(kind==='vet'?'宠物医院':kind==='adopt'?'宠物商店':'我的宠物',html+strip(btn('pets','宠物房'),btn('adopt','宠物商店'),btn('vet','宠物医院'),btn('advPet','战斗宠物','good')));
 }
 function custody(){
  let l=life(),total=S.crime===2?5:1;
@@ -1068,7 +1068,7 @@ dispatch=function(cmd){
  // V8.7: a single reliable touch-friendly directory and visible release identifier.
 
  const directoryGroups=[
- ['矿洞战备','bag',[['adv','gold','矿洞探险','挖矿、小怪与BOSS'],['advShop','market','装备商店','武器、防具、弹药与回血药'],['advGear','bag','战备仓库','装备切换、矿物出售'],['advForge','work','制造炉','四档装备制造'],['advArena','badge','PVP竞技场','回合制本地模拟'],['advMount','heart','坐骑驿站','七日灵丹']]],
+ ['矿洞战备','bag',[['adv','gold','矿洞探险','挖矿、小怪与BOSS'],['advShop','market','装备商店','武器、防具、弹药与回血药'],['advGear','bag','战备仓库','装备切换、矿物出售'],['advForge','work','制造炉','四档装备制造'],['advArena','badge','PVP竞技场','回合制本地模拟'],['advMount','heart','坐骑驿站','七日灵丹'],['advPet','heart','战斗宠物','四档八种战斗伙伴']]],
  ['家庭生活','home00',[['enterHome','home00','回家','进入客厅与房间'],['homeManage','key','房屋管理','装修与家庭'],['estate','villa0','房产交易','买房、搬家、出租'],['butler','p50','家政管家','雇佣与卫生'],['pets','heart','我的宠物','喂食、陪伴、健康'],['site:adopt','shop','宠物商店','领养猫狗'],['site:vet','heart','宠物医院','诊断与治疗'],['dailyLife','p00','人物状态','饱食、卫生、健康']]],
  ['商店消费','market',[['site:goods','market','综合百货','购买生活道具'],['inventoryLife','bag','道具背包','使用或出售'],['market','seed','杂货铺','种子与食物'],['sell','gold','出售物品','回收商品'],['site:dine','bread','河畔餐厅','点餐与用餐'],['site:hotel','villa1','白帆酒店','住宿与经营'],['site:clinic','heart','社区诊所','人物治疗'],['site:bank','gold','晴川银行','存款与取款']]],
  ['商业经营','work',[['work','work','产业管理','公司、餐馆、KTV'],['build','build','建筑开发','购买地块建设'],['hall','hall','镇公所','工作和委托'],['farm','farm','我的菜园','种植和收获'],['ranch','barn','牧场','照顾羊群'],['mill','mill','风车磨坊','加工与工作'],['site:hotel','villa1','经营酒店','库存、员工、营业'],['questsLife','book','经营委托','多阶段任务']]],
@@ -1082,7 +1082,7 @@ dispatch=function(cmd){
  const [name,_,links]=directoryGroups[directoryIndex],l=life();
  const tabsHtml='<div class="hubTabs">'+directoryGroups.map(([n,img],i)=>button('hubTab:'+i,icon(img,22)+'<span>'+n+'</span>','hubTab'+(directoryIndex===i?' selected':''),false,n)).join('')+'</div>';
  const cards=links.map(([cmd,img,label,desc])=>button(cmd,'<span class="hubIcon">'+icon(img,32)+'</span><span class="hubText"><strong>'+label+'</strong><small>'+desc+'</small></span><span class="hubArrow">›</span>','hubCard',false,label)).join('');
- custom('晴川小镇 · 全部功能','<div class="hubIntro"><div><strong>今天想做什么？</strong><small>第 '+S.day+' 天 · '+clock()+'</small></div><span class="hubVersion">v9.1.0</span></div><div class="hubVitals">'+[['健康',l.health],['饱食',l.hunger],['卫生',l.hygiene],['娱乐',l.fun]].map(([n,v])=>'<div><small>'+n+'</small><b>'+v+'</b><span><i style="width:'+v+'%"></i></span></div>').join('')+'</div>'+tabsHtml+'<h3 class="hubSection">'+name+'</h3><div class="lifeDirectoryGrid">'+cards+'</div>');
+ custom('晴川小镇 · 全部功能','<div class="hubIntro"><div><strong>今天想做什么？</strong><small>第 '+S.day+' 天 · '+clock()+'</small></div><span class="hubVersion">v9.2.0</span></div><div class="hubVitals">'+[['健康',l.health],['饱食',l.hunger],['卫生',l.hygiene],['娱乐',l.fun]].map(([n,v])=>'<div><small>'+n+'</small><b>'+v+'</b><span><i style="width:'+v+'%"></i></span></div>').join('')+'</div>'+tabsHtml+'<h3 class="hubSection">'+name+'</h3><div class="lifeDirectoryGrid">'+cards+'</div>');
  $('#modal').classList.add('hubModal');
  }
  const directoryDispatch=dispatch;
