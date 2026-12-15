@@ -657,7 +657,7 @@ document.addEventListener('click',e=>{
 $('#load').onchange=async e=>{
   const file=e.target.files[0];if(!file)return;
   e.target.value='';
-  if(file.size>20000)return toast('文件过大，请选择游戏存档');
+  if(file.size>100000)return toast('文件过大，请选择游戏存档');
   loading=await file.text();page('confirmLoad');
 };
 if(S.crime)page('custody');
@@ -677,6 +677,7 @@ function normalize(v){
  x.car=clampLife(v.car,4);x.fuel=x.car?clampLife(v.fuel,100):0;x.carCondition=x.car?clampLife(v.carCondition,100):0;x.carX=Number.isInteger(v.carX)?Math.max(-1100,Math.min(2650,v.carX)):510;x.carY=Number.isFinite(v.carY)?clamp(Math.round(v.carY),Math.min(275,ceiling(x.carX)+18),Math.max(275,floorLimit(x.carX)-8)):275;x.carFacing=['up','down','left','right'].includes(v.carFacing)?v.carFacing:'right';x.driveCount=clampLife(v.driveCount,1000000);x.mileage=clampLife(v.mileage,1000000000);x.deliveryDay=clampLife(v.deliveryDay,S.day);x.outfit=!!v.outfit;x.decor=x.decor.map((_,i)=>clampLife(v.decor?.[i],5));
  x.adventure=v.adventure;
  x.family=familyNormalize(v.family);
+ x.story=storyNormalize(v.story);
  x.tv=v.tv===undefined?1:clampLife(v.tv,3);
  x.freelanceDay=clampLife(v.freelanceDay,S.day);
  x.fabric=x.fabric.map((_,i)=>clampLife(v.fabric?.[i],3));
@@ -735,7 +736,7 @@ const scene=(kind,detail='')=>'<i hidden data-setting="'+kind+'" data-detail="'+
 const homeNames=['晴川老宅',...houses];const domesticIds=[0,1,2,3,4,19,20,21,22];const dirtyIndex=i=>residenceView*9+domesticIds.indexOf(i);const dirtyLevel=i=>life().dirty[dirtyIndex(i)]||0;const dirtyWord=n=>n>=75?'非常脏':n>=45?'脏乱':n>=20?'有灰尘':'干净';
 const nav=(list,selected=-1)=>'<div class="life-nav">'+list.map(i=>btn('room:'+i,rooms[i][0],i===selected?'good roomSelected':'')).join('')+'</div>';
 function add(html,prepend=true){$('#body').insertAdjacentHTML(prepend?'afterbegin':'beforeend',html)}
-function custom(title,html,roomIndex=null){menu='life';param=0;keys.clear();route=[];$('#modal').classList.remove('wide','hubModal');$('#heading').innerHTML=(S.crime?icon('badge',28):button('lifeDirectory',icon('market',23),'close',false,'全部功能'))+'<span class="screenTitle">'+title+'</span><small>'+icon('gold',22)+goldLabel()+'</small>'+button('close','×','close',false,'关闭');$('#body').innerHTML=html;$('#veil').hidden=false;$('#body').scrollTop=0;setWorld(roomIndex)}
+function custom(title,html,roomIndex=null){menu='life';param=0;keys.clear();route=[];$('#modal').classList.remove('wide','hubModal');$('#heading').innerHTML=(S.crime?icon('badge',28):button('lifeDirectory',icon('market',23),'close',false,'全部功能'))+'<span class="screenTitle">'+title+'</span><small>'+icon('gold',22)+goldLabel()+'</small>'+button('close','×','close',false,'关闭');$('#body').innerHTML=html;$('#veil').hidden=false;$('#body').scrollTop=0;setWorld(roomIndex);if(inside&&/家庭|备孕|宝宝|产检|剧情|对话/.test(title))showSheet()}
 function room(i,entering=false){
  if(!rooms[i])return;
  const [name,kind]=rooms[i];
@@ -1133,6 +1134,8 @@ dispatch=function(cmd){
   save();hud();familyPage();return true
  }
 
+ // @STORY_DATA@
+ // @STORY_ENGINE@
  // V8.7: a single reliable touch-friendly directory and visible release identifier.
 
  const directoryGroups=[
@@ -1141,7 +1144,7 @@ dispatch=function(cmd){
  ['商店消费','market',[['site:goods','market','综合百货','购买生活道具'],['inventoryLife','bag','道具背包','使用或出售'],['market','seed','杂货铺','种子与食物'],['sell','gold','出售物品','回收商品'],['site:dine','bread','河畔餐厅','点餐与用餐'],['site:hotel','villa1','白帆酒店','住宿与经营'],['site:clinic','heart','社区诊所','人物治疗'],['site:bank','gold','晴川银行','存款与取款']]],
  ['商业经营','work',[['work','work','产业管理','公司、餐馆、KTV'],['build','build','建筑开发','购买地块建设'],['hall','hall','镇公所','工作和委托'],['farm','farm','我的菜园','种植和收获'],['ranch','barn','牧场','照顾羊群'],['mill','mill','风车磨坊','加工与工作'],['site:hotel','villa1','经营酒店','库存、员工、营业'],['questsLife','book','经营委托','多阶段任务']]],
  ['交通探索','scroll',[['site:dealer','gold','汽车销售','四款汽车'],['myCar','key','我的车辆','驾驶、油量、车况'],['site:garage','work','加油维修','车辆维护'],['carDelivery','bag','运输委托','驾驶配送赚金币'],['fish','fish','钓鱼','抛竿和收竿'],['lake','sail','月牙湖','野餐和休闲'],['travel','scroll','世界地图','浏览各个区域']]],
- ['社交剧情','heart',[['heart','heart','居民社交','对话、礼物、关系'],['questsLife','book','多阶段委托','任务与奖励'],['guide','scroll','新手任务','游戏进度'],['book','book','手账','订单和成就'],['police','badge','晴川警局','案件调查'],['site:court','hall','晴川法院','法庭参观'],['site:prison','station','晴川监狱','监区探访'],['traveler','p80','旅商剧情','小镇故事']]],
+ ['社交剧情','heart',[['storyResidents','heart','全体居民深度对话','专属话题、记忆与信任'],['heart','heart','居民社交','对话、礼物、关系'],['questsLife','book','故事手账','五条主线、证据与多结局'],['guide','scroll','新手任务','游戏进度'],['book','book','手账','订单和成就'],['police','badge','晴川警局','案件调查'],['site:court','hall','晴川法院','法庭参观'],['site:prison','station','晴川监狱','监区探访'],['traveler','p80','旅商剧情','小镇故事']]],
  ['设置存档','gear',[['summary','gold','资产统计','查看经营记录'],['settings','gear','设置与存档','导入、导出、设置'],['sound','music','音乐开关','切换背景音乐'],['rest','moon','结束今天','推进游戏日期']]]
  ];
  let directoryIndex=0;
@@ -1150,7 +1153,7 @@ dispatch=function(cmd){
  const [name,_,links]=directoryGroups[directoryIndex],l=life();
  const tabsHtml='<div class="hubTabs">'+directoryGroups.map(([n,img],i)=>button('hubTab:'+i,icon(img,22)+'<span>'+n+'</span>','hubTab'+(directoryIndex===i?' selected':''),false,n)).join('')+'</div>';
  const cards=links.map(([cmd,img,label,desc])=>button(cmd,'<span class="hubIcon">'+icon(img,32)+'</span><span class="hubText"><strong>'+label+'</strong><small>'+desc+'</small></span><span class="hubArrow">›</span>','hubCard',false,label)).join('');
- custom('晴川小镇 · 全部功能','<div class="hubIntro"><div><strong>今天想做什么？</strong><small>第 '+S.day+' 天 · '+clock()+'</small></div><span class="hubVersion">v9.4.1</span></div><div class="hubVitals">'+[['健康',l.health],['饱食',l.hunger],['卫生',l.hygiene],['娱乐',l.fun]].map(([n,v])=>'<div><small>'+n+'</small><b>'+v+'</b><span><i style="width:'+v+'%"></i></span></div>').join('')+'</div>'+tabsHtml+'<h3 class="hubSection">'+name+'</h3><div class="lifeDirectoryGrid">'+cards+'</div>');
+ custom('晴川小镇 · 全部功能','<div class="hubIntro"><div><strong>今天想做什么？</strong><small>第 '+S.day+' 天 · '+clock()+'</small></div><span class="hubVersion">v9.5.0</span></div><div class="hubVitals">'+[['健康',l.health],['饱食',l.hunger],['卫生',l.hygiene],['娱乐',l.fun]].map(([n,v])=>'<div><small>'+n+'</small><b>'+v+'</b><span><i style="width:'+v+'%"></i></span></div>').join('')+'</div>'+tabsHtml+'<h3 class="hubSection">'+name+'</h3><div class="lifeDirectoryGrid">'+cards+'</div>');
  $('#modal').classList.add('hubModal');
  }
  function beginGoldTest(){
@@ -1173,6 +1176,7 @@ dispatch=function(cmd){
  if(!S.crime&&cmd==='startDrive')return startDrive();
  if(!S.crime&&cmd==='close'&&inside&&inside.sheet)return hideSheet();
  if(S.crime)return directoryDispatch(cmd);
+  if(storyCommand(cmd))return;
   if(familyCommand(cmd))return;
   if(familyActive()&&/^(date|propose|breakfast)(:|$)/.test(cmd))return toast('此关系属于原主角，请先切回主角');
   if(advCommand(cmd))return;
