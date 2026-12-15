@@ -520,7 +520,7 @@ aside{gap:7px;right:max(10px,env(safe-area-inset-right))}
 .qPath .open{background:#f3d294;color:#3b2d1a}
 .qLoot{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.qLoot span{font-size:13px;padding:7px 10px;border-radius:7px}
 @media(max-width:430px){.qLine{gap:8px;padding:10px 8px}.qLine .rune{width:30px;height:30px}#body .qPage .qLine .action{font-size:12px;padding:6px}.qHero{padding:10px}.qHero b{font-size:16px}}
-@media(min-width:760px) and (min-height:521px){#adventureWorld{padding-inline:calc((100% - min(100%,610px))/2 + 10px)}}
+@media(min-width:760px) and (min-height:521px){#adventureWorld{padding-inline:12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,32%);grid-template-rows:48px 64px 1fr 44px}#adventureWorld .awStage{grid-column:1;grid-row:1/5}#adventureWorld .awHead{grid-column:2;grid-row:1}#adventureWorld #awVitals{grid-column:2;grid-row:2}#adventureWorld .awFoot{grid-column:2;grid-row:3;align-self:center}#adventureWorld #awLog{grid-column:2;grid-row:4}}
 @media(max-height:520px) and (min-width:600px){#adventureWorld{grid-template-columns:1fr min(49%,395px);grid-template-rows:43px 56px 1fr 35px;padding:4px;gap:4px}#adventureWorld .awHead{grid-column:2;grid-row:1}#adventureWorld .awStage{grid-row:1/5}#adventureWorld #awVitals{grid-column:2;grid-row:2}#adventureWorld #awLog{grid-column:2;grid-row:4;font-size:11px;height:34px}#adventureWorld .awFoot{align-self:center}#adventureWorld #awActions button{min-height:34px;font-size:11px}#adventureWorld #awActions .cast{min-height:48px}.cast .rune{width:21px;height:21px}}
 .gearNav:has([data-do=advBooks]){grid-template-columns:repeat(5,minmax(0,1fr))}
 </style>
@@ -580,10 +580,11 @@ for(const [k,n] of fields){
 }
 if(offset!==memory.length)throw Error('存档结构不一致');
 const saveKey='qingchuan.8', defaults={name:'小满',sound:false};
+let farmDaily=()=>0;
 let prefs={...defaults},saved=true;
 const testBackupKey='qingchuan.8.testBackup',testGold=100000000,testMoneyOffset=fields.slice(0,fields.findIndex(([k])=>k==='money')).reduce((n,f)=>n+f[1],0);
 let testMode=false;try{testMode=!!localStorage.getItem(testBackupKey)}catch{}
-const testBalance=()=>{if(testMode)memory[testMoneyOffset]=testGold};
+const testBalance=()=>{}; // Production economy never grants test gold.
 const goldLabel=()=>testMode?'∞ 测试':coins(S.money);
 function snapshot(){return JSON.stringify({town:[...memory],...prefs})}
 function restore(s){
@@ -1240,12 +1241,12 @@ function page(which,idx=0){
       break;
     case 'farm':
       title='我的菜园';mark='farm';
-      html=hint(stat()+(C.weather(S.day)?'　·　雨天自动浇水':'　·　每天浇水，睡醒后生长'));
+      html=hint(stat()+(C.weather(S.day)?'　·　雨天自动浇水':'　·　每天浇水，睡醒后生长')+' · 今日收菜 '+farmDaily()+'/3（现实日期）');
       html+='<h3>选择种子</h3>'+grid(crops.map((n,k)=>btn('seed:'+k,icon(icons[k+3],34)+n+' × '+a[k]+'<small>'+ (k+1)+' 天成熟</small>','cell'+(k===choice?' selected':''))));
       html+='<h3>点击地块播种、浇水或收获</h3>'+grid([0,3,1,4,2,5].map(k=>{
         let v=S.plots[k],j=v%10-1,wet=S.water[k]||C.weather(S.day),f=v>=10;
         let info=!v?'播种'+crops[choice]:!f?'收获 × 4':(wet?'已浇水':'浇水')+' · 还需 '+Math.floor(v/10)+' 天';
-        return btn('field:'+k,icon(v?'crop'+j+(f?(v<20?1:0):2):'seed',35)+(v?crops[j]:'空地')+'<small>'+info+'</small>','cell'+(v&&!f?' good':''),!!(wet&&f));
+        return btn('field:'+k,icon(v?'crop'+j+(f?(v<20?1:0):2):'seed',35)+(v?crops[j]:'空地')+'<small>'+info+'</small>','cell'+(v&&!f?' good':''),!!(wet&&f)||!!(v&&!f&&farmDaily()>=3));
       }));
       html+=strip(btn('market','买种子'),btn('sell','卖菜'),btn('goto:549:293','前往菜园'));
       break;
@@ -1355,7 +1356,7 @@ function page(which,idx=0){
     case 'settings':
       title='游戏设置 · v10.0.0';mark='gear';
       html=strip('<input id="nickname" aria-label="昵称" maxlength="5" value="'+prefs.name+'">',btn('rename','改名'),btn('sound',prefs.sound?'音乐开':'音乐关'));
-      html+='<h3>无限金币测试</h3>'+row('gold',testMode?'测试模式已开启 · 无限金币':'测试模式未开启',testMode?'退出后恢复开启前的全部存档，测试购买、经验等不会保留。':'开启时备份正常存档，金币自动补足至1亿，退出后恢复原进度。',btn(testMode?'testOff':'testOn',testMode?'退出测试':'开启无限金币','good'));
+      html+=hint('正式服已关闭无限金币测试。旧测试存档将在启动时恢复。');
       html+='<h3>存档</h3>'+hint(saved?'进度自动保存在当前浏览器。更换设备或移动文件前请先导出存档。':'浏览器未能保存进度，请导出存档。')+strip(btn('export','导出存档','good'),btn('import','导入存档'),btn('reset','重新开始'));
       html+='<h3>晴川小镇 · 操作说明</h3>'+hint('左右拖动可浏览全境，点地面行走，点建筑和人物互动。按 M 打开地图，空格定位角色。室内点击闪光的家具，或从房间切换位置。开车时长按左右箭头行驶，按 P 停车。可用 WASD 或方向键移动，数字 1–7 打开工具，Esc 关闭。时间随行动推进，晚上 23:00 后请休息。')+strip(btn('travel','地图直达'),btn('hall','打工赚钱'),btn('fullscreen','切换全屏'));break;
     case 'reset':case 'confirmLoad':
@@ -1507,6 +1508,7 @@ function normalize(v){
  x.rentDates=x.rentDates.map((_,i)=>v.rentDates?.[i]===undefined?S.day:Math.max(1,Math.min(S.day,clampLife(v.rentDates[i],1000000000))));
  x.car=clampLife(v.car,4);x.fuel=x.car?clampLife(v.fuel,100):0;x.carCondition=x.car?clampLife(v.carCondition,100):0;x.carX=Number.isInteger(v.carX)?Math.max(-1100,Math.min(2650,v.carX)):510;x.carY=Number.isFinite(v.carY)?clamp(Math.round(v.carY),Math.min(275,ceiling(x.carX)+18),Math.max(275,floorLimit(x.carX)-8)):275;x.carFacing=['up','down','left','right'].includes(v.carFacing)?v.carFacing:'right';x.driveCount=clampLife(v.driveCount,1000000);x.mileage=clampLife(v.mileage,1000000000);x.deliveryDay=clampLife(v.deliveryDay,S.day);x.outfit=!!v.outfit;x.decor=x.decor.map((_,i)=>clampLife(v.decor?.[i],5));
  x.adventure=v.adventure;
+ x.economy=v.economy;
  x.family=familyNormalize(v.family);
  x.story=storyNormalize(v.story);
  x.tv=v.tv===undefined?1:clampLife(v.tv,3);
@@ -2810,7 +2812,7 @@ function petBattlePage(){const a=advState(),f=familyState(),mask=petMask(a),owne
 
 const ag=['普通','中级','高级','特级'],aslots=['枪械','刀具','头盔','胸甲','胸挂','背包','矿镐','子弹','回血药'];
 const anames=[['训练枪','巡林枪','晶核枪','星陨枪'],['铁刀','合金刀','晶刃','星陨刃'],['布面头盔','铁纹头盔','晶盾头盔','星陨头盔'],['轻型胸甲','合金胸甲','晶盾胸甲','星陨胸甲'],['布制胸挂','战术胸挂','强化胸挂','星陨胸挂'],['小型背包','旅行背包','探险背包','星陨背包'],['铁矿镐','合金矿镐','晶石矿镐','星陨矿镐']];
-const amats=['碎石','铁矿','铜矿','晶石','金条','金砖','星陨晶','遗迹核心'],aval=[3,12,22,75,160,450,0,0],aammo=[36,90,220,400],amed=[35,85,180,320];
+const amats=['碎石','铁矿','铜矿','晶石','金条','金砖','星陨晶','遗迹核心','普通矿','高级矿','金矿','特级矿'],aval=[3,12,22,75,160,450,0,0,10,30,380,10000],aammo=[36,90,220,400],amed=[35,85,180,320];
 
 const astats=Q.values,aheals=[25,45,70,100];
 const adepth=[['浅层矿道',42,8,78,12],['铜晶洞窟',118,17,228,26],['深渊晶窟',230,28,450,46],['星陨遗迹',380,42,765,70]],amounts=[['栗色小马',500,1.3],['疾风鹿',1600,1.65],['星辉灵兽',4000,2.05]];
@@ -2826,7 +2828,7 @@ function minePick(a){return a.eq[6]}
 function agrant(a,s,t,qty=1){
  if(s===7)a.ammo[t-1]=Math.min(99999,a.ammo[t-1]+20*qty);
  else if(s===8)a.med[t-1]=Math.min(99999,a.med[t-1]+qty);
- else{a.gear[s][t-1]=Math.max(0,a.gear[s][t-1]+qty);a.eq[s]=highest(a,s)}
+ else{if(qty>0){const room=Math.max(0,Math.floor((warehouseCap()-warehouseLoad())/gearCells[s])),fit=Math.min(qty,room);if(fit<qty){a.overflow[s*4+t-1]=Math.min(99999,a.overflow[s*4+t-1]+qty-fit);toast('仓库容量不足，剩余装备进入待入库')}qty=fit}a.gear[s][t-1]=Math.max(0,a.gear[s][t-1]+qty);a.eq[s]=highest(a,s)}
 }
 function freshGear(){return Array.from({length:7},()=>az(4))}
 function battleState(b,v={}){
@@ -2848,7 +2850,7 @@ function foeAt(a,r){
  return {name,traits:[],slots:[-1,-1,-1,-1],b:{hp,mp:0,attack,armor:0,magic:0,pet:0}}
 }
 function newRun(a,d,v={}){
- const r={d,s:ai(v.s,2),xp:ai(v.xp),mined:!!v.mined,loot:alist(v.loot,8,99999),round:ai(v.round),log:'已恢复探险进度',loop:false,
+ const r={d,s:ai(v.s,2),xp:ai(v.xp),mined:!!v.mined,loot:alist(v.loot,12,99999),round:ai(v.round),log:'已恢复探险进度',loop:false,
   finds:alist(v.finds,28,3),books:alist(v.books,Q.skills.length,1),kills:ai(v.kills,3)};
  r.me=battleState(stats(a),v.me||v);
  const b=foeAt(a,r).b;
@@ -2867,7 +2869,8 @@ function advState(){
  // Legacy inventories stored one bit per quality. eq is a display cache only.
  a.gear=freshGear().map((row,s)=>Array.isArray(v.gear?.[s])?alist(v.gear[s],4,Number.MAX_SAFE_INTEGER):row.map((_,i)=>Number(!!(ai(v.owned?.[s],15)&(1<<i)))));
  a.eq=a.gear.map((_,s)=>highest(a,s));
- for(const k of ['ammo','med','mat','clears'])a[k]=alist(v[k],k==='mat'?8:4,99999);
+ for(const k of ['ammo','med','mat','clears'])a[k]=alist(v[k],k==='mat'?12:4,99999);
+ a.overflow=alist(v.overflow,28,99999);
  a.traits=(Array.isArray(v.traits)?v.traits:[]).filter(i=>Number.isInteger(i)&&Q.talents[i]).slice(0,Q.points(a));
  a.known=alist(v.known,Q.skills.length,1);a.known[0]=1;
  a.books=alist(v.books,Q.skills.length,1);if(!v.known)a.books[1]=1;
@@ -2882,14 +2885,13 @@ function minePlan(a,d){
  if(a.arena)reason='战斗区还有未结束的对局，请先结算';
  else if(advLv(a)<depthReq[d])reason='需要 Lv.'+depthReq[d]+'（当前 Lv.'+advLv(a)+'）';
  else if(S.money<fee+price)reason='金币不足，还需 '+(fee+price-S.money)+' 金币';
- else if(S.energy<5)reason='体力不足，需要5点体力';
- else if(S.minute+minutes>1380)reason='时间不足，今晚请先休息';
+ else if(buy&&!warehouseRoom(6))reason='仓库空间不足，先购买箱子';
  return {pick:pick||1,buy,fee,price,minutes,reason}
 }
 function mineEnter(d){
  const a=advState();if(a.run)return abattle();if(!Number.isInteger(d)||d<0||d>=adepth.length)return advPage();
  const p=minePlan(a,d);if(p.reason){toast(p.reason);return advPage()}
- if(!spend(p.fee+p.price,p.minutes,5))return advPage();
+ if(!repairReady()||!spend(p.fee+p.price,0,0))return advPage();
  if(p.buy)agrant(a,6,1);
  
  a.run=newRun(a,d);a.run.log=(p.buy?'已购买并装备铁矿镐。': '已装备'+aname(6,p.pick)+'。')+'前方发现怪物！';
@@ -2902,7 +2904,7 @@ function mineSupplyPlan(a){
 }
 function mineSupply(){
  const a=advState();if(a.run||a.arena)return toast('战斗期间不能更换战备');
- const p=mineSupplyPlan(a);if(!spend(p.cost,5))return advPage();
+ const p=mineSupplyPlan(a);if(warehouseLoad()+p.slots.filter(q=>q.buy).reduce((n,q)=>n+gearCells[q.s],0)>warehouseCap())return toast('仓库空间不足');if(!spend(p.cost,5))return advPage();
  for(const q of p.slots){if(q.buy)agrant(a,q.s,1);}
  if(p.ammo)a.ammo[p.ammoTier-1]+=20;if(p.med)a.med[0]+=3;
  asave();toast('战备已购买并装备');advPage()
@@ -2930,14 +2932,15 @@ function drop(a,r){
  r.kills++;r.xp+=gain;r.log='击败 '+foeAt(a,r).name+' · +'+gain+' 经验'+(loot.length?' · '+loot.join('、'):'');
  if(loot.length)toast('发现 '+loot.join('、')+'，撤离时带回')
 }
+const mineOdds=[1,.60,.36,.0000001],mineLabels=['普通矿','高级矿','金矿','特级矿'];
 function mineOre(a){
- const r=a.run;if(!r||r.enemy||r.mined||!a.eq[6]||!spend(0,10,2))return;
- r.mined=true;const d=r.d,t=Q.total(a,6),xp=expGain(a,10*(d+1));r.xp+=xp;
- if(d>=2&&Math.random()<.18+t*.035+Q.rank(a,6)*.04)aloot(a,r,6,1);
- aloot(a,r,3,d+t-1);aloot(a,r,2,2+t);aloot(a,r,1,2+t);aloot(a,r,0,2);r.log='采矿完成 · +'+xp+' 经验 · 负重 '+aload(r)+'/'+acap(a);asave();awRefresh(true)
+ const r=a.run;if(!r||r.enemy||r.mined||!a.eq[6]||aload(r)>=acap(a))return;
+ r.mined=true;const d=r.d,xp=expGain(a,10*(d+1)),hit=Math.random()<mineOdds[d];r.xp+=xp;
+ if(hit)aloot(a,r,8+d,1);
+ r.log=mineLabels[d]+(hit?' · 成功获得 ×1':' · 本次未掉落')+' · +'+xp+' 经验';asave();awRefresh(true)
 }
 function nextRoom(a){
- const r=a.run;if(!r||r.enemy||r.s>=2)return;
+ const r=a.run;if(!r||r.enemy||r.s>=2||!repairReady())return;
  r.s++;r.them=Q.state(foeAt(a,r).b);r.enemy=r.them.hp;r.mined=false;
  r.me.drain=0;r.me.stun=0;r.log=r.s===2?'首领出现！':'进入下一层';asave();abattle()
 }
@@ -2974,7 +2977,7 @@ function opponent(lv){
  return o
 }
 function startDuel(l){
- const a=advState();if(a.run||a.arena||l<1||l>100||Math.abs(l-advLv(a))>3)return;
+ const a=advState();if(a.run||a.arena||l<1||l>100||Math.abs(l-advLv(a))>3||!repairReady())return;
  a.arena=newDuel(a,l);asave();awOpen('arena')
 }
 function applyPrize(a,prize,win){
@@ -2988,7 +2991,8 @@ function applyPrize(a,prize,win){
  agrant(a,s,t,win?1:-1);return (win?'获得 ':'失去 ')+aname(s,t)+' ×1 · 价值 '+acost(s,t)+' 金'
 }
 function endDuel(win){
- const a=advState(),r=a.arena;if(!r)return;
+ const a=advState(),r=a.arena;if(!r||!r.enemy&&!win)return;
+ battleRepair(a);
  if(win){r.enemy=r.them.hp=0;asave();awOpen('camp');return aarpage()}
  a.losses++;a.arena=null;
  const xp=Q.xpRisk(a.xp),item=Q.lootOptions(a)[0],loss=applyPrize(a,item|| (xp?{xp}:null),false);
@@ -3001,7 +3005,7 @@ function claimDuel(i){
  a.arena=null;a.wins++;const msg=applyPrize(a,prize,true);asave();awOpen('camp');toast(msg)
 }
 function turn(kind,idx=-1){
- const a=advState(),r=a.run||a.arena;if(!r?.enemy)return;
+ const a=advState(),r=a.run||a.arena;if(!r?.enemy)return;if(econ().debt&&!repairReady()){a.auto=false;asave();awRefresh(true);return}
  const p={...a,b:stats(a)},o=foeAt(a,r),u=r.me,v=r.them;
  if(u.stun)kind='basic';
  if(kind==='med'){
@@ -3021,11 +3025,11 @@ function turn(kind,idx=-1){
  if(aw)combatFX(e,reply);
  if(a.arena&&(!u.hp||!v.hp||r.round>=80)){
   const diff=u.hp/p.b.hp-v.hp/o.b.hp;
-  if(diff===0){a.arena=null;asave();awOpen('camp');return toast('平局，双方没有损失')}
+  if(diff===0){battleRepair(a);a.arena=null;asave();awOpen('camp');return toast('平局，双方没有损失')}
   return endDuel(diff>0)
  }
- if(!u.hp){a.run=null;asave();advPage();return toast('本次探索失败 · 未结算收获遗失，已有装备保留')}
- if(!r.enemy)drop(a,r);
+ if(!u.hp){battleRepair(a);a.run=null;asave();advPage();return toast('本次探索失败 · 未结算收获遗失，已有装备保留')}
+ if(!r.enemy){battleRepair(a);drop(a,r)}
  if(!r.enemy&&aw)aw.delay=1.3;
  asave();awRefresh(true)
 }
@@ -3038,9 +3042,9 @@ function autoStep(a,r,dt){
   awAction(i<0?'advHit:1':'advSkill:'+i)
  }else if(a.run){
   aw.delay=1.25;
-  if(!r.mined&&a.eq[6]&&aload(r)<acap(a)&&S.energy>=2&&S.minute<=1370)mineOre(a);
-  else if(r.s<2)nextRoom(a);
-  else aextract()
+  if(!r.mined&&a.eq[6]&&aload(r)<acap(a))awAction('advMine');
+  else if(r.s<2&&!econ().debt)awAction('advNext');
+  else awAction('advExtract')
  }
 }
 function advPage(){awOpen(advState().run?'mine':advState().arena?.enemy?'arena':'camp')}
@@ -3054,9 +3058,9 @@ function advCommand(cmd){
  if((a.run||a.arena)&&['advSupply','advCraft','advBuy','advEnter','advDuel'].includes(op)){toast('请先结束当前战斗');return true}
  switch(op){
  case 'adv':advPage();break;case 'advShop':ashop(i);break;case 'advGear':agear();break;case 'advForge':aforge(i);break;case 'advArena':aarpage(x===undefined?undefined:i);break;case 'advPet':petBattlePage();break;case 'advMount':amountPage();break;
- case 'advBuy':if(i>=0&&i<=8&&t>=1&&t<=3&&spend(acost(i,t),5)){agrant(a,i,t);asave();toast('购买成功')}ashop(i);break;
- case 'advCraft':if(i>=0&&i<=8&&t>=1&&t<=4){const r=arecipe(i,t);if(ahas(a,r)&&spend(r.gold,15)){r.mat.forEach((n,j)=>a.mat[j]-=n);agrant(a,i,t);asave();toast('制造成功')}else toast('金币或材料不足')}aforge(i);break;
- case 'advSell':if(i>=0&&i<6&&a.mat[i]&&spend(0,5)){const n=a.mat[i]*aval[i];a.mat[i]=0;set('money',S.money+n);set('earnings',S.earnings+n);asave();toast('出售收入 '+n+'金币')}agear();break;
+ case 'advBuy':if(i>=0&&i<=8&&t>=1&&t<=3){if(!warehouseRoom(i))toast('仓库空间不足');else if(spend(marketPrice(i,t),5)){agrant(a,i,t);marketBuy(i,t);asave();toast('购买成功')}}ashop(i);break;
+ case 'advCraft':if(i>=0&&i<=8&&t>=1&&t<=4){const r=arecipe(i,t);if(warehouseRoom(i)&&ahas(a,r)&&spend(r.gold,15)){r.mat.forEach((n,j)=>a.mat[j]-=n);agrant(a,i,t);asave();toast('制造成功')}else toast('金币或材料不足')}aforge(i);break;
+ case 'advSell':if(i>=0&&i<aval.length&&aval[i]>0&&a.mat[i]&&spend(0,0)){const n=a.mat[i]*aval[i];a.mat[i]=0;set('money',S.money+n);set('earnings',S.earnings+n);asave();toast('出售收入 '+n+'金币')}agear();break;
  case 'advEnter':mineEnter(i);break;
  case 'advSupply':mineSupply();break;
  case 'advTestReady':if(testMode&&!a.run&&!a.arena){set('energy',C.maximum());set('minute',480);asave();toast('测试体力与时间已恢复');advPage()}break;
@@ -3213,7 +3217,7 @@ function onlinePage(preference=0){
  strip(btn('advArena','返回'),btn('advJoin:'+preference,'进入并接受挑战','war',offline)))
 }
 function joinZone(preference){
- const a=advState();if(zoneSession||testMode||a.arena||a.run||location.protocol==='file:')return;
+ const a=advState();if(zoneSession||testMode||a.arena||a.run||location.protocol==='file:'||!repairReady())return;
  const key=Array.from(crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,'0')).join('');
  zoneSession={key,a,preference,fail:0};
  try{localStorage.setItem(zoneKey,JSON.stringify({key,at:Date.now(),who:familyState().active}))}catch{}
@@ -3228,6 +3232,7 @@ function zoneResult(z,r){
  const a=z.a;
  if(!a||a!==advState()||a.lastMatch===r.match){zoneEnd();return aarpage()}
  a.lastMatch=r.match;
+ battleRepair(a);
  const win=r.won===true,draw=r.won===null;
  if(!draw)win?a.wins++:a.losses++;
  const msg=draw?'平局，无战损':applyPrize(a,r.loot,win);
@@ -3293,10 +3298,10 @@ function zoneRecover(){
 // v9.3: playable maps; retain the existing saved combat and economy.
 const awW=360,awH=440;let aw=null,awDir=null,awGoal=null,awFx=[];
 const awLayer=document.createElement('section');awLayer.id='adventureWorld';awLayer.hidden=true;
-awLayer.innerHTML='<header class="awHead"><div id="awTitle"></div><button data-aw="exit">返回</button></header><div id="awVitals"></div><div class="awStage"><canvas id="awCanvas" width="360" height="440" aria-label="点击地图行走，点击矿洞、矿脉、店铺互动"></canvas><div id="awHint"></div></div><div id="awLog"></div><footer class="awFoot"><div class="awPad"><button data-move="up">▲</button><button data-move="left">◀</button><button data-move="down">▼</button><button data-move="right">▶</button></div><div id="awActions"></div></footer>';document.body.append(awLayer);
+awLayer.innerHTML='<header class="awHead"><div id="awTitle"></div><button data-aw="exit">返回</button></header><div id="awVitals"></div><div class="awStage"><canvas id="awCanvas" width="720" height="880" aria-label="点击地图行走，点击矿洞、矿脉、店铺互动"></canvas><div id="awHint"></div></div><div id="awLog"></div><footer class="awFoot"><div class="awPad"><button data-move="up">▲</button><button data-move="left">◀</button><button data-move="down">▼</button><button data-move="right">▶</button></div><div id="awActions"></div></footer>';document.body.append(awLayer);
 const awCanvas=$('#awCanvas'),ac=awCanvas.getContext('2d'),abtn=(c,n,k='',off=false)=>'<button data-aw="'+c+'" class="'+k+'" '+(off?'disabled':'')+'>'+n+'</button>',adist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const node=(x,y,n,cmd,k,c)=>({x,y,n,cmd,k,c});
-function nodes(){const a=advState();if(aw.mode==='camp')return [...adepth.map((q,i)=>node(48+88*i,100,q[0],'advEnter:'+i,'gate',['#8cc49e','#6db5d3','#b79be1','#e4b769'][i])),node(65,237,'装备铺','advShop','shop'),node(180,237,'制造炉','advForge','forge'),node(295,237,'战斗区','advArena','arena'),node(65,365,'战宠驿站','advPet','pet'),node(295,365,'坐骑驿站','advMount','mount')];if(aw.mode==='mine'&&a.run){const r=a.run;return [node(75,385,'撤离口',r.enemy?'advRetreat':'advExtract','exit'),node(285,155,r.mined?'已采空':'矿脉','advMine','ore',['#81c6aa','#70bce1','#bd9ae9','#f0c374'][r.d]),node(180,75,r.s<2?'下一层':'通关出口',r.s<2?'advNext':'advExtract','gate','#a1d0a2')]}return []}
+function nodes(){const a=advState();if(aw.mode==='camp')return [...adepth.map((q,i)=>node(48+88*i,100,q[0],'advEnter:'+i,'gate',['#8cc49e','#6db5d3','#b79be1','#e4b769'][i])),node(65,237,'装备铺','advShop','shop'),node(180,237,'制造炉','advForge','forge'),node(295,237,'战斗区','advArena','arena'),node(65,365,'战宠驿站','advPet','pet'),node(295,365,'坐骑驿站','advMount','mount')];if(aw.mode==='mine'&&a.run){const r=a.run;return [node(75,385,'撤离口',r.enemy?'advRetreat':'advExtract','exit'),node(285,155,r.mined?'已采空':mineLabels[r.d]+'矿脉','advMine','ore',['#81c6aa','#70bce1','#bd9ae9','#f0c374'][r.d]),node(180,75,r.s<2?'下一层':'通关出口',r.s<2?'advNext':'advExtract','gate','#a1d0a2')]}return []}
 function awOpen(mode){const a=advState(),r=a.run,du=a.arena,key=mode==='mine'&&r?'mine:'+r.d+':'+r.s:mode==='arena'&&du?'arena:'+du.lv:mode;if(!aw||aw.key!==key){aw={mode,key,x:180,y:350,ex:mode==='arena'?180:210,ey:mode==='arena'?125:172,px:158,py:360,back:true,walk:false,last:'',confirm:null};awGoal=awDir=null;awFx=[]}if(!$('#veil').hidden)closeMenu();awLayer.hidden=false;document.body.classList.add('inAdventure');awRefresh(true);awDraw(0)}
 function awExit(){aw=null;awGoal=awDir=null;keys.clear();awFx=[];awLayer.hidden=true;document.body.classList.remove('inAdventure');closeMenu()}
 function combatFX(e,reply){
@@ -3322,7 +3327,7 @@ function awRefresh(force=false){
  $('#awVitals').innerHTML='<div class="awLevel"><b>Lv.'+lv+'</b><small>'+(lv===100?'MAX':(a.xp-xpAt(lv))+'/'+(xpAt(lv+1)-xpAt(lv))+' EXP')+'</small></div><div class="awBars">'+bar('生命',u.hp,b.hp,'')+bar('法力',u.mp,b.mp,'mana')+'</div><div class="awStats">攻 '+b.attack+'<br>法 '+b.magic+'</div>';
  let h='',msg='',tips='';
  if(!r){
-  h=abtn('advTalent','天赋'+(free?' · '+free:''),free?'gold':'')+abtn('advBuild','技能'+(a.books.some(Boolean)?' · 新':''))+abtn('advGear','战备 ×'+gearCount(a))+abtn('advBooks','技能书铺');
+  h=abtn('warehouse','仓库 / 维修')+abtn('advTalent','天赋'+(free?' · '+free:''),free?'gold':'')+abtn('advBuild','技能'+(a.books.some(Boolean)?' · 新':''))+abtn('advGear','战备 ×'+gearCount(a))+abtn('advBooks','技能书铺');
   h+=abtn('chooseMine','和平区 · 刷怪','primary wide',!!a.arena)+abtn('advArena',a.arena?'领取战利品':'战斗区 · PK','danger wide');
   if(S.energy<5||S.minute+20>1380)h+=abtn('rest','休息','wide');
   if(testMode)h+=abtn('advTestReady','测试补给','wide');
@@ -3344,7 +3349,7 @@ function awRefresh(force=false){
    else h+=abtn('advTalent','天赋详情','wide');
    msg=foe.name+' '+r.enemy+'/'+foe.b.hp+(r.them.shield?' 盾 '+r.them.shield:'')+'　'+(!u.mp?'蓝已空 · 普攻回蓝':r.log)
   }else{
-   h+=abtn('advMine',r.mined?'已采矿':'采集','',r.mined||!a.eq[6])+abtn(r.s<2?'advNext':'advExtract',r.s<2?'下一层':'通关撤离','primary wide')+abtn('advExtract','撤离')
+   h+=abtn('advMine',r.mined?'已采矿':mineLabels[r.d]+' '+['100%','60%','36%','0.00001%'][r.d],'',r.mined||!a.eq[6]||aload(r)>=acap(a))+abtn(r.s<2?'advNext':'advExtract',r.s<2?'下一层':'通关撤离','primary wide')+abtn('advExtract','撤离')
   }
  }
  if(aw.confirm)h=abtn('yes','确认 '+aw.confirm.label,'danger wide')+abtn('no','取消','wide');
@@ -3413,7 +3418,7 @@ function atmosphere(d,r){
  const edge=ac.createRadialGradient(180,214,125,180,214,296);
  edge.addColorStop(0,'#0a252800');edge.addColorStop(1,'#06171d99');ac.fillStyle=edge;ac.fillRect(0,0,360,440)
 }
-function awDraw(dt){if(!aw)return;const a=advState(),r=aw.mode==='mine'?a.run:aw.mode==='arena'?a.arena:null,d=aw.mode==='mine'?r?.d||0:0;ac.imageSmoothingEnabled=false;ground(aw.mode,d);atmosphere(d,r);const ns=nodes();for(const [i,n] of ns.entries()){if(n.k==='gate')gate(n,aw.mode==='camp'&&advLv(a)<depthReq[i]||aw.mode==='mine'&&!!r?.enemy);else if(n.k==='ore'){rock(n.x,n.y,24);if(!r.mined){gem(n.x-10,n.y-5,27,n.c);gem(n.x+7,n.y-2,34,n.c);gem(n.x+18,n.y-1,17,n.c)}txt(n.n,n.x,n.y+15)}else if(n.k==='exit'){ellipse(n.x,n.y,24,9,'#203c3d');ellipse(n.x,n.y-1,18,6,'#7ba98e');rect(n.x-2,n.y-27,4,25,'#8b6950');rect(n.x+2,n.y-27,23,15,'#8ac5a4');txt(n.n,n.x,n.y+15)}else stall(n)}
+function awDraw(dt){if(!aw)return;const a=advState(),r=aw.mode==='mine'?a.run:aw.mode==='arena'?a.arena:null,d=aw.mode==='mine'?r?.d||0:0;ac.setTransform(2,0,0,2,0,0);ac.imageSmoothingEnabled=false;ground(aw.mode,d);atmosphere(d,r);const ns=nodes();for(const [i,n] of ns.entries()){if(n.k==='gate')gate(n,aw.mode==='camp'&&advLv(a)<depthReq[i]||aw.mode==='mine'&&!!r?.enemy);else if(n.k==='ore'){rock(n.x,n.y,24);if(!r.mined){gem(n.x-10,n.y-5,27,n.c);gem(n.x+7,n.y-2,34,n.c);gem(n.x+18,n.y-1,17,n.c)}txt(n.n,n.x,n.y+15)}else if(n.k==='exit'){ellipse(n.x,n.y,24,9,'#203c3d');ellipse(n.x,n.y-1,18,6,'#7ba98e');rect(n.x-2,n.y-27,4,25,'#8b6950');rect(n.x+2,n.y-27,23,15,'#8ac5a4');txt(n.n,n.x,n.y+15)}else stall(n)}
  if(awGoal)ellipse(awGoal.x,awGoal.y,9,4,'#f5e2a477');if(r?.enemy){const f=foeAt(a,r),foe=[f.name,f.b.hp];if(aw.mode==='arena')sprite('p50',aw.ex,aw.ey,43,47);else monster(aw.ex,aw.ey,d,r.s);rect(aw.ex-30,aw.ey-72,60,6,'#202631');rect(aw.ex-29,aw.ey-71,58*r.enemy/foe[1],4,'#d77065');txt(foe[0],aw.ex,aw.ey-81,'#ffe1a9')}else if(r&&aw.mode==='mine')sprite('gold',aw.ex,aw.ey,20,20);
  if(r){
   const u=r.me;
@@ -3431,12 +3436,14 @@ function awDraw(dt){if(!aw)return;const a=advState(),r=aw.mode==='mine'?a.run:aw
 function move(x,y,cmd=null,radius=3){awGoal={x:clamp(x,22,338),y:clamp(y,57,413),cmd,radius};awDir=null}
 function awAction(cmd,fromMap=false,arrived=false){if(!aw)return;const a=advState(),r=aw.mode==='mine'?a.run:aw.mode==='arena'?a.arena:null;if(cmd==='exit'){if(r)r.loop=false;awExit();return toast('已返回小镇，副本进度保留')}if(cmd==='no'){aw.confirm=null;return awRefresh(true)}if(cmd==='yes'){const c=aw.confirm?.cmd;aw.confirm=null;if(c)advCommand(c);return awRefresh(true)}if(cmd==='advRetreat'||cmd==='advDuelQuit'){aw.confirm={cmd,label:cmd==='advRetreat'?'放弃战利品':'认输并结算'};return awRefresh(true)}if(cmd==='rest'){awExit();return dispatch('rest')}
  if(cmd==='chooseMine')return chooseMine();
- if(aw.mode==='camp'&&cmd.startsWith('advEnter:'))return chooseMine(+cmd.split(':')[1]);
+ if(aw.mode==='camp'&&cmd.startsWith('advEnter:')&&arrived)return chooseMine(+cmd.split(':')[1]);
  if(cmd==='advLoop'&&r&&!r.loop)toast('连刷会反复扣门票与体力，随时可停止');
  if(cmd==='heal'){let h=hint('治疗消耗一个回合。');for(let i=0;i<4;i++)h+=row('heart',ag[i]+'回血药','剩余 '+a.med[i]+' · 恢复 '+aheals[i],btn('awHeal:'+i,'使用','good',!a.med[i]||!canTier(a,i+1)));return custom('使用药品',h)}
- if(!arrived&&aw.mode==='mine'&&r){if((cmd.startsWith('advHit:')||cmd.startsWith('advSkill:'))&&r.enemy){const k=+cmd.split(':')[1],range=cmd.startsWith('advSkill:')?135:k===1?55:152;if(adist(aw,{x:aw.ex,y:aw.ey})>range){move(aw.ex,aw.ey,cmd,range-5);return}}if(['advMine','advNext','advExtract'].includes(cmd)){if(r.enemy)return toast('先击败当前怪物');const n=nodes().find(n=>n.cmd===cmd);if(n&&adist(aw,n)>38){move(n.x,n.y,cmd,30);return}}}
+ if(!arrived&&r){if((cmd.startsWith('advHit:')||cmd.startsWith('advSkill:'))&&r.enemy){const k=+cmd.split(':')[1],range=cmd.startsWith('advSkill:')?135:k===1?55:152;if(adist(aw,{x:aw.ex,y:aw.ey})>range){move(aw.ex,aw.ey,cmd,range-5);return}}if(['advMine','advNext','advExtract'].includes(cmd)){if(r.enemy)return toast('先击败当前怪物');const n=nodes().find(n=>n.cmd===cmd);if(n&&adist(aw,n)>38){move(n.x,n.y,cmd,30);return}}}
  if(!arrived&&aw.mode==='camp'&&fromMap){const n=nodes().find(n=>n.cmd===cmd);if(n&&adist(aw,n)>38){move(n.x,n.y,cmd,30);return}}
+ if(cmd==='warehouse')return warehousePage();
  if(cmd.startsWith('advSkill:')||cmd.startsWith('advHit:'))awGoal=null;
+ if(aw.mode==='camp'&&cmd.startsWith('advEnter:'))return chooseMine(+cmd.split(':')[1]);
  const old=aw.key;advCommand(cmd);
  if(aw&&aw.key===old){if(cmd==='advMine'&&r?.mined)awFx.push({k:'mine',x:285,y:137,ttl:.65});awRefresh(true)}
 }
@@ -3483,7 +3490,7 @@ function gFrame(title,html){custom(title,'<div class="gearScreen">'+html+'</div>
 function gItem(a,s,t,mode){
  const rec=mode==='forge'?arecipe(s,t):null,cmd=mode==='forge'?'advForgeDetail:':'advGearDetail:';
  let line=s<7?'生效 ×'+a.gear[s][t-1]:'库存 ×'+(s===7?a.ammo:a.med)[t-1];
- return '<div class="gearCard tier'+t+'"><div class="gearItemTop"><span>'+ag[t-1]+'</span><small>'+line+'</small></div>'+btn(cmd+s+':'+t,gearArt(s,t),'gearPreview')+'<strong>'+aname(s,t)+'</strong><small>'+gStat(s,t)+'</small><div class="gearCardFoot">'+(mode==='forge'?gMoney(rec.gold):t===4?'<small>稀有材料制造</small>':gMoney(acost(s,t)))+btn(cmd+s+':'+t,'详情','good')+'</div></div>'
+ return '<div class="gearCard tier'+t+'"><div class="gearItemTop"><span>'+ag[t-1]+'</span><small>'+line+'</small></div>'+btn(cmd+s+':'+t,gearArt(s,t),'gearPreview')+'<strong>'+aname(s,t)+'</strong><small>'+gStat(s,t)+'</small><div class="gearCardFoot">'+(mode==='forge'?gMoney(rec.gold):t===4?'<small>稀有材料制造</small>':gMoney(marketPrice(s,t)))+btn(cmd+s+':'+t,'详情','good')+'</div></div>'
 }
 function ashop(s=0){const a=advState();s=ai(s,8);gFrame('矿区装备铺',gTabs(s,'shop')+'<div class="gearBanner"><div><strong>'+gLabels[s]+'</strong><small>'+gShort[s]+' · 四档品质</small></div><span>Lv.'+advLv(a)+'</span></div><div class="gearGrid">'+[1,2,3,4].map(t=>gItem(a,s,t,'shop')).join('')+'</div><p class="gearNote">同款可重复购买，所有装备入库即生效。特级装备来自制造和稀有掉落。</p>')};
 function aforge(s=0){const a=advState();s=ai(s,8);gFrame('熔岩制造炉',gTabs(s,'forge')+'<div class="gearBanner furnace"><strong>熔炼与制造</strong><small>金币 + 矿洞材料 · '+gLabels[s]+'</small></div><div class="gearGrid">'+[1,2,3,4].map(t=>gItem(a,s,t,'forge')).join('')+'</div><p class="gearNote">点击装备详情查看具体配方，材料不足不能制造。</p>')};
@@ -3494,7 +3501,7 @@ function gDetail(s,t,mode='shop'){
  else h+='<small>库存 '+(s===7?a.ammo[t-1]+'发':a.med[t-1]+'瓶')+'</small>';h+='</div>';
  if(forge||t===4){h+='<div class="gearRecipe"><strong>制造配方</strong>'+rec.mat.map((n,i)=>n?'<div class="'+(a.mat[i]>=n?'enough':'missing')+'"><span>'+amats[i]+'</span><b>'+a.mat[i]+' / '+n+'</b></div>':'').join('')+'</div>'}
  if(!forge&&t===4)h+='<div class="gearBuyBar"><span>特级可制造</span>'+btn('advForgeDetail:'+s+':'+t,'查看制造','good')+'</div>';
- else {const cost=forge?rec.gold:acost(s,t);h+='<div class="gearBuyBar">'+gMoney(cost)+btn((forge?'advCraft:':'advBuy:')+s+':'+t,forge?'确认制造':'确认购买','good',busy||(forge?!ahas(a,rec):S.money<cost))+'</div>'}
+ else {const cost=forge?rec.gold:marketPrice(s,t);h+='<div class="gearBuyBar">'+gMoney(cost)+btn((forge?'advCraft:':'advBuy:')+s+':'+t,forge?'确认制造':'确认购买','good',busy||!warehouseRoom(s)||(forge?!ahas(a,rec):S.money<cost))+'</div>'}
  h+='<p class="gearNote">'+(locked?'未达到等级不能使用药品。':'购买或制造后自动入库。装备属性按全部持有数量累加。')+'</p>';gFrame('装备详情',h)
 }
 function gDoll(a){
@@ -3502,7 +3509,7 @@ function gDoll(a){
  return '<svg class="gearDoll" viewBox="0 0 140 175" shape-rendering="crispEdges"><ellipse cx="70" cy="157" rx="36" ry="8" fill="#161e26"/><rect x="48" y="88" width="44" height="42" fill="#46505a"/><rect x="47" y="127" width="20" height="26" fill="#39414d"/><rect x="73" y="127" width="20" height="26" fill="#39414d"/><rect x="44" y="150" width="24" height="7" fill="#292b32"/><rect x="72" y="150" width="24" height="7" fill="#292b32"/><rect x="39" y="81" width="13" height="32" fill="#c89971"/><rect x="88" y="81" width="13" height="32" fill="#c89971"/><rect x="51" y="34" width="38" height="37" fill="#d6a579"/><rect x="48" y="29" width="44" height="12" fill="#785c42"/><rect x="58" y="47" width="5" height="7" fill="#2f3339"/><rect x="77" y="47" width="5" height="7" fill="#2f3339"/>'+part(5,68,65,52)+part(3,35,65,70)+part(4,38,77,64)+part(2,37,12,66)+part(0,76,96,64)+part(1,0,96,55)+'</svg>'
 }
 function gSlot(a,s){const t=a.eq[s];return btn('advGearSlot:'+s,'<span class="gearSlotIcon tier'+(t||0)+'">'+(t?gearArt(s,t):'<span class="gearEmpty">＋</span>')+'</span><small>'+gLabels[s]+'</small><b>'+(t?'合计 ×'+a.gear[s].reduce((x,y)=>x+y,0):'未收集')+'</b>','gearSlot')}
-function agear(){const a=advState(),b=stats(a);let h='<div class="gearNav">'+btn('adv','营地')+btn('advBooks','技能书')+btn('advShop','装备商')+btn('advForge','制造炉')+'</div><div class="gearBanner"><div><strong>全装叠加 · Lv.'+advLv(a)+'</strong><small>战力 '+fightScore(a)+' · 负重 '+acap(a)+'</small></div>'+gMoney(gearValue(a))+'</div><div class="gearLoadout"><div>'+[2,3,4].map(s=>gSlot(a,s)).join('')+'</div><div class="gearModel">'+gDoll(a)+'<small>全 ' +gearCount(a)+' 件生效</small></div><div>'+[0,1,5].map(s=>gSlot(a,s)).join('')+'</div></div><div class="gearBottomSlot">'+gSlot(a,6)+'</div><div class="gearMiniStats"><span>攻击 <b>'+b.attack+'</b></span><span>防御 <b>'+b.armor+'</b></span><span>法强 <b>'+b.magic+'</b></span></div><h3>弹药 / 药品</h3><div class="gearSupplies">';
+function agear(){const a=advState(),b=stats(a);let h='<div class="gearNav">'+btn('adv','营地')+btn('warehouse','全家仓库')+btn('advBooks','技能书')+btn('advShop','装备商')+btn('advForge','制造炉')+'</div><div class="gearBanner"><div><strong>全装叠加 · Lv.'+advLv(a)+'</strong><small>战力 '+fightScore(a)+' · 负重 '+acap(a)+'</small></div>'+gMoney(gearValue(a))+'</div><div class="gearLoadout"><div>'+[2,3,4].map(s=>gSlot(a,s)).join('')+'</div><div class="gearModel">'+gDoll(a)+'<small>全 ' +gearCount(a)+' 件生效</small></div><div>'+[0,1,5].map(s=>gSlot(a,s)).join('')+'</div></div><div class="gearBottomSlot">'+gSlot(a,6)+'</div><div class="gearMiniStats"><span>攻击 <b>'+b.attack+'</b></span><span>防御 <b>'+b.armor+'</b></span><span>法强 <b>'+b.magic+'</b></span></div><h3>弹药 / 药品</h3><div class="gearSupplies">';
  for(let s=7;s<=8;s++)for(let t=1;t<=4;t++)h+=btn('advGearDetail:'+s+':'+t,gearArt(s,t)+'<small>'+ag[t-1]+gLabels[s]+'</small><b>×'+(s===7?a.ammo[t-1]:a.med[t-1])+'</b>','gearSupply tier'+t);
  h+='</div><h3>矿物仓库</h3><div class="gearMats">'+amats.map((n,i)=>'<div><span>'+n+'</span><b>×'+a.mat[i]+'</b>'+(aval[i]?btn('advSell:'+i,'出售','',!a.mat[i]):'<small>制造材料</small>')+'</div>').join('')+'</div>';gFrame('我的战备',h)};
 function gSlotPage(s){
@@ -3714,8 +3721,34 @@ const storyNPC=[{"name":"林夏","job":"花店店主","intro":"鲜花后面，�
 
  // V8.7: a single reliable touch-friendly directory and visible release identifier.
 
+
+ // v10.1: shared household economy, wall-clock daily quotas and warehouse.
+ const econKey='qingchuan.economy.daily.v101';
+ const dayReal=()=>Math.floor((Date.now()+8*3600000)/86400000);
+ const limits={harvest:3,sell:3,shift:3,job:2,delivery:1,fish:5,herd:5,service:1,rent:3,hotel:2,goods:3,freelance:1,quest:3,story:3,crime:1};
+ const quotaNames={harvest:'收菜',sell:'杂货出售',shift:'经营营业',job:'打工',delivery:'配送',fish:'钓鱼',herd:'牧场',service:'巡逻',rent:'收租',hotel:'酒店营业',goods:'道具出售',freelance:'自由职业',quest:'委托',story:'剧情结算',crime:'冲突收益'};
+ function econ(){let e=life().economy;if(!e||typeof e!=='object')e=life().economy={};if(!e.buy||typeof e.buy!=='object')e.buy={};if(!Array.isArray(e.box))e.box=[1,0,0,0];e.box=[Math.max(1,ai(e.box[0],99)),...e.box.slice(1,4).map(n=>ai(n,99))];while(e.box.length<4)e.box.push(0);e.debt=ai(e.debt,1000000000);e.repairs=ai(e.repairs,1000000000);return e}
+ function quota(){let d={day:dayReal(),counts:{}};try{const v=JSON.parse(localStorage.getItem(econKey)||'null');if(v&&Number.isInteger(v.day)&&v.day>=d.day&&v.counts&&typeof v.counts==='object')d=v}catch{}return d}
+ farmDaily=()=>ai(quota().counts.harvest,999);
+ function quotaOK(k){if(!k)return true;const d=quota();if(ai(d.counts[k],999)>=limits[k]){toast('今日'+quotaNames[k]+'次数已用完，现实时间次日 00:00（UTC+8）重置');return false}return true}
+ function quotaUse(k){if(!k)return;const d=quota();d.counts[k]=ai(d.counts[k],999)+1;try{localStorage.setItem(econKey,JSON.stringify(d))}catch{}}
+ const oldQuotaAction=action;
+ action=function(op,i=0,j=0,msg=''){const k=({2:'sell',6:'harvest',9:'shift',16:'job',17:'delivery',18:'fish',24:'herd',31:'service',32:'crime'})[op];if(!quotaOK(k))return false;if(op===2)j=Math.min(j,20);const ok=oldQuotaAction(op,i,j,msg);if(ok)quotaUse(k);return ok};
+ const boxNames=['普通仓库箱子','高级仓库箱子','顶级仓库箱子','特级仓库箱子'],boxSlots=[40,100,250,600],boxPrices=[250,1000,4500,18000],gearCells=[6,3,4,6,3,4,3];
+ function warehouseCap(){return econ().box.reduce((n,q,i)=>n+q*boxSlots[i],0)}
+ function warehouseRoster(){advState();return [life().adventure,...familyState().children.map(c=>c.adventure)].filter(Boolean)}
+ function warehouseLoad(){return warehouseRoster().reduce((n,a)=>n+(Array.isArray(a.gear)?a.gear.reduce((m,r,s)=>m+(Array.isArray(r)?r.reduce((v,q)=>v+ai(q,1000000000)*(gearCells[s]||1),0):0),0):0),0)}
+ function warehouseRoom(s,n=1){return s>=7||warehouseLoad()+n*gearCells[s]<=warehouseCap()}
+ function marketPrice(s,t){const e=econ(),key=s+':'+t,v=e.buy[key],age=Math.max(0,dayReal()-(v?.day||0)),d=Math.max(0,ai(v?.n,100)-age*3);return Math.round(acost(s,t)*(1+Math.min(2,d*.2)))}
+ function marketBuy(s,t){const e=econ(),key=s+':'+t,v=e.buy[key],age=Math.max(0,dayReal()-(v?.day||0));e.buy[key]={day:dayReal(),n:Math.min(100,Math.max(0,ai(v?.n,100)-age*3)+1)}}
+ function repairPay(){const e=econ(),paid=Math.min(S.money,e.debt);if(paid){set('money',S.money-paid);e.debt-=paid;e.repairs=Math.min(1000000000,e.repairs+paid)}return !e.debt}
+ function repairReady(){if(repairPay()){return true}asave();toast('装备维修欠款 '+econ().debt+' 金币，结清后可继续战斗');return false}
+ function battleRepair(a){const e=econ(),cost=[0,2,3].reduce((n,s)=>n+(a.eq[s]||0)*({0:2,2:3,3:4})[s],0);if(!cost)return;e.debt=Math.min(1000000000,e.debt+cost);repairPay();toast('枪械 / 头盔 / 胸甲维修 '+cost+' 金币'+(e.debt?' · 尚欠 '+e.debt:''))}
+ function warehousePage(){const a=advState(),e=econ(),used=warehouseLoad(),cap=warehouseCap(),d=quota();let h=hint('装备占格：枪械6、刀具3、头盔4、胸甲6、胸挂3、背包4、矿镐3。全家共用仓库；旧装备超容不删除，扩容前新掉落进入待入库。')+row('bag','装备仓库 '+used+' / '+cap,'维修欠款 '+e.debt+' · 累计维修 '+e.repairs,btn('warehouseRepair','结清维修','good',!e.debt))+'<div style="display:grid;grid-template-columns:repeat(10,1fr);gap:3px">'+Array.from({length:Math.min(100,cap)},(_,i)=>'<i style="aspect-ratio:1;border:1px solid #849b96;border-radius:3px;background:'+(i<used?'#5b927d':'#263b40')+'"></i>').join('')+'</div><h3>仓库箱子</h3>'+boxNames.map((n,i)=>row('bag',n+' × '+e.box[i],boxSlots[i]+' 格 · '+boxPrices[i]+' 金币',btn('warehouseBox:'+i,'购买','good',S.money<boxPrices[i]||e.box[i]>=99))).join('')+'<h3>全家装备</h3>'+warehouseRoster().map((v,j)=>'<h4>角色 '+(j+1)+'</h4>'+(v.gear||[]).flatMap((r,s)=>r.map((n,t)=>n?row('bag',aname(s,t+1)+' × '+n,'占 '+n*gearCells[s]+' 格'):'' )).join('')+'<h4>矿物 / 弹药 / 药品</h4>'+amats.map((n,i)=>v.mat?.[i]?row('gold',n+' × '+v.mat[i],aval[i]?'单价 '+aval[i]:'制造材料'):'' ).join('')+ag.map((n,i)=>row('bag',n+'弹药 '+(v.ammo?.[i]||0)+' / 药品 '+(v.med?.[i]||0),'堆叠库存')).join('')).join('')+'<h3>待入库掉落（当前角色）</h3>'+a.overflow.map((n,j)=>n?row('bag',aname(Math.floor(j/4),j%4+1)+' × '+n,'扩容后领取',btn('warehouseClaim:'+j,'领取','good',!warehouseRoom(Math.floor(j/4)))):'' ).join('')+'<h3>生活库存</h3>'+items.map((n,i)=>S.items[i]?row(icons[i],n+' × '+S.items[i]):'').join('')+catalog.map((v,i)=>life().goods[i]?row('bag',v[0]+' × '+life().goods[i]):'').join('')+'<h3>每日经济额度</h3>'+Object.keys(limits).map(k=>row('gold',quotaNames[k],ai(d.counts[k],999)+' / '+limits[k])).join('')+hint('装备商店价格根据本机近期购买热度调整，最高基础价 3 倍；不是全服实时行情。')+strip(btn('advGear','战备'),btn('lifeDirectory','功能目录'));custom('全家仓库 · 经济中心',h)}
+ function warehouseCommand(cmd){const [op,st]=cmd.split(':'),i=Number(st),e=econ();if(op==='warehouse')warehousePage();else if(op==='warehouseBox'){if(Number.isInteger(i)&&i>=0&&i<4&&e.box[i]<99&&spend(boxPrices[i],0)){e.box[i]++;asave()}warehousePage()}else if(op==='warehouseRepair'){repairPay();asave();warehousePage()}else if(op==='warehouseClaim'){const a=advState(),s=Math.floor(i/4),t=i%4+1;if(Number.isInteger(i)&&i>=0&&i<28&&a.overflow[i]&&warehouseRoom(s)){a.overflow[i]--;agrant(a,s,t);asave()}warehousePage()}else return false;return true}
+
  const directoryGroups=[
- ['矿洞战备','bag',[['adv','gold','矿洞探险','和平区 · 自动刷怪'],['advTalent','badge','天赋成长','1 级起选 · 满级 11 次'],['advBuild','book','技能搭配','四槽自动释放'],['advBooks','market','技能书商城','购书与学习'],['advShop','market','装备商店','武器、防具、弹药与回血药'],['advGear','bag','战备仓库','装备无限叠加、矿物出售'],['advForge','work','制造炉','四档装备制造'],['advArena','badge','战斗区 PK','真人遭遇与本地 AI'],['advMount','heart','坐骑驿站','七日灵丹'],['advPet','heart','宠物全员上阵','已拥有的战宠和生活宠物']]],
+ ['矿洞战备','bag',[['adv','gold','矿洞探险','和平区 · 自动刷怪'],['advTalent','badge','天赋成长','1 级起选 · 满级 11 次'],['advBuild','book','技能搭配','四槽自动释放'],['advBooks','market','技能书商城','购书与学习'],['advShop','market','装备商店','武器、防具、弹药与回血药'],['warehouse','bag','全家仓库','箱子扩容、全部物资、维修与额度'],['advGear','bag','战备仓库','装备叠加、矿物出售'],['advForge','work','制造炉','四档装备制造'],['advArena','badge','战斗区 PK','真人遭遇与本地 AI'],['advMount','heart','坐骑驿站','七日灵丹'],['advPet','heart','宠物全员上阵','已拥有的战宠和生活宠物']]],
  ['家庭生活','home00',[['family','heart','恋爱与家庭','备孕、宝宝、成年子女切换'],['enterHome','home00','回家','进入客厅与房间'],['homeManage','key','房屋管理','装修与家庭'],['estate','villa0','房产交易','买房、搬家、出租'],['butler','p50','家政管家','雇佣与卫生'],['pets','heart','我的宠物','喂食、陪伴、健康'],['site:adopt','shop','宠物商店','领养猫狗'],['site:vet','heart','宠物医院','诊断与治疗'],['dailyLife','p00','人物状态','饱食、卫生、健康']]],
  ['商店消费','market',[['site:goods','market','综合百货','购买生活道具'],['inventoryLife','bag','道具背包','使用或出售'],['market','seed','杂货铺','种子与食物'],['sell','gold','出售物品','回收商品'],['site:dine','bread','河畔餐厅','点餐与用餐'],['site:hotel','villa1','白帆酒店','住宿与经营'],['site:clinic','heart','社区诊所','人物治疗'],['site:bank','gold','晴川银行','存款与取款']]],
  ['商业经营','work',[['work','work','产业管理','公司、餐馆、KTV'],['build','build','建筑开发','购买地块建设'],['hall','hall','镇公所','工作和委托'],['farm','farm','我的菜园','种植和收获'],['ranch','barn','牧场','照顾羊群'],['mill','mill','风车磨坊','加工与工作'],['site:hotel','villa1','经营酒店','库存、员工、营业'],['questsLife','book','经营委托','多阶段任务']]],
@@ -3729,7 +3762,7 @@ const storyNPC=[{"name":"林夏","job":"花店店主","intro":"鲜花后面，�
  const [name,_,links]=directoryGroups[directoryIndex],l=life();
  const tabsHtml='<div class="hubTabs">'+directoryGroups.map(([n,img],i)=>button('hubTab:'+i,icon(img,22)+'<span>'+n+'</span>','hubTab'+(directoryIndex===i?' selected':''),false,n)).join('')+'</div>';
  const cards=links.map(([cmd,img,label,desc])=>button(cmd,'<span class="hubIcon">'+icon(img,32)+'</span><span class="hubText"><strong>'+label+'</strong><small>'+desc+'</small></span><span class="hubArrow">›</span>','hubCard',false,label)).join('');
- custom('晴川小镇 · 全部功能','<div class="hubIntro"><div><strong>今天想做什么？</strong><small>第 '+S.day+' 天 · '+clock()+'</small></div><span class="hubVersion">v10.0.0</span></div><div class="hubVitals">'+[['健康',l.health],['饱食',l.hunger],['卫生',l.hygiene],['娱乐',l.fun]].map(([n,v])=>'<div><small>'+n+'</small><b>'+v+'</b><span><i style="width:'+v+'%"></i></span></div>').join('')+'</div>'+tabsHtml+'<h3 class="hubSection">'+name+'</h3><div class="lifeDirectoryGrid">'+cards+'</div>');
+ custom('晴川小镇 · 全部功能','<div class="hubIntro"><div><strong>今天想做什么？</strong><small>第 '+S.day+' 天 · '+clock()+'</small></div><span class="hubVersion">v10.1.0</span></div><div class="hubVitals">'+[['健康',l.health],['饱食',l.hunger],['卫生',l.hygiene],['娱乐',l.fun]].map(([n,v])=>'<div><small>'+n+'</small><b>'+v+'</b><span><i style="width:'+v+'%"></i></span></div>').join('')+'</div>'+tabsHtml+'<h3 class="hubSection">'+name+'</h3><div class="lifeDirectoryGrid">'+cards+'</div>');
  $('#modal').classList.add('hubModal');
  }
  function beginGoldTest(){
@@ -3744,8 +3777,8 @@ const storyNPC=[{"name":"林夏","job":"花店店主","intro":"鲜花后面，�
  dispatch=function(cmd){
  if(motor)return;
  if(zoneSession)return zoneCommand(cmd);
- if(cmd==='testOn'){beginGoldTest();return page('settings')}
- if(cmd==='testOff'){endGoldTest();return page('settings')}
+ if(cmd==='testOn'||cmd==='testOff'){toast('正式服已关闭金币测试');return page('settings')}
+ if(warehouseCommand(cmd))return;
  if(testMode&&['export','import','loadNow','newgame'].includes(cmd)){toast('请先退出测试模式，再操作正式存档');return}
  testBalance();
  if(cmd.startsWith('in:'))return activate(cmd.slice(3));
@@ -3753,14 +3786,16 @@ const storyNPC=[{"name":"林夏","job":"花店店主","intro":"鲜花后面，�
  if(!S.crime&&cmd==='startDrive')return startDrive();
  if(!S.crime&&cmd==='close'&&inside&&inside.sheet)return hideSheet();
  if(S.crime)return directoryDispatch(cmd);
-  if(storyCommand(cmd))return;
+  const ecOp=cmd.split(':')[0],ecK=({storyClaim:'story',questStep:'quest',collectRent:'rent',rentCollect:'rent',rent:'rent',rentRun:'rent',hotelWork:'hotel',goodsSell:'goods',carDeliveryRun:'delivery',freelance:'freelance'})[ecOp];
+ if(!quotaOK(ecK))return;const ecBefore=S.money;
+ if(storyCommand(cmd)){if(S.money>ecBefore)quotaUse(ecK);return;}
   if(familyCommand(cmd))return;
   if(familyActive()&&/^(date|propose|breakfast)(:|$)/.test(cmd))return toast('此关系属于原主角，请先切回主角');
   if(advCommand(cmd))return;
  if(cmd==='lifeDirectory')return lifeDirectory();
  if(cmd.startsWith('hubTab:'))return lifeDirectory(Number(cmd.split(':')[1]));
  $('#modal').classList.remove('hubModal');
- return directoryDispatch(cmd)
+ const ecResult=directoryDispatch(cmd);if(S.money>ecBefore)quotaUse(ecK);return ecResult
  };
 
 
@@ -3769,8 +3804,8 @@ quick.innerHTML=button('adv',icon('gold',20)+'<span>矿洞</span>','panel',false
 document.body.append(quick);
 paintShortcut();
 zoneRecover();
+if(testMode){try{const backup=localStorage.getItem(testBackupKey);if(backup)restore(backup);localStorage.removeItem(testBackupKey)}catch{}testMode=false}
 tickLife();save();labels();if(S.crime)custody();
-try{if(typeof location!=='undefined'){const url=new URL(location.href);if(url.searchParams.get('test')==='1'){if(beginGoldTest()){url.searchParams.delete('test');history.replaceState(null,'',url.href)}}}}catch{}
 })();
 
 </script>
