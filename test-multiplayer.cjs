@@ -10,3 +10,5 @@ act(A,'invite',{target:b.self.id});assert.equal(act(B,'sync').invite.name,'甲')
 act(A,'chat',{message:'队伍消息',scope:'party'});assert.equal(act(B,'sync').messages.at(-1).text,'队伍消息');
 act(B,'leave');assert.equal(act(A,'sync').players.length,0);assert.equal(act(A,'sync').self.party,null);
 assert.equal(JSON.stringify(r).includes(A),false);console.log('Multiplayer protocol: two-player movement, chat, party, leave and private key checks passed');
+
+const isolated=empty();assert.equal(transition(isolated,{key:B,op:'sync'},now).expired,true);assert.equal(act(A,'chat',{message:'secret',scope:'party'}).notice,'请先加入队伍');assert.equal(r.messages.some(m=>m.text==='secret'),false);const cap=empty();for(let i=0;i<32;i++)assert.ok(transition(cap,{key:i.toString(16).padStart(48,'0'),op:'join'},now).self);assert.equal(transition(cap,{key:'f'.repeat(48),op:'join'},now).error,'full');assert.equal(transition(cap,{key:'f'.repeat(48),op:'join'},now+21000).players.length,0);console.log('Room cap, isolation, expiry and party privacy passed');

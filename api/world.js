@@ -30,12 +30,12 @@ function transition(r,b,now){
  }
  let notice='';
  if(b.op==='chat'){
-  const msg=text(b.message,120);if(!msg)notice='消息不能为空';else if(now-p.lastChat<1500)notice='发送太快';else{p.lastChat=now;r.messages.push({seq:++r.seq,from:id,name:p.name,text:msg,at:now,party:b.scope==='party'&&p.party?p.party:null})}
+  const msg=text(b.message,120);if(b.scope==='party'&&!p.party)notice='请先加入队伍';else if(!msg)notice='消息不能为空';else if(now-p.lastChat<1500)notice='发送太快';else{p.lastChat=now;r.messages.push({seq:++r.seq,from:id,name:p.name,text:msg,at:now,party:b.scope==='party'&&p.party?p.party:null})}
  }
  if(b.op==='invite'){
-  const t=lookup(b.target);if(!t||t===p)notice='玩家已离线';else if(now-p.lastInvite<3000)notice='邀请太快';else if(t.party)notice='对方已有队伍';else{p.lastInvite=now;t.invite={from:id,name:p.name,until:now+30000};notice='邀请已发出'}
+  const t=lookup(b.target);if(!t||t===p)notice='玩家已离线';else if(now-p.lastInvite<3000)notice='邀请太快';else if(t.party||t.invite)notice='对方已有队伍或邀请';else if(p.party&&Object.values(r.players).filter(v=>v.party===p.party).length>=4)notice='队伍已满';else{p.lastInvite=now;t.invite={from:id,name:p.name,until:now+30000};notice='邀请已发出'}
  }
- if(b.op==='accept'&&p.invite){const t=lookup(p.invite.from);delete p.invite;if(t){const party=t.party||crypto.randomBytes(8).toString('hex');if(Object.values(r.players).filter(v=>v.party===party).length>=4)notice='队伍已满';else{t.party=party;p.party=party;notice='已加入队伍'}}}
+ if(b.op==='accept'&&p.invite){const t=lookup(p.invite.from);delete p.invite;if(t&&!p.party){const party=t.party||crypto.randomBytes(8).toString('hex');if(Object.values(r.players).filter(v=>v.party===party).length>=4)notice='队伍已满';else{t.party=party;p.party=party;notice='已加入队伍'}}}
  if(b.op==='decline')delete p.invite;
  if(b.op==='leaveParty'){p.party=null;delete p.invite}
  for(const t of Object.values(r.players))if(t.party&&Object.values(r.players).filter(v=>v.party===t.party).length<2)t.party=null;

@@ -1,5 +1,5 @@
 // v12: original pixel town, real remote presence, room chat and party invitations.
-const mp={key:'',room:'',active:false,busy:false,gen:0,remotes:new Map(),messages:[],self:null,invite:null,mode:'',lastError:'',timer:0,open:false,scope:'room',pending:0};
+const mp={key:'',room:'',active:false,busy:false,gen:0,remotes:new Map(),messages:[],self:null,invite:null,mode:'',lastError:'',timer:0,open:false,scope:'room',queue:[]};
 const mpRoot=document.createElement('section');mpRoot.id='mpRoot';mpRoot.innerHTML='<button id="mpToggle" class="panel" type="button">联机小镇</button><div id="mpPanel" hidden><header><b>晴川 · 联机广场</b><button type="button" id="mpClose">×</button></header><div id="mpStatus">进入房间与好友见面</div><div id="mpJoin"><label>房间码 <input id="mpRoom" maxlength="12" value="TOWN" autocomplete="off"></label><button id="mpEnter">进入</button></div><div id="mpLive" hidden><div id="mpPlayers"></div><div id="mpInvite"></div><div id="mpChat" aria-live="polite"></div><form id="mpForm"><select id="mpScope"><option value="room">房间</option><option value="party">队伍</option></select><input id="mpText" maxlength="120" autocomplete="off" placeholder="和好友聊天"><button>发送</button></form><div class="mpFoot"><button id="mpPartyLeave">退出队伍</button><button id="mpLeave">离开房间</button></div></div></div>';
 document.body.append(mpRoot);const mpEl=id=>mpRoot.querySelector('#'+id);
 const mpEsc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -17,9 +17,10 @@ function mpPaint(){
  if(mpEl('mpChat').innerHTML!==chat){mpEl('mpChat').innerHTML=chat;mpEl('mpChat').scrollTop=mpEl('mpChat').scrollHeight}
  mpEl('mpPartyLeave').hidden=!mp.self?.party;mpEl('mpScope').options[1].disabled=!mp.self?.party;if(!mp.self?.party)mpEl('mpScope').value='room';
 }
-function mpStop(){mp.gen++;clearTimeout(mp.timer);mp.active=false;mp.busy=false;mp.remotes.clear();mp.self=null;mp.invite=null;mp.messages=[];mpPaint()}
+function mpStop(){mp.gen++;clearTimeout(mp.timer);mp.active=false;mp.busy=false;for(const q of mp.queue.splice(0))q.resolve(false);mp.remotes.clear();mp.self=null;mp.invite=null;mp.messages=[];mpPaint()}
 async function mpRequest(op,extra={}){
- if(mp.busy||(!mp.active&&op!=='join'))return false;
+ if(!mp.active&&op!=='join')return false;
+ if(mp.busy){if(op==='sync'||mp.queue.length>=6)return false;return new Promise(resolve=>mp.queue.push({op,extra,resolve}))}
  const gen=mp.gen;mp.busy=true;clearTimeout(mp.timer);
  try{
   const res=await fetch('/api/world',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,key:mp.key,room:mp.room,name:prefs.name,x:hero.x,y:hero.y,back:hero.back,move:hero.move,...extra}),signal:AbortSignal.timeout(6000),cache:'no-store'});
@@ -31,9 +32,9 @@ async function mpRequest(op,extra={}){
   const seen=new Set();
   for(const p of data.players||[]){seen.add(p.id);const prev=mp.remotes.get(p.id);mp.remotes.set(p.id,{...p,tx:p.x,ty:p.y,x:prev?.x??p.x,y:prev?.y??p.y})}
   for(const id of mp.remotes.keys())if(!seen.has(id))mp.remotes.delete(id);
-  return true
+  return !(op==='chat'&&data.notice)
  }catch{if(gen===mp.gen)mp.lastError='网络连接不稳定，请重试';return false}
- finally{if(gen===mp.gen){mp.busy=false;mpPaint();if(mp.active)mp.timer=setTimeout(()=>mpRequest('sync'),mp.lastError?1800:750)}}
+ finally{if(gen===mp.gen){mp.busy=false;mpPaint();if(mp.active){const next=mp.queue.shift();if(next)mpRequest(next.op,next.extra).then(next.resolve);else mp.timer=setTimeout(()=>mpRequest('sync'),mp.lastError?1800:750)}else for(const q of mp.queue.splice(0))q.resolve(false)}}
 }
 mpEl('mpToggle').onclick=()=>{mp.open=!mp.open;mpEl('mpPanel').hidden=!mp.open;mpPaint()};
 mpEl('mpClose').onclick=()=>{mp.open=false;mpEl('mpPanel').hidden=true};
