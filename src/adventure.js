@@ -45,9 +45,52 @@ function ascene(d,boss=false,arena=false){
 }
 const abar=(n,m,enemy=false)=>'<div class="advBar '+(enemy?'enemy':'')+'"><i style="width:'+Math.round(100*Math.max(0,Math.min(1,n/m)))+'%"></i></div>';
 const avitals=(hp,n,max,name,mp=0,mpMax=1,hpMax=100)=>'<div class="advVitals"><div>我方 '+hp+'/'+hpMax+abar(hp,hpMax)+'<div class="advMana">法力 '+mp+'/'+mpMax+abar(mp,mpMax)+'</div></div><div>'+name+' '+n+'/'+max+abar(n,max,true)+'</div></div>';
+// Entry is actionable: one click buys/equips the missing pickaxe, then starts the run.
+function minePick(a){for(let t=4;t>=1;t--)if(canTier(a,t)&&aown(a,6,t))return t;return 0}
+function minePlan(a,d){
+ const pick=minePick(a),buy=!pick,fee=15+d*20,price=buy?acost(6,1):0,minutes=15+(buy?5:0);
+ let reason='';
+ if(a.arena)reason='竞技场还有未结束的对局，请先结算';
+ else if(advLv(a)<depthReq[d])reason='需要 Lv.'+depthReq[d]+'（当前 Lv.'+advLv(a)+'）';
+ else if(S.money<fee+price)reason='金币不足，还需 '+(fee+price-S.money)+' 金币';
+ else if(S.energy<5)reason='体力不足，需要5点体力';
+ else if(S.minute+minutes>1380)reason='时间不足，今晚请先休息';
+ return {pick:pick||1,buy,fee,price,minutes,reason}
+}
+function mineEnter(d){
+ const a=advState();if(a.run)return abattle();if(!Number.isInteger(d)||d<0||d>=adepth.length)return advPage();
+ const p=minePlan(a,d);if(p.reason){toast(p.reason);return advPage()}
+ if(!spend(p.fee+p.price,p.minutes,5))return advPage();
+ if(p.buy)a.owned[6]|=1;
+ a.eq[6]=p.pick;
+ const b=stats(a);a.run={d,s:0,hp:b.hp,mp:b.mp,xp:0,enemy:aenemy(d,0)[1],mined:false,loot:az(8),round:0,log:(p.buy?'已购买并装备铁矿镐。': '已装备'+aname(6,p.pick)+'。')+'前方发现怪物！'};
+ asave();abattle()
+}
+function mineSupplyPlan(a){
+ const slots=[];for(let s=0;s<7;s++){let t=0;for(let i=4;i>=1;i--)if(canTier(a,i)&&aown(a,s,i)){t=i;break}slots.push({s,t:t||1,buy:!t})}
+ const ammoTier=slots[0].t,ammo=a.ammo[ammoTier-1]<20,med=a.med[0]<3;
+ return {slots,ammoTier,ammo,med,cost:slots.reduce((n,q)=>n+(q.buy?acost(q.s,1):0),0)+(ammo?aammo[ammoTier-1]:0)+(med?amed[0]*3:0)}
+}
+function mineSupply(){
+ const a=advState();if(a.run||a.arena)return toast('战斗期间不能更换战备');
+ const p=mineSupplyPlan(a);if(!spend(p.cost,5))return advPage();
+ for(const q of p.slots){if(q.buy)a.owned[q.s]|=1;a.eq[q.s]=q.t}
+ if(p.ammo)a.ammo[p.ammoTier-1]+=20;if(p.med)a.med[0]+=3;
+ asave();toast('战备已购买并装备');advPage()
+}
 function advPage(){
  const a=advState();if(a.run)return abattle();
- custom('矿洞探险营地',atabs('adv')+profile(a)+ascene(0)+hint('需先购买矿镐。四个难度，每个副本两只小怪、一只BOSS。只有矿洞撤离获得升级经验。击败怪物可挖矿；安全撤离才会入库。阵亡或战斗中撤退丢失本次战利品。')+row('bag','战备评分 '+apower(a),'背包容量 '+acap(a)+' · 通关 '+a.clears.reduce((x,y)=>x+y,0)+' 次',btn('advGear','检查装备')+btn('advShop:6','购买矿镐'))+adepth.map((q,i)=>row('gold',q[0]+' '+atier(i+1),'Lv.'+depthReq[i]+' · 入场 '+(15+i*20)+'金币 · BOSS '+q[3]+'血 / '+q[4]+'攻'+(i>=2?' · 稀有掉落':''),btn('advEnter:'+i,'进入','good',!!a.arena||advLv(a)<depthReq[i]||!a.eq[6]||S.money<15+i*20||S.energy<5))).join(''))
+ const p=mineSupplyPlan(a);
+ let h=atabs('adv')+profile(a)+ascene(0)+'<div class="mineReady"><strong>出发准备</strong><small>矿镐：'+(minePick(a)?aname(6,minePick(a)):'未购买（入场时自动购买198金币铁矿镐）')+' · 体力 '+S.energy+' · '+clock()+'</small>'+strip(btn('advSupply','一键整备 · '+p.cost+'金币','good',!!a.arena||S.money<p.cost),btn('advGear','检查装备'))+'</div>';
+ if(a.arena)h+=strip(btn('advArena','返回未结束的竞技场','good'));
+ if(S.energy<5||S.minute+20>1380)h+=strip(btn('rest','休息恢复体力','good'));
+ if(testMode)h+=strip(btn('advTestReady','测试：恢复体力和时间','good'));
+ h+=hint('进入按钮会自动购买或装备缺少的矿镐，并扣除明确标注的门票与装备费用。战斗后挖矿、安全撤离才能结算经验和战利品。');
+ for(let i=0;i<adepth.length;i++){
+  const q=adepth[i],p=minePlan(a,i),label=p.reason?'查看条件':p.buy?'购镐并进入 · '+(p.fee+p.price)+'金币':'进入 · '+p.fee+'金币';
+  h+='<div class="mineEntry"><div class="mineEntryTop"><strong>'+q[0]+' '+atier(i+1)+'</strong><small>Lv.'+depthReq[i]+' · BOSS '+q[3]+'血 / '+q[4]+'攻</small></div><small class="'+(p.reason?'mineBlocked':'mineOpen')+'">'+(p.reason||'可进入 · '+(p.buy?'含铁矿镐 '+p.price+'金币':'矿镐已就绪'))+'</small>'+btn('advEnter:'+i,label,p.reason?'':'good')+'</div>'
+ }
+ custom('矿洞探险营地',h)
 }
 function ashop(k=0){
  const a=advState();k=ai(k,8);let h=atabs('advShop')+acats('advShop',k);
@@ -133,7 +176,9 @@ function advCommand(cmd){
  case 'advCraft':if(i>=0&&i<=8&&t>=1&&t<=4&&!(i<7&&aown(a,i,t))){const r=arecipe(i,t);if(ahas(a,r)&&spend(r.gold,15)){r.mat.forEach((n,j)=>a.mat[j]-=n);agrant(a,i,t);asave();toast('制造成功')}else toast('金币或材料不足')}aforge(i);break;
  case 'advEquip':if(!a.run&&!a.arena&&i>=0&&i<7&&t>=1&&t<=4&&canTier(a,t)&&aown(a,i,t)){a.eq[i]=t;asave()}agear();break;
  case 'advSell':if(i>=0&&i<6&&a.mat[i]&&spend(0,5)){const n=a.mat[i]*aval[i];a.mat[i]=0;set('money',S.money+n);set('earnings',S.earnings+n);asave();toast('出售收入 '+n+'金币')}agear();break;
- case 'advEnter':if(!a.run&&!a.arena&&i>=0&&i<4&&a.eq[6]&&advLv(a)>=depthReq[i]&&spend(15+i*20,15,5)){const b=stats(a);a.run={d:i,s:0,hp:b.hp,mp:b.mp,xp:0,enemy:aenemy(i,0)[1],mined:false,loot:az(8),round:0,log:'前方发现怪物！'};asave();abattle()}break;
+ case 'advEnter':mineEnter(i);break;
+ case 'advSupply':mineSupply();break;
+ case 'advTestReady':if(testMode&&!a.run&&!a.arena){set('energy',C.maximum());set('minute',480);asave();toast('测试体力与时间已恢复');advPage()}break;
  case 'advHit':if(i>=0&&i<=3)ahit(i);break;case 'advHeal':if(i>=0&&i<=3)ahit(-1,i);break;
  case 'advMine':{const r=a.run;if(r&&!r.enemy&&!r.mined&&a.eq[6]&&spend(0,10,2)){r.mined=true;const d=r.d,t=a.eq[6];r.xp+=10*(d+1);if(d>=2&&Math.random()<.22+t*.06)aloot(a,r,6,1);aloot(a,r,3,d+t-1);aloot(a,r,2,2+t);aloot(a,r,1,2+t);aloot(a,r,0,2);r.log='采矿完成 · 待结算 EXP +'+10*(d+1)+' · '+aload(r)+'/'+acap(a);asave();abattle()}}break;
  case 'advNext':if(a.run&&!a.run.enemy&&a.run.s<2){const r=a.run;r.s++;r.enemy=aenemy(r.d,r.s)[1];r.mined=false;r.log=r.s===2?'BOSS 出现！':'新的怪物出现。';asave();abattle()}break;
