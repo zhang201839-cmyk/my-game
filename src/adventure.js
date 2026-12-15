@@ -5,16 +5,21 @@ const levelReq=[0,0,10,20,30],depthReq=[0,8,16,24],xpAt=l=>50*l+10*l*l;
 function advLv(a){let n=0;while(n<30&&a.xp>=xpAt(n+1))n++;return n}
 const canTier=(a,t)=>t>0&&advLv(a)>=levelReq[t];
 const battlePets=[['岩耳兔',1,320,8,3],['矿洞狸',1,450,10,2],['疾风狼',2,1400,23,9],['铜羽鹰',2,1850,27,7],['晶甲熊',3,4800,45,18],['霜火狐',3,5800,52,14],['星陨龙',4,14000,88,30],['幽冥麒麟',4,16500,96,34]];
-const battlePet=a=>battlePets[a.bpet-1],petAtk=a=>battlePet(a)?.[3]||0,petMagic=a=>battlePet(a)?.[4]||0;
+const petRoster=a=>[life().adventure,...familyState().children.map(c=>c.adventure),a].reduce((m,v)=>m|(Number(v?.bpets)||0),0)&255;
+const petMask=a=>(familyState().petTeam??511)&(petRoster(a)|(life().pet?256:0));
+const petSquad=a=>{const m=petMask(a),p=battlePets.filter((_,i)=>m&(1<<i));if(m&256)p.push([life().pet.type,1,0,life().pet.type==='狗'?7:5,3]);return p};
+const petAtk=a=>petSquad(a).reduce((n,p)=>n+p[3],0),petMagic=a=>petSquad(a).reduce((n,p)=>n+p[4],0);
+const battlePet=a=>{const p=petSquad(a);return p.length?[p.length===1?p[0][0]:'宠物小队('+p.length+'只)',Math.max(...p.map(x=>x[1])),0,petAtk(a),petMagic(a)]:null};
 function baseStats(l){return {hp:100+12*l,mp:30+4*l,atk:8+3*l,magic:12+4*l}}
 function stats(a){const b=baseStats(advLv(a));return {...b,magic:b.magic+petMagic(a),armor:aarmor(a),attack:b.atk+Math.max(astat(a,0),astat(a,1))}}
 const fightScore=a=>{const b=stats(a);return apower(a)+b.attack+b.magic+2*petAtk(a)+Math.floor(b.hp/5)+Math.floor(b.mp/3)};
 const gearValue=eq=>eq.reduce((v,t,s)=>v+(t?acost(s,t):0),0);
 function profile(a){const l=advLv(a),b=stats(a);return '<div class="advProfile"><strong>Lv.'+l+' · 矿洞 / PVP 共用等级</strong><small>'+(l===30?'满级':(a.xp-xpAt(l))+' / '+(xpAt(l+1)-xpAt(l))+' EXP')+'</small><div class="advXP"><i style="width:'+(l===30?100:Math.floor(100*(a.xp-xpAt(l))/(xpAt(l+1)-xpAt(l))))+'%"></i></div><div class="advAttr">'+[['生命',b.hp],['法力',b.mp],['攻击',b.attack],['法强',b.magic],['防御',b.armor],['战宠助攻',petAtk(a)]].map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div></div>'}
 function petArt(i){const c=['#b69a78','#83a9c8','#b797cf','#edbd64'][battlePets[i][1]-1];return '<svg viewBox="0 0 60 60" class="advPetPic" shape-rendering="crispEdges"><path d="'+(i%2?'M12 23L8 3 25 15 M47 23L51 3 35 15':'M12 23L13 1 23 1 26 23 M35 23L37 1 46 1 47 23')+'" fill="'+c+'"/><rect x="9" y="18" width="42" height="29" rx="3" fill="'+c+'"/><rect x="17" y="46" width="26" height="10" fill="'+c+'"/><rect x="18" y="27" width="6" height="6" fill="#303844"/><rect x="36" y="27" width="6" height="6" fill="#303844"/><rect x="27" y="36" width="6" height="4" fill="#694c55"/></svg>'}
-function petBattlePage(){const a=advState();let h=atabs('advPet')+profile(a)+hint('战斗伙伴独立于生活宠物。购买后永久拥有，选择一只出战，矿洞和竞技场均助攻。特级需30级及稀有矿物。战斗时不可更换。')+'<div class="advPetGrid">';
- for(let i=0;i<battlePets.length;i++){const [n,t,p,atk,mag]=battlePets[i],owned=!!(a.bpets&(1<<i)),on=a.bpet===i+1,locked=!canTier(a,t),rare=t===4&&(a.mat[6]<2||a.mat[7]<1);h+='<div class="advPetCard">'+petArt(i)+'<strong>'+n+' '+atier(t)+'</strong><small>Lv.'+levelReq[t]+' · 助攻 '+atk+' · 法强 +'+mag+'</small><small>'+(owned?'已拥有':p+'金币'+(t===4?' + 稀有材料':''))+'</small>'+btn(owned?'advPetUse:'+(i+1):'advPetBuy:'+(i+1),on?'出战中':locked?'等级不足':owned?'出战':'购买',on?'good':'',on||locked||!!a.run||!!a.arena||(!owned&&(S.money<p||rare)))+'</div>'}
- custom('战斗宠物 · 伙伴驿站',h+'</div>'+strip(btn('advPetUse:0','收回战宠','',!a.bpet||!!a.run||!!a.arena)))}
+function petBattlePage(){const a=advState(),f=familyState(),mask=petMask(a),ownedMask=petRoster(a),busy=!!(a.run||a.arena);let h=atabs('advPet')+profile(a)+hint('全家共享宠物。已拥有的宠物不受角色等级限制，可单独选择或全部同时上阵；购买仍遵守原等级与材料要求。战斗期间不能改变阵容。')+strip(btn('advPetAll','全部上阵','good',busy||mask===(ownedMask|(life().pet?256:0))),btn('advPetNone','全部休息','',busy||!mask))+'<div class="advPetGrid">';
+ for(let i=0;i<battlePets.length;i++){const [n,t,p,atk,mag]=battlePets[i],owned=!!(ownedMask&(1<<i)),on=!!(mask&(1<<i)),locked=!canTier(a,t),rare=t===4&&(a.mat[6]<2||a.mat[7]<1);h+='<div class="advPetCard">'+petArt(i)+'<strong>'+n+' '+atier(t)+'</strong><small>助攻 '+atk+' · 法强 +'+mag+'</small><small>'+(owned?(on?'已上阵':'已拥有'):'Lv.'+levelReq[t]+' · '+p+'金币'+(t===4?' + 稀有材料':''))+'</small>'+btn(owned?'advPetToggle:'+i:'advPetBuy:'+(i+1),owned?(on?'休息':'上阵'):locked?'等级不足':'购买',on?'good':'',busy||(!owned&&(locked||S.money<p||rare)))+'</div>'}
+ if(life().pet){const p=life().pet,on=!!(mask&256);h+='<div class="advPetCard">'+petArt(p.type==='狗'?2:0)+'<strong>生活宠物 · '+p.type+'</strong><small>助攻 '+(p.type==='狗'?7:5)+' · 法强 +3</small>'+btn('advPetToggle:8',on?'休息':'上阵',on?'good':'',busy)+'</div>'}
+ custom('宠物全员上阵 · 伙伴驿站',h+'</div>'+hint('当前出战 '+petSquad(a).length+' 只 · 总助攻 '+petAtk(a)+' · 总法强 +'+petMagic(a))+strip(btn('family','切换家庭角色'),btn('adv','矿洞'),btn('advArena','竞技场')));}
 
 const ag=['普通','中级','高级','特级'],aslots=['枪械','刀具','头盔','胸甲','胸挂','背包','矿镐','子弹','回血药'];
 const anames=[['训练枪','巡林枪','晶核枪','星陨枪'],['铁刀','合金刀','晶刃','星陨刃'],['布面头盔','铁纹头盔','晶盾头盔','星陨头盔'],['轻型胸甲','合金胸甲','晶盾胸甲','星陨胸甲'],['布制胸挂','战术胸挂','强化胸挂','星陨胸挂'],['小型背包','旅行背包','探险背包','星陨背包'],['铁矿镐','合金矿镐','晶石矿镐','星陨矿镐']];
@@ -186,8 +191,11 @@ function advCommand(cmd){
  case 'advDuelConfirm':duelConfirm(i);break;
  case 'advDuel':if(!a.run&&!a.arena&&i>=0&&i<=30&&Math.abs(i-advLv(a))<=3&&a.eq.some(Boolean)){const b=stats(a),o=opponent(i);a.arena={ver:2,lv:i,t:o.t,hp:b.hp,mp:b.mp,enemy:o.hp,power:fightScore(a),foe:o.score,stake:a.eq.slice(),round:0,log:'竞技开始 · 装备已锁定'};asave();aarpage()}break;
  case 'advDuelTurn':if(i===0||i===1)aduel(i);break;case 'advDuelQuit':duelEnd(false);break;
- case 'advPetBuy':{const p=battlePets[i-1];if(p&&!a.run&&!a.arena&&!(a.bpets&(1<<(i-1)))&&canTier(a,p[1])&&(p[1]!==4||a.mat[6]>=2&&a.mat[7]>=1)&&spend(p[2],10)){if(p[1]===4){a.mat[6]-=2;a.mat[7]--}a.bpets|=1<<(i-1);a.bpet=i;asave();toast('战宠购买成功')}petBattlePage()}break;
- case 'advPetUse':if(!a.run&&!a.arena&&(i===0||i>=1&&i<=8&&(a.bpets&(1<<(i-1)))&&canTier(a,battlePets[i-1][1]))){a.bpet=i;asave()}petBattlePage();break;
+ case 'advPetBuy':{const p=battlePets[i-1];if(p&&!a.run&&!a.arena&&!(petRoster(a)&(1<<(i-1)))&&canTier(a,p[1])&&(p[1]!==4||a.mat[6]>=2&&a.mat[7]>=1)&&spend(p[2],10)){if(p[1]===4){a.mat[6]-=2;a.mat[7]--}a.bpets|=1<<(i-1);a.bpet=i;familyState().petTeam|=1<<(i-1);asave();toast('战宠购买成功')}petBattlePage()}break;
+  case 'advPetAll':if(!a.run&&!a.arena){familyState().petTeam=511;asave()}petBattlePage();break;
+  case 'advPetNone':if(!a.run&&!a.arena){familyState().petTeam=0;asave()}petBattlePage();break;
+  case 'advPetToggle':if(!a.run&&!a.arena&&i>=0&&i<=8&&((petRoster(a)|(life().pet?256:0))&(1<<i))){familyState().petTeam^=1<<i;asave()}petBattlePage();break;
+  case 'advPetUse':if(!a.run&&!a.arena&&(i===0||i>=1&&i<=8&&(petRoster(a)&(1<<(i-1))))){familyState().petTeam=i?1<<(i-1):0;asave()}petBattlePage();break;
  case 'advMountBuy':if(i>=1&&i<=3&&a.mount!==i&&(i!==3||a.mat[6]>=2&&a.mat[7]>=1)&&spend(amounts[i-1][1],10)){if(i===3){a.mat[6]-=2;a.mat[7]--}a.mount=i;a.mountUntil=0;a.riding=false;asave()}amountPage();break;
  case 'advPill':if(a.mount&&spend(40,0)){a.mountUntil=Math.max(S.day,a.mountUntil)+7;asave();toast('灵丹生效，延长7天')}amountPage();break;
  case 'advRide':if(a.mount&&a.mountUntil>S.day){a.riding=!a.riding;asave();if(a.riding){closeMenu();break}}amountPage();break;

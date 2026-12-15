@@ -1076,9 +1076,9 @@ dispatch=function(cmd){
 
  // v9.4 family and playable adult descendants. Family is serialized with the existing life save.
  function familyNormalize(v){
-  const x={parent:clean(v?.parent||prefs.name),active:0,pregnancy:null,children:[],lastPlan:0};
+  const x={parent:clean(v?.parent||prefs.name),active:0,pregnancy:null,children:[],lastPlan:0,petTeam:511};
   const integer=(n,max)=>Number.isSafeInteger(n)?Math.max(0,Math.min(max,n)):0;
-  x.lastPlan=integer(v?.lastPlan,S.day);
+  x.lastPlan=integer(v?.lastPlan,S.day);x.petTeam=v?.petTeam===undefined?511:integer(v.petTeam,511);
   if(v?.pregnancy&&S.spouse&&Number.isSafeInteger(v.pregnancy.due)&&v.pregnancy.due>0&&v.pregnancy.due<=S.day+7)x.pregnancy={due:v.pregnancy.due,partner:integer(v.pregnancy.partner,3)};
   if(Array.isArray(v?.children))x.children=v.children.slice(0,4).filter(c=>c&&typeof c==='object').map((c,i)=>({name:clean(c.name||('小宝'+(i+1))),born:Math.max(1,integer(c.born,S.day)),sex:c.sex==='女'?'女':'男',bond:integer(c.bond,100),careDay:integer(c.careDay,S.day),adventure:c.adventure}));
   const n=integer(v?.active,x.children.length);if(n&&S.day-x.children[n-1].born>=30)x.active=n;
@@ -1098,7 +1098,7 @@ dispatch=function(cmd){
   h+=hint('子女最多4位；出生7日进入儿童期，15日少年期，30日成年。婴幼儿和未成年角色不参与战斗。');
   for(let i=0;i<f.children.length;i++){const k=f.children[i],adult=familyStage(k)==='成年',lv=advLv(k.adventure||{xp:0});h+=row('p00',k.name+' · '+k.sex+' · '+familyStage(k),'出生第'+k.born+'天 · 亲密度 '+k.bond+(adult?' · 战斗 Lv.'+lv:''),btn('familyCare:'+(i+1),'陪伴照顾','',!!c||k.careDay===S.day)+btn('familySwitch:'+(i+1),f.active===i+1?'操控中':adult?'切换角色':'成长中','good',!adult||f.active===i+1||familyBusy()));}
   if(!f.children.length)h+=hint('暂时没有宝宝。');
-  custom('恋爱与家庭 · 子女养成',h+strip(btn('lifeDirectory','全部功能'),btn('enterHome','回家'),btn('adv','矿洞'),btn('advArena','竞技场')));
+  custom('恋爱与家庭 · 子女养成',h+strip(btn('lifeDirectory','全部功能'),btn('enterHome','回家'),btn('adv','矿洞'),btn('advArena','竞技场'),btn('advPet','宠物上阵')));
  }
  function familyCommand(cmd){
   const [op,arg]=cmd.split(':');if(!op.startsWith('family'))return false;
@@ -1136,7 +1136,7 @@ dispatch=function(cmd){
  // V8.7: a single reliable touch-friendly directory and visible release identifier.
 
  const directoryGroups=[
- ['矿洞战备','bag',[['adv','gold','矿洞探险','挖矿、小怪与BOSS'],['advShop','market','装备商店','武器、防具、弹药与回血药'],['advGear','bag','战备仓库','装备切换、矿物出售'],['advForge','work','制造炉','四档装备制造'],['advArena','badge','PVP竞技场','回合制本地模拟'],['advMount','heart','坐骑驿站','七日灵丹'],['advPet','heart','战斗宠物','四档八种战斗伙伴']]],
+ ['矿洞战备','bag',[['adv','gold','矿洞探险','挖矿、小怪与BOSS'],['advShop','market','装备商店','武器、防具、弹药与回血药'],['advGear','bag','战备仓库','装备切换、矿物出售'],['advForge','work','制造炉','四档装备制造'],['advArena','badge','PVP竞技场','回合制本地模拟'],['advMount','heart','坐骑驿站','七日灵丹'],['advPet','heart','宠物全员上阵','已拥有的战宠和生活宠物']]],
  ['家庭生活','home00',[['family','heart','恋爱与家庭','备孕、宝宝、成年子女切换'],['enterHome','home00','回家','进入客厅与房间'],['homeManage','key','房屋管理','装修与家庭'],['estate','villa0','房产交易','买房、搬家、出租'],['butler','p50','家政管家','雇佣与卫生'],['pets','heart','我的宠物','喂食、陪伴、健康'],['site:adopt','shop','宠物商店','领养猫狗'],['site:vet','heart','宠物医院','诊断与治疗'],['dailyLife','p00','人物状态','饱食、卫生、健康']]],
  ['商店消费','market',[['site:goods','market','综合百货','购买生活道具'],['inventoryLife','bag','道具背包','使用或出售'],['market','seed','杂货铺','种子与食物'],['sell','gold','出售物品','回收商品'],['site:dine','bread','河畔餐厅','点餐与用餐'],['site:hotel','villa1','白帆酒店','住宿与经营'],['site:clinic','heart','社区诊所','人物治疗'],['site:bank','gold','晴川银行','存款与取款']]],
  ['商业经营','work',[['work','work','产业管理','公司、餐馆、KTV'],['build','build','建筑开发','购买地块建设'],['hall','hall','镇公所','工作和委托'],['farm','farm','我的菜园','种植和收获'],['ranch','barn','牧场','照顾羊群'],['mill','mill','风车磨坊','加工与工作'],['site:hotel','villa1','经营酒店','库存、员工、营业'],['questsLife','book','经营委托','多阶段任务']]],
@@ -1150,7 +1150,7 @@ dispatch=function(cmd){
  const [name,_,links]=directoryGroups[directoryIndex],l=life();
  const tabsHtml='<div class="hubTabs">'+directoryGroups.map(([n,img],i)=>button('hubTab:'+i,icon(img,22)+'<span>'+n+'</span>','hubTab'+(directoryIndex===i?' selected':''),false,n)).join('')+'</div>';
  const cards=links.map(([cmd,img,label,desc])=>button(cmd,'<span class="hubIcon">'+icon(img,32)+'</span><span class="hubText"><strong>'+label+'</strong><small>'+desc+'</small></span><span class="hubArrow">›</span>','hubCard',false,label)).join('');
- custom('晴川小镇 · 全部功能','<div class="hubIntro"><div><strong>今天想做什么？</strong><small>第 '+S.day+' 天 · '+clock()+'</small></div><span class="hubVersion">v9.4.0</span></div><div class="hubVitals">'+[['健康',l.health],['饱食',l.hunger],['卫生',l.hygiene],['娱乐',l.fun]].map(([n,v])=>'<div><small>'+n+'</small><b>'+v+'</b><span><i style="width:'+v+'%"></i></span></div>').join('')+'</div>'+tabsHtml+'<h3 class="hubSection">'+name+'</h3><div class="lifeDirectoryGrid">'+cards+'</div>');
+ custom('晴川小镇 · 全部功能','<div class="hubIntro"><div><strong>今天想做什么？</strong><small>第 '+S.day+' 天 · '+clock()+'</small></div><span class="hubVersion">v9.4.1</span></div><div class="hubVitals">'+[['健康',l.health],['饱食',l.hunger],['卫生',l.hygiene],['娱乐',l.fun]].map(([n,v])=>'<div><small>'+n+'</small><b>'+v+'</b><span><i style="width:'+v+'%"></i></span></div>').join('')+'</div>'+tabsHtml+'<h3 class="hubSection">'+name+'</h3><div class="lifeDirectoryGrid">'+cards+'</div>');
  $('#modal').classList.add('hubModal');
  }
  function beginGoldTest(){
