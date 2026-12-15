@@ -384,11 +384,15 @@ aside{gap:7px;right:max(10px,env(safe-area-inset-right))}
 #wheel button,.roadInfo{background:#fffdf3;color:#2d5043;box-shadow:0 3px 0 #67402e,0 4px 14px #50361942;border:2px solid #644735;border-radius:15px;font-size:16px}
 #wheel button{min-width:54px;min-height:56px;touch-action:none;flex:1;-webkit-touch-callout:none}
 #wheel button:active{background:#ffda86;transform:translateY(2px)}
-#wheel .pedals{position:absolute;display:flex;gap:9px;bottom:max(18px,env(safe-area-inset-bottom));width:min(94%,590px);left:50%;transform:translateX(-50%)}
+#wheel .pedals{position:absolute;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;bottom:max(18px,env(safe-area-inset-bottom));width:min(94%,590px);left:50%;transform:translateX(-50%)}
+#wheel .drivePad{display:grid;grid-template-columns:repeat(3,minmax(42px,1fr));grid-template-rows:repeat(2,48px);gap:7px;width:min(55%,220px)}
+#wheel .drivePad button{min-width:0;min-height:0;font-size:20px;padding:0;user-select:none;-webkit-user-select:none}
+#wheel .driveUp{grid-column:2;grid-row:1}#wheel .driveLeft{grid-column:1;grid-row:2}#wheel .driveDown{grid-column:2;grid-row:2}#wheel .driveRight{grid-column:3;grid-row:2}
+#wheel .driveActions{display:grid;gap:8px;width:min(40%,180px)}#wheel .driveActions button{min-height:48px;padding:0 8px}
 #wheel .park{flex:1.5;color:#fff;background:#33694f}
 #wheel .brake{color:#9b402a;background:#ffddac}
 .roadInfo{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 58px);left:50%;transform:translateX(-50%);padding:8px 12px;font-size:14px;white-space:nowrap}
-.driving #toast{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 72px)}
+.driving #toast{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 119px)}
 @media(min-width:950px){.roadInfo{top:12px}}
 .popChoices.pairs{grid-template-columns:repeat(4,1fr)}
 .pairs .popOption{min-height:52px;display:grid;place-items:center;color:#fff6bc;background:#365974;box-shadow:inset 0 -3px #244259;font-size:21px}

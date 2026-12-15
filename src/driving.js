@@ -1,5 +1,4 @@
-// Vehicles share the town's east-west road. Both a selected route and manual
-// steering advance through the same distance, fuel and clock accounting.
+// Four-way driving: road bounds, parked position, fuel, wear and clock.
 let motor=null;
 const wheel=$('#wheel');
 function paintCar(g,x,y,id,dir,roll,scale=1,occupied=false){
@@ -35,68 +34,93 @@ paintShortcut=function(){
  if(!glyph?.getContext)return;
  const g=glyph.getContext('2d');g.clearRect(0,0,70,44);paintCar(g,35,38,life().car||2,1,0)
 };
+// Vertical car sprites keep a visible roof, windows and front/rear lights.
+function paintVerticalCar(g,x,y,id,dir,occupied){
+ const [shade,body,light]=[['#2f5d60','#50ac9b','#9de6be'],['#294d85','#4184cc','#7fcdff'],['#555132','#979b44','#d5d96d'],['#9e2936','#ed5032','#ff9950']][id-1];
+ g.save();g.translate(Math.round(x),Math.round(y));g.scale(1,dir<0?-1:1);
+ const b=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+ b(-13,-22,26,43,'#382739');b(-11,-24,22,47,'#382739');b(-10,-21,20,42,body);
+ b(-14,-15,4,10,'#382739');b(10,-15,4,10,'#382739');b(-14,7,4,10,'#382739');b(10,7,4,10,'#382739');
+ b(-9,-19,18,5,shade);b(-9,-13,18,8,'#79bed6');b(-9,-13,18,2,'#c5f4ec');
+ b(-8,-4,16,10,light);b(-7,-3,14,8,body);b(-9,7,18,8,'#79bed6');b(-9,7,18,2,'#d0f7f2');
+ b(-9,16,18,4,shade);b(-10,19,5,3,'#fff8bb');b(5,19,5,3,'#fff8bb');b(-10,-21,5,3,'#ff603b');b(5,-21,5,3,'#ff603b');
+ g.restore();
+}
 const roadAt=at;
-at=function(x,y){return carInfo()&&Math.abs(life().carX-x)<35&&y>=246&&y<=292?'myCar':roadAt(x,y)};
+const roadYMin=x=>Math.min(275,ceiling(x)+18),roadYMax=x=>Math.max(275,floorLimit(x)-8);
+const legalY=(x,y)=>clamp(y,roadYMin(x),roadYMax(x));
+at=function(x,y){const l=life();return carInfo()&&Math.abs(l.carX-x)<35&&Math.abs(l.carY-y)<32?'myCar':roadAt(x,y)};
 function roadMeter(){
  if(!motor)return;
  const l=life(),d=motor.target,near=driveStops.find(a=>Math.abs(a[1]()-hero.x)<42);
- const msg=d?d[0]+' · 剩余 '+Math.ceil(Math.abs(d[1]()-hero.x)):near?near[0]:zones[zone()];
+ const msg=d?d[0]+' · 剩余 '+Math.ceil(Math.abs(d[1]()-hero.x)+Math.abs(275-hero.y)):near?near[0]:zones[zone()];
  const content=msg+'　油 '+l.fuel+' · 车况 '+l.carCondition;
  if(wheel.firstElementChild.textContent!==content)wheel.firstElementChild.textContent=content
 }
 function startDrive(index){
  if(motor||S.crime)return;
  const m=carInfo(),l=life();if(!m)return dealer();
- const target=driveStops[index],walk=Math.ceil(Math.abs(hero.x-l.carX)/120),q=carQuote(m,l.carX,target?target[1]():l.carX);
- if(target&&Math.abs(l.carX-target[1]())<1)return toast('车已经停在这里了');
+ const target=driveStops[index],y=legalY(l.carX,l.carY),walk=Math.ceil(Math.hypot(hero.x-l.carX,hero.y-y)/120),q=carQuote(m,l.carX,target?target[1]():l.carX,target?Math.abs(y-275):0);
+ if(target&&Math.abs(l.carX-target[1]())<1&&Math.abs(y-275)<1)return toast('车已经停在这里了');
  if(l.fuel<q.fuel)return toast('油量不足，请先加油');
  if(l.carCondition<q.wear+10)return toast('车况过低，请先维修');
  if(S.minute+walk+q.minutes>1380)return toast(errors[3]);
  if(!spend(0,walk))return;
- go(l.carX,275);keys.clear();pan=null;hero.move=false;hero.back=false;
- motor={target,v:0,dir:target?Math.sign(target[1]()-l.carX):1,input:0,meters:0,paid:{minutes:0,fuel:0,wear:0},braking:false};
- wheel.innerHTML='<div class="roadInfo"></div><div class="pedals"><button data-pedal="-1" aria-label="向左开">◀</button><button data-pedal="1" aria-label="向右开">▶</button><button data-pedal="0" class="brake">刹车</button><button class="park">停车下车</button></div>';
+ go(l.carX,y);keys.clear();pan=null;hero.move=false;hero.back=false;
+ motor={target,vx:0,vy:0,face:l.carFacing,inputs:new Map(),meters:0,paid:{minutes:0,fuel:0,wear:0}};
+ wheel.innerHTML='<div class="roadInfo"></div><div class="pedals"><div class="drivePad" role="group" aria-label="四向驾驶"><button class="driveUp" data-pedal="up" aria-label="向上开">▲</button><button class="driveLeft" data-pedal="left" aria-label="向左开">◀</button><button class="driveDown" data-pedal="down" aria-label="向下开">▼</button><button class="driveRight" data-pedal="right" aria-label="向右开">▶</button></div><div class="driveActions"><button data-pedal="brake" class="brake">刹车</button><button class="park">停车下车</button></div></div>';
  wheel.hidden=false;document.body.classList.add('driving');roadMeter();hud();save();
- if(!target)toast('按住左右键驾驶，松开滑行')
+ if(!target)toast('按住上下左右键驾驶，松开滑行')
 }
 function park(message='已停车'){
  if(!motor)return;
- const l=life();l.carX=Math.round(hero.x);
- hero.x=clamp(l.carX+(motor.dir>0?-44:44),WEST+23,EAST-23);hero.y=269;
- if(Math.abs(hero.x-l.carX)<39)hero.x=l.carX+motor.dir*44;
+ const l=life();l.carX=Math.round(hero.x);l.carY=Math.round(hero.y);l.carFacing=motor.face;
+ hero.x=clamp(l.carX+(motor.face==='left'?44:-44),WEST+23,EAST-23);
+ if(Math.abs(hero.x-l.carX)<39)hero.x=clamp(l.carX+44,WEST+23,EAST-23);
+ hero.y=clamp(l.carY,ceiling(hero.x),floorLimit(hero.x));
  cam=hero.x;keys.clear();motor=null;wheel.hidden=true;document.body.classList.remove('driving');
  save();hud();toast(message+' · 油量 '+l.fuel+'　车况 '+l.carCondition)
 }
-function releaseWheel(){if(motor){motor.input=0;motor.braking=false;motor.pointer=null}}
+function releaseWheel(){if(motor)motor.inputs.clear()}
 wheel.onpointerdown=e=>{
- if(!motor||!e.isPrimary)return;
+ if(!motor)return;
  const pedal=e.target.closest('[data-pedal]');if(!pedal)return;
- e.preventDefault();wheel.setPointerCapture(e.pointerId);motor.target=null;motor.pointer=e.pointerId;motor.input=+pedal.dataset.pedal;motor.braking=!motor.input
+ e.preventDefault();wheel.setPointerCapture(e.pointerId);motor.target=null;motor.inputs.set(e.pointerId,pedal.dataset.pedal)
 };
-wheel.onpointerup=wheel.onpointercancel=wheel.onlostpointercapture=e=>{if(motor?.pointer===e.pointerId)releaseWheel()};
+wheel.onpointerup=wheel.onpointercancel=wheel.onlostpointercapture=e=>{if(motor)motor.inputs.delete(e.pointerId)};
 wheel.onclick=e=>{if(e.target.closest('.park'))park()};
 function steeringKey(e){
  const k=e.key.toLowerCase();if(e.altKey||e.ctrlKey||e.metaKey)return;
- if(['a','d','arrowleft','arrowright',' ','s','arrowdown'].includes(k)){
+ if(['a','d','w','s','arrowleft','arrowright','arrowup','arrowdown',' '].includes(k)){
   e.preventDefault();motor.target=null;keys.add(k)
  }
- if(!e.repeat&&['escape','e','p','enter'].includes(k))park()
+ if(!e.repeat&&['escape','e','p','enter'].includes(k)){e.preventDefault();park()}
 }
-window.addEventListener('blur',()=>{if(motor){releaseWheel();motor.target=null;motor.v=0;save()}});
+window.addEventListener('blur',()=>{if(motor){releaseWheel();keys.clear();motor.target=null;motor.vx=motor.vy=0;save()}});
 window.addEventListener('pagehide',()=>{if(motor)save()});
 advanceCar=function(dt){
  const a=motor;if(!a)return false;
- const m=carInfo(),l=life(),goal=a.target?.[1]();
- const turn=a.input||Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft'));
- const brake=a.braking||keys.has(' ')||keys.has('s')||keys.has('arrowdown');
- const desired=brake?0:(goal!=null?Math.sign(goal-hero.x):turn)*(goal!=null?180:101)*m.speed;
- const dv=(brake?940:desired?476:232)*dt;
- a.v+=clamp(desired-a.v,-dv,dv);if(Math.abs(a.v)<.01){a.v=0;roadMeter();return true}
- a.dir=Math.sign(a.v);
- let x=clamp(hero.x+dt*a.v,WEST+23,EAST-30);
- if(goal!=null&&a.dir*(x-goal)>=0)x=goal;
- const distance=a.meters+Math.abs(hero.x-x),q=carQuote(m,0,distance),prev=a.paid;
- if(distance===a.meters){a.v=0;return true}
+ const m=carInfo(),l=life(),goal=a.target?.[1](),active=new Set(a.inputs.values());
+ const left=active.has('left')||keys.has('a')||keys.has('arrowleft'),right=active.has('right')||keys.has('d')||keys.has('arrowright'),up=active.has('up')||keys.has('w')||keys.has('arrowup'),down=active.has('down')||keys.has('s')||keys.has('arrowdown');
+ const brake=active.has('brake')||keys.has(' ');
+ let dx=Number(right)-Number(left),dy=Number(down)-Number(up),autoY=false;
+ if(goal!=null){autoY=Math.abs(hero.y-275)>.1;dx=autoY?0:Math.sign(goal-hero.x);dy=autoY?Math.sign(275-hero.y):0}
+ const norm=Math.max(1,Math.hypot(dx,dy)),speed=(goal!=null?180:101)*m.speed,ax=brake?0:dx/norm*speed,ay=brake?0:dy/norm*speed;
+ const dv=(brake?940:dx||dy?476:232)*dt;
+ a.vx+=clamp(ax-a.vx,-dv,dv);a.vy+=clamp(ay-a.vy,-dv,dv);
+ if(Math.abs(a.vx)<.01)a.vx=0;if(Math.abs(a.vy)<.01)a.vy=0;
+ if(dx||dy)a.face=Math.abs(dx)>=Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');
+ let x=clamp(hero.x+dt*a.vx,WEST+23,EAST-30),y=hero.y;
+ if(goal!=null&&autoY){x=hero.x;a.vx=0;if(Math.abs(275-y)<=Math.abs(dt*a.vy)){y=275;a.vy=0}else y+=dt*a.vy}
+ else {
+  if(goal!=null&&dx*(x-goal)>=0){x=goal;a.vx=0}
+  if(hero.y<roadYMin(x)||hero.y>roadYMax(x)){x=hero.x;a.vx=0}
+  y=goal!=null?275:hero.y+dt*a.vy;
+ }
+ const nextY=legalY(x,y);if(nextY!==y)a.vy=0;y=nextY;
+ const step=Math.hypot(x-hero.x,y-hero.y);
+ if(step<.00001){roadMeter();if(goal!=null&&Math.abs(hero.x-goal)<.1&&Math.abs(hero.y-275)<.1)park('抵达'+a.target[0]);return true}
+ const distance=a.meters+step,q=carQuote(m,0,distance),prev=a.paid;
  if(l.fuel<q.fuel-prev.fuel||l.carCondition<10+q.wear-prev.wear||S.minute+q.minutes-prev.minutes>1380){
   park(l.fuel<q.fuel-prev.fuel?'油量不足':l.carCondition<10+q.wear-prev.wear?'需要维修':'到休息时间了');return true
  }
@@ -104,15 +128,18 @@ advanceCar=function(dt){
  l.fuel-=q.fuel-prev.fuel;l.carCondition-=q.wear-prev.wear;
  l.mileage=Math.min(1000000000,l.mileage+Math.round(distance)-Math.round(a.meters));
  set('minute',S.minute+q.minutes-prev.minutes);a.paid=q;a.meters=distance;
- l.carX=Math.round(x);hero.x=x;cam=x+a.dir*Math.min(28,Math.abs(a.v)*.1);moveLocals();roadMeter();
+ hero.x=x;hero.y=y;l.carX=Math.round(x);l.carY=Math.round(y);l.carFacing=a.face;cam=x+clamp(a.vx*.1,-28,28);moveLocals();roadMeter();
  if(q.minutes!==prev.minutes){$('#calendar b').textContent=clock();save()}
- if(goal!=null&&x===goal)park('抵达'+a.target[0]);
+ if(goal!=null&&Math.abs(x-goal)<.1&&Math.abs(y-275)<.1)park('抵达'+a.target[0]);
  return true
 };
 render=function(){
  v86Render();const l=life();if(!l.car||l.carX<cx-45||l.carX>cx+vw+45)return;
- if(motor&&Math.abs(motor.v)>54)for(let j=0;j<6;j++){
-  let u=(time*4+.16*j)%1;px(l.carX-motor.dir*(26+u*18),280-u*5,4-Math.floor(u*3),2,'#fff0bb80')
+ const face=motor?.face||l.carFacing,x=motor?hero.x:l.carX,y=motor?hero.y:l.carY;
+ if(motor&&Math.hypot(motor.vx,motor.vy)>54)for(let j=0;j<6;j++){
+  let u=(time*4+.16*j)%1,h=face==='left'?-1:face==='right'?1:0,v=face==='up'?-1:face==='down'?1:0;
+  px(x-h*(26+u*18),y-v*(24+u*15)+5,4-Math.floor(u*3),2,'#fff0bb80')
  }
- paintCar(ctx,l.carX-cx,(motor?275:281)-cy,l.car,motor?.dir||1,motor?hero.x/7:0,1,!!motor)
+ if(face==='up'||face==='down')paintVerticalCar(ctx,x-cx,y-cy,l.car,face==='up'?-1:1,!!motor);
+ else paintCar(ctx,x-cx,y-cy,l.car,face==='left'?-1:1,motor?motor.meters/7:0,1,!!motor)
 };
