@@ -15,6 +15,10 @@ for(const [k,n] of fields){
 if(offset!==memory.length)throw Error('存档结构不一致');
 const saveKey='qingchuan.8', defaults={name:'小满',sound:false};
 let prefs={...defaults},saved=true;
+const testBackupKey='qingchuan.8.testBackup',testGold=100000000,testMoneyOffset=fields.slice(0,fields.findIndex(([k])=>k==='money')).reduce((n,f)=>n+f[1],0);
+let testMode=false;try{testMode=!!localStorage.getItem(testBackupKey)}catch{}
+const testBalance=()=>{if(testMode)memory[testMoneyOffset]=testGold};
+const goldLabel=()=>testMode?'∞ 测试':coins(S.money);
 function snapshot(){return JSON.stringify({town:[...memory],...prefs})}
 function restore(s){
   let {town,name,sound}=JSON.parse(s);
@@ -33,7 +37,7 @@ function restore(s){
 }
 function clean(s){return String(s||'').replace(/[^\u4e00-\u9fa5a-zA-Z0-9]/g,'').slice(0,5)||'小满'}
 try{const s=localStorage.getItem(saveKey)||localStorage.getItem('qingchuan.7');if(s)restore(s)}catch{saved=false}
-function save(){try{localStorage.setItem(saveKey,snapshot());saved=true}catch{saved=false}}
+function save(){testBalance();try{localStorage.setItem(saveKey,snapshot());saved=true}catch{saved=false}}
 const tools=[['bag','背包'],['build','建造'],['work','经营'],['market','商店'],['farm','菜园'],['heart','社交'],['book','手账']];
 const crops=['番茄','卷心菜','草莓'], items=[...crops.map(x=>x+'种子'),...crops,'黄油面包','花束','钻戒','河鱼'];
 const icons=['seed','seed','seed','crop02','crop12','crop22','bread','gift','ring','fish'];
@@ -77,7 +81,7 @@ function hud(){
   $('#who').innerHTML=prefs.name;
   $('#energy i').style.width=S.energy/C.maximum()*100+'%';
   $('#energy b').textContent=S.energy+' / '+C.maximum();
-  $('#purse').innerHTML=icon('gold',24)+'<span>'+coins(S.money)+'</span>';
+  $('#purse').innerHTML=icon('gold',24)+'<span>'+goldLabel()+'</span>';
   $('#calendar').innerHTML=icon(C.weather(S.day)?'rain':'sun',30)+'<span>第 '+S.day+' 天</span><b>'+clock()+'</b>';
   $('#options').innerHTML=button('sound',icon('music',24),'panel'+(prefs.sound?'':' off'),false,prefs.sound?'关闭音乐':'开启音乐')+button('settings',icon('gear',26),'panel',false,'设置和存档');
   let claim=quests.findIndex((x,i)=>C.done(i)&&!(S.quests>>i&1));
@@ -518,8 +522,9 @@ function page(which,idx=0){
       title='第 '+S.day+' 天 · 早安';mark=C.weather(S.day)?'rain':'sun';
       html=dialog((C.weather(S.day)?'今早下起了小雨，菜园已经浇好水了。':'阳光照进窗户，新的一天开始了。')+'有 '+S.plots.filter(v=>v&&v<10).length+' 块菜地可以收获。')+row('gold','休息收入 0 金币','营业、任务、主动收租才有收入')+delivery()+strip(btn('close','开始新的一天','good'),btn('farm','去菜园'));break;
     case 'settings':
-      title='游戏设置 · v9.0.0';mark='gear';
+      title='游戏设置 · v9.2.1';mark='gear';
       html=strip('<input id="nickname" aria-label="昵称" maxlength="5" value="'+prefs.name+'">',btn('rename','改名'),btn('sound',prefs.sound?'音乐开':'音乐关'));
+      html+='<h3>无限金币测试</h3>'+row('gold',testMode?'测试模式已开启 · 无限金币':'测试模式未开启',testMode?'退出后恢复开启前的全部存档，测试购买、经验等不会保留。':'开启时备份正常存档，金币自动补足至1亿，退出后恢复原进度。',btn(testMode?'testOff':'testOn',testMode?'退出测试':'开启无限金币','good'));
       html+='<h3>存档</h3>'+hint(saved?'进度自动保存在当前浏览器。更换设备或移动文件前请先导出存档。':'浏览器未能保存进度，请导出存档。')+strip(btn('export','导出存档','good'),btn('import','导入存档'),btn('reset','重新开始'));
       html+='<h3>晴川小镇 · 操作说明</h3>'+hint('左右拖动可浏览全境，点地面行走，点建筑和人物互动。按 M 打开地图，空格定位角色。室内点击闪光的家具，或从房间切换位置。开车时长按左右箭头行驶，按 P 停车。可用 WASD 或方向键移动，数字 1–7 打开工具，Esc 关闭。时间随行动推进，晚上 23:00 后请休息。')+strip(btn('travel','地图直达'),btn('hall','打工赚钱'),btn('fullscreen','切换全屏'));break;
     case 'reset':case 'confirmLoad':
@@ -532,7 +537,7 @@ function page(which,idx=0){
     }
   }
   $('#modal').classList.toggle('wide',which==='travel');
-  $('#heading').innerHTML=(back?button(back,'‹','close',false,'返回'):icon(mark,28))+'<span class="screenTitle">'+title+'</span><small>'+icon('gold',22)+coins(S.money)+'</small>'+button('close','×','close',false,'关闭');
+  $('#heading').innerHTML=(back?button(back,'‹','close',false,'返回'):icon(mark,28))+'<span class="screenTitle">'+title+'</span><small>'+icon('gold',22)+goldLabel()+'</small>'+button('close','×','close',false,'关闭');
   $('#body').innerHTML=html;
   $('#veil').hidden=false;$('#body').scrollTop=scroll;
   if(which==='travel')paintAtlas();
@@ -729,7 +734,7 @@ const scene=(kind,detail='')=>'<i hidden data-setting="'+kind+'" data-detail="'+
 const homeNames=['晴川老宅',...houses];const domesticIds=[0,1,2,3,4,19,20,21,22];const dirtyIndex=i=>residenceView*9+domesticIds.indexOf(i);const dirtyLevel=i=>life().dirty[dirtyIndex(i)]||0;const dirtyWord=n=>n>=75?'非常脏':n>=45?'脏乱':n>=20?'有灰尘':'干净';
 const nav=(list,selected=-1)=>'<div class="life-nav">'+list.map(i=>btn('room:'+i,rooms[i][0],i===selected?'good roomSelected':'')).join('')+'</div>';
 function add(html,prepend=true){$('#body').insertAdjacentHTML(prepend?'afterbegin':'beforeend',html)}
-function custom(title,html,roomIndex=null){menu='life';param=0;keys.clear();route=[];$('#modal').classList.remove('wide','hubModal');$('#heading').innerHTML=(S.crime?icon('badge',28):button('lifeDirectory',icon('market',23),'close',false,'全部功能'))+'<span class="screenTitle">'+title+'</span><small>'+icon('gold',22)+coins(S.money)+'</small>'+button('close','×','close',false,'关闭');$('#body').innerHTML=html;$('#veil').hidden=false;$('#body').scrollTop=0;setWorld(roomIndex)}
+function custom(title,html,roomIndex=null){menu='life';param=0;keys.clear();route=[];$('#modal').classList.remove('wide','hubModal');$('#heading').innerHTML=(S.crime?icon('badge',28):button('lifeDirectory',icon('market',23),'close',false,'全部功能'))+'<span class="screenTitle">'+title+'</span><small>'+icon('gold',22)+goldLabel()+'</small>'+button('close','×','close',false,'关闭');$('#body').innerHTML=html;$('#veil').hidden=false;$('#body').scrollTop=0;setWorld(roomIndex)}
 function room(i,entering=false){
  if(!rooms[i])return;
  const [name,kind]=rooms[i];
@@ -1082,12 +1087,24 @@ dispatch=function(cmd){
  const [name,_,links]=directoryGroups[directoryIndex],l=life();
  const tabsHtml='<div class="hubTabs">'+directoryGroups.map(([n,img],i)=>button('hubTab:'+i,icon(img,22)+'<span>'+n+'</span>','hubTab'+(directoryIndex===i?' selected':''),false,n)).join('')+'</div>';
  const cards=links.map(([cmd,img,label,desc])=>button(cmd,'<span class="hubIcon">'+icon(img,32)+'</span><span class="hubText"><strong>'+label+'</strong><small>'+desc+'</small></span><span class="hubArrow">›</span>','hubCard',false,label)).join('');
- custom('晴川小镇 · 全部功能','<div class="hubIntro"><div><strong>今天想做什么？</strong><small>第 '+S.day+' 天 · '+clock()+'</small></div><span class="hubVersion">v9.2.0</span></div><div class="hubVitals">'+[['健康',l.health],['饱食',l.hunger],['卫生',l.hygiene],['娱乐',l.fun]].map(([n,v])=>'<div><small>'+n+'</small><b>'+v+'</b><span><i style="width:'+v+'%"></i></span></div>').join('')+'</div>'+tabsHtml+'<h3 class="hubSection">'+name+'</h3><div class="lifeDirectoryGrid">'+cards+'</div>');
+ custom('晴川小镇 · 全部功能','<div class="hubIntro"><div><strong>今天想做什么？</strong><small>第 '+S.day+' 天 · '+clock()+'</small></div><span class="hubVersion">v9.2.1</span></div><div class="hubVitals">'+[['健康',l.health],['饱食',l.hunger],['卫生',l.hygiene],['娱乐',l.fun]].map(([n,v])=>'<div><small>'+n+'</small><b>'+v+'</b><span><i style="width:'+v+'%"></i></span></div>').join('')+'</div>'+tabsHtml+'<h3 class="hubSection">'+name+'</h3><div class="lifeDirectoryGrid">'+cards+'</div>');
  $('#modal').classList.add('hubModal');
+ }
+ function beginGoldTest(){
+  if(testMode)return true;
+  try{localStorage.setItem(testBackupKey,snapshot());testMode=true;save();hud();toast('无限金币测试已开启');return true}catch{toast('无法备份存档，未开启测试');return false}
+ }
+ function endGoldTest(){
+  if(!testMode)return;
+  const trial=snapshot();try{const backup=localStorage.getItem(testBackupKey);if(!backup)throw Error('backup missing');restore(backup);localStorage.removeItem(testBackupKey);testMode=false;save();hud();go(homeX());toast('已恢复原始存档')}catch{restore(trial);testMode=true;save();toast('恢复失败，测试存档已保留')}
  }
  const directoryDispatch=dispatch;
  dispatch=function(cmd){
  if(motor)return;
+ if(cmd==='testOn'){beginGoldTest();return page('settings')}
+ if(cmd==='testOff'){endGoldTest();return page('settings')}
+ if(testMode&&['export','import','loadNow','newgame'].includes(cmd)){toast('请先退出测试模式，再操作正式存档');return}
+ testBalance();
  if(cmd.startsWith('in:'))return activate(cmd.slice(3));
  pop.hidden=true;
  if(!S.crime&&cmd==='startDrive')return startDrive();
@@ -1106,4 +1123,5 @@ quick.innerHTML=button('adv',icon('gold',20)+'<span>矿洞</span>','panel',false
 document.body.append(quick);
 paintShortcut();
 tickLife();save();labels();if(S.crime)custody();
+try{if(typeof location!=='undefined'){const url=new URL(location.href);if(url.searchParams.get('test')==='1'){if(beginGoldTest()){url.searchParams.delete('test');history.replaceState(null,'',url.href)}}}}catch{}
 })();
