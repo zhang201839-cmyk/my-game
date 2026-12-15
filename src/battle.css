@@ -1,0 +1,63 @@
+/* Battle HUD */
+#adventureWorld{background:radial-gradient(ellipse at 50% 35%,#23443f,#102224 76%);font-family:system-ui,sans-serif;gap:7px}
+#adventureWorld .awHead{padding:4px 6px}
+#adventureWorld .awHead strong{letter-spacing:1.4px;font-size:17px}
+#adventureWorld .awHead small{color:#b2cdc8;font-size:12px;margin-top:2px}
+#adventureWorld #awVitals{border-color:#385853;background:#1b3334;padding:8px 11px;gap:13px}
+#adventureWorld .awLevel b{color:#f8d28e}
+#adventureWorld .awBars>div{height:17px;border:none;border-radius:6px;background:#0e2325}
+#adventureWorld .awBars i{background:linear-gradient(90deg,#257e68,#53bc8c);transition:width .25s}
+#adventureWorld .awBars .mana i{background:linear-gradient(90deg,#3263a5,#60aee8)}
+#adventureWorld .awBars span{font:700 11px/17px system-ui;color:#fff;text-shadow:0 1px 3px #163035}
+#adventureWorld .awStage{border-radius:14px;border-color:#42645f;background:radial-gradient(#345656,#13272a)}
+#adventureWorld #awHint{border:1px solid #8fc2ae52;background:#0e2124e8;color:#e0f8ee;font-size:11px;max-width:97%;white-space:normal;text-align:center;padding:5px 10px}
+#adventureWorld #awLog{display:flex;align-items:center;border:none;padding:3px 5px;color:#c5dcd1;background:none;font-size:12px;line-height:1.4;height:40px;overflow:auto}
+#adventureWorld .awPad{display:none}
+#adventureWorld .awFoot{display:block;flex:none}
+#adventureWorld #awActions{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#adventureWorld #awActions button,#adventureWorld .awHead button{background:#213b3e;border:1px solid #3d5c59;color:#e4f0e4;box-shadow:inset 0 1px #ffffff0a;font:650 13px/1.2 system-ui;min-height:42px;border-radius:11px;padding:5px 1px}
+#adventureWorld #awActions .wide{grid-column:span 2}
+#adventureWorld #awActions .primary{color:#092f2c;background:#75e1b6;border-color:#9ef4cc}
+#adventureWorld #awActions .danger{background:#613735;color:#ffcab3;border-color:#99564c}
+#adventureWorld #awActions .gold{background:#edcc8c;border-color:#ffe2b1;color:#393122}
+#adventureWorld #awActions .cast{min-height:64px;background:linear-gradient(160deg,#304e54,#1c3439)}
+#adventureWorld #awActions .cast div{display:flex;align-items:center;gap:3px;justify-content:center}
+#adventureWorld #awActions .cast small{display:block;font-size:10px;margin-top:3px;color:#a0d8ff}
+#adventureWorld #awActions button:disabled{opacity:.58}
+#adventureWorld button:active,#body .qPage button:active{transform:scale(.96)}
+.rune{display:block;width:38px;height:38px;flex:none;filter:drop-shadow(0 0 5px #a1ffcf1c)}
+.cast .rune{width:27px;height:27px}
+#modal:has(.qPage){width:min(100%,680px);background:#102427;color:#f1f3e6;border:1px solid #52716b}
+#modal:has(.qPage) #heading{background:#182f31;border-color:#365250;min-height:55px}
+#modal:has(.qPage) #heading .screenTitle,#modal:has(.qPage) #heading small{color:#f5dfb0}
+#modal:has(.qPage) #heading button{background:#254342;color:#d2eddb;border:1px solid #395956;width:38px;height:38px;min-height:38px}
+#modal:has(.qPage) #body{padding:12px;scrollbar-color:#4a6d66 #102427}
+#body .qPage h3{color:#efddba;font-size:15px}
+#body .qPage .action{border-radius:10px;background:#233f40;color:#ddeddf;border-color:#3e605c;min-height:41px;font-size:13px;padding:8px 10px;white-space:normal}
+#body .qPage .action.good{background:#80deb6;color:#12372f;border-color:#91e4bd}
+#body .qPage .action.war{background:#673c37;color:#ffd2b0;border-color:#92564c}
+#body .qPage .action:disabled{background:#223739!important;color:#91a7a3!important;border-color:#334c49!important}
+.qNav,.qDeck,.qPath{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:10px}
+#body .qPage .qNav button{min-height:36px;padding:5px 0}
+.qHero,.qLine{display:flex;align-items:center;gap:10px;border-radius:13px;margin:7px 0;border:1px solid #304c4b;background:#1a3234;padding:12px}
+.qHero{background:linear-gradient(112deg,#244c45,#153333);border-color:#37685a}
+.qHero .rune{width:48px;height:48px}
+.qHero b{font-size:18px;letter-spacing:1px;color:#f3d99d}
+.qHero small,.qLine small,.qNote,.qDeck small{font:500 12px/1.55 system-ui;color:#adcbc4;display:block;margin-top:4px}
+.qNote{margin:10px 3px;color:#d1e3d7;font-size:13px}
+.qLine b{font:700 14px/1.35 system-ui;color:#f3f3df}
+.qButtons{margin-left:auto;flex:none}
+.qDeck{grid-template-columns:repeat(4,1fr)}
+#body .qPage .qDeck .action{display:flex;flex-direction:column;gap:4px;padding:9px 0;font-size:12px}
+#body .qPage .qDeck .picked{border-color:#edcd8c;background:#3e4439;box-shadow:inset 0 0 0 1px #edcd8c}
+.qDeck span{height:38px;line-height:38px;font-size:22px}
+.qDeck small{font-size:11px;margin:0;color:#9ad7fe}
+.qPath{grid-template-columns:repeat(11,1fr);gap:3px}
+.qPath i{background:#203738;color:#a3b9b3;text-align:center;font:600 11px/27px system-ui;border-radius:6px}
+.qPath .lit,.qLoot span{background:#225346;color:#a2ffcb}
+.qPath .open{background:#f3d294;color:#3b2d1a}
+.qLoot{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.qLoot span{font-size:13px;padding:7px 10px;border-radius:7px}
+@media(max-width:430px){.qLine{gap:8px;padding:10px 8px}.qLine .rune{width:30px;height:30px}#body .qPage .qLine .action{font-size:12px;padding:6px}.qHero{padding:10px}.qHero b{font-size:16px}}
+@media(min-width:760px) and (min-height:521px){#adventureWorld{padding-inline:calc((100% - min(100%,610px))/2 + 10px)}}
+@media(max-height:520px) and (min-width:600px){#adventureWorld{grid-template-columns:1fr min(49%,395px);grid-template-rows:43px 56px 1fr 35px;padding:4px;gap:4px}#adventureWorld .awHead{grid-column:2;grid-row:1}#adventureWorld .awStage{grid-row:1/5}#adventureWorld #awVitals{grid-column:2;grid-row:2}#adventureWorld #awLog{grid-column:2;grid-row:4;font-size:11px;height:34px}#adventureWorld .awFoot{align-self:center}#adventureWorld #awActions button{min-height:34px;font-size:11px}#adventureWorld #awActions .cast{min-height:48px}.cast .rune{width:21px;height:21px}}
+.gearNav:has([data-do=advBooks]){grid-template-columns:repeat(5,minmax(0,1fr))}

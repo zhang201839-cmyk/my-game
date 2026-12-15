@@ -5,16 +5,60 @@ const awLayer=document.createElement('section');awLayer.id='adventureWorld';awLa
 awLayer.innerHTML='<header class="awHead"><div id="awTitle"></div><button data-aw="exit">返回</button></header><div id="awVitals"></div><div class="awStage"><canvas id="awCanvas" width="360" height="440" aria-label="点击地图行走，点击矿洞、矿脉、店铺互动"></canvas><div id="awHint"></div></div><div id="awLog"></div><footer class="awFoot"><div class="awPad"><button data-move="up">▲</button><button data-move="left">◀</button><button data-move="down">▼</button><button data-move="right">▶</button></div><div id="awActions"></div></footer>';document.body.append(awLayer);
 const awCanvas=$('#awCanvas'),ac=awCanvas.getContext('2d'),abtn=(c,n,k='',off=false)=>'<button data-aw="'+c+'" class="'+k+'" '+(off?'disabled':'')+'>'+n+'</button>',adist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const node=(x,y,n,cmd,k,c)=>({x,y,n,cmd,k,c});
-function nodes(){const a=advState();if(aw.mode==='camp')return [...adepth.map((q,i)=>node(48+88*i,100,q[0],'advEnter:'+i,'gate',['#8cc49e','#6db5d3','#b79be1','#e4b769'][i])),node(65,237,'装备铺','advShop','shop'),node(180,237,'制造炉','advForge','forge'),node(295,237,'竞技场','advArena','arena'),node(65,365,'战宠驿站','advPet','pet'),node(295,365,'坐骑驿站','advMount','mount')];if(aw.mode==='mine'&&a.run){const r=a.run;return [node(75,385,'撤离口',r.enemy?'advRetreat':'advExtract','exit'),node(285,155,r.mined?'已采空':'矿脉','advMine','ore',['#81c6aa','#70bce1','#bd9ae9','#f0c374'][r.d]),node(180,75,r.s<2?'下一层':'通关出口',r.s<2?'advNext':'advExtract','gate','#a1d0a2')]}return []}
+function nodes(){const a=advState();if(aw.mode==='camp')return [...adepth.map((q,i)=>node(48+88*i,100,q[0],'advEnter:'+i,'gate',['#8cc49e','#6db5d3','#b79be1','#e4b769'][i])),node(65,237,'装备铺','advShop','shop'),node(180,237,'制造炉','advForge','forge'),node(295,237,'战斗区','advArena','arena'),node(65,365,'战宠驿站','advPet','pet'),node(295,365,'坐骑驿站','advMount','mount')];if(aw.mode==='mine'&&a.run){const r=a.run;return [node(75,385,'撤离口',r.enemy?'advRetreat':'advExtract','exit'),node(285,155,r.mined?'已采空':'矿脉','advMine','ore',['#81c6aa','#70bce1','#bd9ae9','#f0c374'][r.d]),node(180,75,r.s<2?'下一层':'通关出口',r.s<2?'advNext':'advExtract','gate','#a1d0a2')]}return []}
 function awOpen(mode){const a=advState(),r=a.run,du=a.arena,key=mode==='mine'&&r?'mine:'+r.d+':'+r.s:mode==='arena'&&du?'arena:'+du.lv:mode;if(!aw||aw.key!==key){aw={mode,key,x:180,y:350,ex:mode==='arena'?180:210,ey:mode==='arena'?125:172,px:158,py:360,back:true,walk:false,last:'',confirm:null};awGoal=awDir=null;awFx=[]}if(!$('#veil').hidden)closeMenu();awLayer.hidden=false;document.body.classList.add('inAdventure');awRefresh(true);awDraw(0)}
 function awExit(){aw=null;awGoal=awDir=null;keys.clear();awFx=[];awLayer.hidden=true;document.body.classList.remove('inAdventure');closeMenu()}
-function awRefresh(force=false){if(!aw)return;const a=advState(),r=aw.mode==='mine'?a.run:aw.mode==='arena'?a.arena:null,b=stats(a);if(aw.mode!=='camp'&&!r)return awOpen('camp');const sig=[aw.key,S.money,S.energy,S.minute,a.xp,a.eq.join(),a.ammo.join(),a.med.join(),petMask(a),r?.hp,r?.mp,r?.enemy,r?.round,r?.mined,r?.xp,r?.log,aw.confirm?.cmd].join('|');if(!force&&aw.last===sig)return;aw.last=sig;
- const lv=advLv(a),title=aw.mode==='camp'?'矿区营地':aw.mode==='mine'?adepth[r.d][0]+' · 第'+(r.s+1)+'层':'竞技场 · 回合 '+(r.round+1);$('#awTitle').innerHTML='<strong>'+title+'</strong><small>Lv.'+lv+' · '+(testMode?'∞ 金币':coins(S.money)+' 金币')+' · '+clock()+'</small>';
- const hp=r?r.hp:b.hp,mp=r?r.mp:b.mp;$('#awVitals').innerHTML='<div class="awLevel"><b>Lv.'+lv+'</b><small>'+(lv===30?'MAX':(a.xp-xpAt(lv))+'/'+(xpAt(lv+1)-xpAt(lv))+' EXP')+'</small></div><div class="awBars"><div><span>生命 '+hp+'/'+b.hp+'</span><i style="width:'+Math.round(100*hp/b.hp)+'%"></i></div><div class="mana"><span>法力 '+mp+'/'+b.mp+'</span><i style="width:'+Math.round(100*mp/b.mp)+'%"></i></div></div><div class="awStats">攻 '+b.attack+'<br>法 '+b.magic+'</div>';
- let h='',msg='';if(aw.mode==='camp'){h=abtn('advSupply','整备 '+mineSupplyPlan(a).cost+'金','gold')+abtn('advGear','战备')+abtn('chooseMine','选择矿洞','primary')+abtn('advArena','竞技场');if(testMode)h+=abtn('advTestReady','测试补给');if(S.energy<5||S.minute+20>1380)h+=abtn('rest','休息');msg='点击地面移动，走近建筑或矿洞入口互动。'}
- else if(aw.mode==='mine'){const [n,max]=aenemy(r.d,r.s);if(r.enemy){h=abtn('advHit:0','开枪 '+(a.eq[0]?a.ammo[a.eq[0]-1]:0),'primary',!a.eq[0]||!a.ammo[a.eq[0]-1])+abtn('advHit:1','近战','gold')+abtn('advHit:3','法术 12蓝','magic',r.mp<12)+abtn('advHit:2','防御')+abtn('heal','药品','',r.hp===b.hp||!a.med.some((n,i)=>n&&canTier(a,i+1)))+abtn('advRetreat','撤退');msg=n+' '+r.enemy+'/'+max+' HP · '+r.log}else{h=abtn('advMine',r.mined?'已采矿':'采集矿脉','gold',r.mined||!a.eq[6])+abtn(r.s<2?'advNext':'advExtract',r.s<2?'下一层':'通关撤离','primary')+abtn('advExtract','安全撤离');msg='战利品 '+aload(r)+'/'+acap(a)+' · 待结算EXP '+r.xp+' · '+r.log}}
- else{h=abtn('advDuelTurn:0','物理攻击','primary')+abtn('advDuelTurn:1','法术 12蓝','magic',r.mp<12)+abtn('advDuelQuit','认输','danger');msg='本地AI · 胜利奖励 '+Math.floor(opponent(r.lv).value*.3)+'金币 · '+r.log}
- if(aw.confirm)h=abtn('yes','确认 '+aw.confirm.label,'danger')+abtn('no','取消');$('#awActions').innerHTML=h;$('#awLog').textContent=msg;$('#awHint').textContent=aw.mode==='camp'?'营地 · 点击建筑前往':aw.mode==='mine'?(r.enemy?'接近怪物后攻击':'采矿 / 下一层 / 撤离'):'回合制对决'}
+function combatFX(e,reply){
+ const {x,y,ex:tx,ey:ty}=aw;
+ awFx.push({k:e.kind==='strike'?'slash':e.kind==='ward'||e.kind==='heal'||e.kind==='boost'?'ward':'magic',x,y:y-18,tx,ty:ty-18,ttl:.58});
+ awFx.push({k:'heal',text:e.name,x:clamp(x,58,302),y:y-66,ttl:.8});
+ if(e.hit)awFx.push({k:'hit',text:'−'+e.hit,x:tx,y:ty-44,ttl:.8});
+ if(reply?.hit)awFx.push({k:'hurt',text:'−'+reply.hit,x:x+23,y:y-26,ttl:.8});
+ if(reply?.name==='冻结')awFx.push({k:'heal',text:'冻结',x:tx+42,y:ty-29,ttl:.8});
+ if(prefs.sound)tone(e.kind==='strike'?57:74)
+}
+function awRefresh(force=false){
+ if(!aw)return;
+ const a=advState(),r=aw.mode==='mine'?a.run:aw.mode==='arena'?a.arena:null;
+ if(aw.mode!=='camp'&&!r)return awOpen('camp');
+ const sig=[aw.key,S.money,S.energy,S.minute,a.xp,gearCount(a),a.ammo,a.med,petMask(a),r?.me.hp,r?.me.mp,r?.enemy,r?.round,r?.mined,r?.xp,r?.log,aw.confirm?.cmd,a.traits,a.slots,a.books,a.auto,a.tempo,r?.loop,!!a.arena].join('|');
+ if(!force&&aw.last===sig)return;aw.last=sig;
+ const lv=advLv(a),b=stats(a),u=r?.me||b,free=Q.points(a)-a.traits.length;
+ awLayer.dataset.mode=aw.mode;
+ const title=!r?'晴川 · 矿区营地':a.run?adepth[r.d][0]+'　'+(r.s+1)+' / 3':'赤砂原 · 本地对决';
+ $('#awTitle').innerHTML='<strong>'+title+'</strong><small>'+(testMode?'∞ 金币':coins(S.money)+' 金币')+'　体力 '+S.energy+'　'+clock()+'</small>';
+ const bar=(n,v,m,k)=>'<div class="'+k+'"><span>'+n+' '+v+' / '+m+'</span><i style="width:'+Math.round(100*v/m)+'%"></i></div>';
+ $('#awVitals').innerHTML='<div class="awLevel"><b>Lv.'+lv+'</b><small>'+(lv===100?'MAX':(a.xp-xpAt(lv))+'/'+(xpAt(lv+1)-xpAt(lv))+' EXP')+'</small></div><div class="awBars">'+bar('生命',u.hp,b.hp,'')+bar('法力',u.mp,b.mp,'mana')+'</div><div class="awStats">攻 '+b.attack+'<br>法 '+b.magic+'</div>';
+ let h='',msg='',tips='';
+ if(!r){
+  h=abtn('advTalent','天赋'+(free?' · '+free:''),free?'gold':'')+abtn('advBuild','技能'+(a.books.some(Boolean)?' · 新':''))+abtn('advGear','战备 ×'+gearCount(a))+abtn('advBooks','技能书铺');
+  h+=abtn('chooseMine','和平区 · 刷怪','primary wide',!!a.arena)+abtn('advArena',a.arena?'领取战利品':'战斗区 · PK','danger wide');
+  if(S.energy<5||S.minute+20>1380)h+=abtn('rest','休息','wide');
+  if(testMode)h+=abtn('advTestReady','测试补给','wide');
+  tips='和平营地　·　点击建筑或矿洞前往';
+  msg=free?'有 '+free+' 次天赋可选。试试「疾风」配「追风」，或用「悟性」加快升级。':'战力 '+fightScore(a)+'　·　宠物 '+petSquad(a).length+' 只　·　击败 '+a.kills+' 只怪物';
+ }else{
+  const foe=foeAt(a,r),busy=!!r.enemy;
+  tips=busy?[u.shield?'护盾 '+u.shield:'',u.charge?'强化 ×'+u.charge:'',u.mirror?'反伤 ×'+u.mirror:'',u.drain?'窃取 '+Math.round(u.drain*100)+'%':'',Q.rank(a,0)?'攻速 +'+(12*Q.rank(a,0)*u.haste)+'%':'',u.stun?'冻结':'',b.pet?'助攻 '+b.pet:''].filter(Boolean).join(' · ')||'第 '+(r.round+1)+' 回合 · '+(a.auto?'自动战斗':'手动操作'):'待结算 '+r.xp+' 经验　·　矿物 '+aload(r)+' / '+acap(a);
+  msg=r.log;
+  h=abtn('advAuto',a.auto?'Ⅱ 暂停自动':'▷ 自动战斗',a.auto?'primary':'gold')+abtn('advTempo',a.tempo+'× 速度')+(a.run?abtn('advLoop',r.loop?'停止连刷':'连刷 '+(15+r.d*20)+'金/次',r.loop?'gold':''):abtn('advBuild','查看配招'))+abtn(a.run?'advRetreat':'advDuelQuit',a.run?'撤退':'认输','muted');
+  if(busy){
+   h+=a.slots.map((id,i)=>{
+    const sk=Q.skills[id],cost=sk?.[1],cd=u.cd[i];
+    return abtn(sk?'advSkill:'+i:'advBuild','<div>'+(sk?qRune(id):'＋')+'<b>'+(sk?sk[0]:'空槽')+'</b></div><small>'+(sk?(cd?'冷却 '+cd+' 回合':cost+' 蓝'+(u.mp<cost?' · 不足':'')):'配招')+'</small>','cast',!sk||!!cd||u.mp<cost||!!u.stun)
+   }).join('');
+   const ammo=a.ammo.reduce((n,q,i)=>n+(a.gear[0][i]?q:0),0);
+   h+=abtn('advHit:1',u.stun?'解除冻结':'普攻 · 回 3 蓝','gold wide');
+   if(a.run)h+=abtn('advHit:0','远程 '+ammo,'',!ammo||!!u.stun)+abtn('heal','药品','',!u.mp||!!u.stun||u.hp===b.hp||!a.med.some((n,i)=>n&&canTier(a,i+1)));
+   else h+=abtn('advTalent','天赋详情','wide');
+   msg=foe.name+' '+r.enemy+'/'+foe.b.hp+(r.them.shield?' 盾 '+r.them.shield:'')+'　'+(!u.mp?'蓝已空 · 普攻回蓝':r.log)
+  }else{
+   h+=abtn('advMine',r.mined?'已采矿':'采集','',r.mined||!a.eq[6])+abtn(r.s<2?'advNext':'advExtract',r.s<2?'下一层':'通关撤离','primary wide')+abtn('advExtract','撤离')
+  }
+ }
+ if(aw.confirm)h=abtn('yes','确认 '+aw.confirm.label,'danger wide')+abtn('no','取消','wide');
+ $('#awActions').innerHTML=h;$('#awLog').textContent=msg;$('#awHint').textContent=tips
+}
 function rect(x,y,w,h,c){ac.fillStyle=c;ac.fillRect(Math.round(x),Math.round(y),Math.ceil(w),Math.ceil(h))}
 function poly(p,c){ac.fillStyle=c;ac.beginPath();p.forEach(([x,y],i)=>i?ac.lineTo(x,y):ac.moveTo(x,y));ac.closePath();ac.fill()}
 function ellipse(x,y,rx,ry,c){ac.fillStyle=c;ac.beginPath();ac.ellipse(x,y,rx,ry,0,0,Math.PI*2);ac.fill()}
@@ -31,28 +75,88 @@ function ground(mode,d){const p=mode==='mine'?[['#4a504c','#505a52','#626a5f','#
  else{ellipse(180,210,143,161,'#b29a75');ellipse(180,210,132,150,'#907b62');ellipse(180,210,124,142,'#a9916d');for(let x=27;x<=333;x+=34){rect(x-4,45,8,22,'#50434a');rect(x-6,42,12,5,'#b9a177');rect(x-4,375,8,25,'#50434a')}}}
 function monster(x,y,d,s){const boss=s===2,c=['#719b78','#6fa0ad','#8b78ae','#b58d63'][d],dark=['#3b6853','#3b6374','#534867','#6b4940'][d];ac.save();ac.translate(Math.round(x),Math.round(y));ac.scale(boss?1.3:1,boss?1.3:1);ellipse(0,1,22,6,'#18222a88');ac.translate(0,Math.round(Math.sin(time*4)*2));if(d===0&&s===0){poly([[-22,-12],[-34,-24],[-29,-6],[-15,-2],[-8,-13],[8,-13],[15,-2],[29,-6],[34,-24],[22,-12],[8,-21],[-8,-21]],'#473e5a');poly([[-9,-23],[0,-28],[9,-23],[12,-7],[0,-2],[-12,-7]],'#827292');rect(-7,-18,4,4,'#ffeaa0');rect(3,-18,4,4,'#ffeaa0')}else if(d===0&&s===1){poly([[-24,-4],[-21,-21],[-12,-32],[10,-34],[22,-22],[25,-5],[16,1],[-16,1]],'#24473c');poly([[-21,-5],[-17,-20],[-10,-29],[9,-30],[18,-20],[21,-5],[12,-1],[-12,-1]],c);rect(-14,-21,10,4,'#cee6ae');rect(-10,-15,5,6,'#263e38');rect(7,-15,5,6,'#263e38')}else{poly([[-22,-3],[-27,-18],[-19,-31],[-15,-43],[-3,-50],[15,-44],[21,-33],[29,-18],[24,-4],[14,0],[-15,0]],'#292e39');poly([[-19,-4],[-23,-18],[-13,-30],[-12,-41],[0,-45],[13,-40],[17,-29],[24,-17],[20,-5]],dark);poly([[-13,-31],[-10,-42],[0,-45],[11,-39],[13,-30],[5,-24],[-8,-25]],c);rect(-9,-35,5,5,'#fff0a6');rect(5,-35,5,5,'#fff0a6');rock(-21,-9,10,c);rock(21,-9,10,c);rock(-8,-2,8,c);rock(10,-2,8,c);if(boss){gem(-14,-42,17,'#f6bd70');gem(14,-42,17,'#f6bd70');gem(0,-49,17,'#ffce89')}}ac.restore()}
 function pet(x,y,p){if(!p)return;const c=['#cbb393','#83b1c9','#b99bd4','#efba64'][p[1]-1],b=Math.round(Math.sin(time*8)*1.5);ellipse(x,y,10,3,'#18222a77');rect(x-8,y-12+b,16,11,c);rect(x-7,y-20+b,14,12,c);rect(x-8,y-25+b,4,8,c);rect(x+4,y-25+b,4,8,c);rect(x-5,y-16+b,3,3,'#2b3540');rect(x+2,y-16+b,3,3,'#2b3540')}
-function awDraw(dt){if(!aw)return;const a=advState(),r=aw.mode==='mine'?a.run:aw.mode==='arena'?a.arena:null,d=aw.mode==='mine'?r?.d||0:0;ac.imageSmoothingEnabled=false;ground(aw.mode,d);const ns=nodes();for(const [i,n] of ns.entries()){if(n.k==='gate')gate(n,aw.mode==='camp'&&advLv(a)<depthReq[i]||aw.mode==='mine'&&!!r?.enemy);else if(n.k==='ore'){rock(n.x,n.y,24);if(!r.mined){gem(n.x-10,n.y-5,27,n.c);gem(n.x+7,n.y-2,34,n.c);gem(n.x+18,n.y-1,17,n.c)}txt(n.n,n.x,n.y+15)}else if(n.k==='exit'){ellipse(n.x,n.y,24,9,'#203c3d');ellipse(n.x,n.y-1,18,6,'#7ba98e');rect(n.x-2,n.y-27,4,25,'#8b6950');rect(n.x+2,n.y-27,23,15,'#8ac5a4');txt(n.n,n.x,n.y+15)}else stall(n)}
- if(awGoal)ellipse(awGoal.x,awGoal.y,9,4,'#f5e2a477');if(r?.enemy){const foe=aw.mode==='mine'?aenemy(r.d,r.s):['Lv.'+r.lv+' 对手',opponent(r.lv).hp];if(aw.mode==='arena')sprite('p50',aw.ex,aw.ey,43,47);else monster(aw.ex,aw.ey,d,r.s);rect(aw.ex-30,aw.ey-72,60,6,'#202631');rect(aw.ex-29,aw.ey-71,58*r.enemy/foe[1],4,'#d77065');txt(foe[0],aw.ex,aw.ey-81,'#ffe1a9')}else if(r&&aw.mode==='mine')sprite('gold',aw.ex,aw.ey,20,20);
+function awLight(x,y,size,colour){
+ const g=ac.createRadialGradient(x,y,1,x,y,size);
+ g.addColorStop(0,colour);g.addColorStop(1,'#00000000');
+ ac.fillStyle=g;ac.fillRect(x-size,y-size,size*2,size*2)
+}
+function atmosphere(d,r){
+ if(aw.mode==='mine'){
+  rect(0,0,360,440,'#00162849');
+  const hue=['#56ecc5','#60c8ff','#ba96ff','#ffab66'][d];
+  for(let i=0;i<12;i++){
+   const x=i%2?333-i%5*6:24+i%5*6,y=30+i*35,h=14+(i*17)%27;
+   gem(x+7,y+2,h*.64,hue);gem(x,y,h,hue);awLight(x,y-h*.5,43,hue+'52')
+  }
+  for(const [x,y] of [[37,100],[326,215]])awLight(x,y,66+4*Math.sin(8*time),'#ffbc5799');
+  awLight(aw.ex,aw.ey,80,r?.s===2?'#ff786544':'#66baed39');
+ }else if(aw.mode==='camp'){
+  for(let j=0;j<29;j++){
+   const x=(j*53)%380-8,y=j%3?30+j%5*5:435-j%5*4;
+   const h=27+j%4*7;
+   ellipse(x,y,16,5,'#12352c66');rect(x-3,y-22,6,22,'#64503b');
+   for(let i=0;i<3;i++){
+    const w=(h*.55-i*4),t=y-h*.24-i*h*.24;
+    poly([[x-w,t],[x,t-h*.63],[x+w,t]],['#17453f','#246052','#368062'][i]);
+    poly([[x,t-h*.63],[x+w*.25,t-3],[x+w,t]],'#9ad47f4d')
+   }
+  }
+  for(let i=0;i<4;i++){
+   const x=48+88*i;
+   awLight(x,83,53,['#6cffc928','#71d4ff3a','#e288ff32','#fcbd6033'][i])
+  }
+  for(const [x,y] of [[22,267],[338,267],[125,357],[235,357]]){
+   rect(x-2,y-33,4,33,'#473f32');rect(x-5,y-35,10,13,'#7d503a');
+   rect(x-4,y-34,8,10,'#ffd584');rect(x-7,y-37,14,3,'#3e3c32');
+   awLight(x,y-28,34,'#ffbd6077')
+  }
+  for(let i=0;i<8;i++){const x=10+i*47;rect(x,141+Math.sin(i)*3,5,3,'#e7cda2')}
+ }else{
+  for(let i=0;i<20;i++){
+   const phi=i*Math.PI/10;
+   ac.save();ac.translate(180+108*Math.cos(phi),210+129*Math.sin(phi));ac.rotate(phi);
+   rect(-5,-5,10,10,'#6d433d');rect(-3,-3,6,6,'#ffbc72');ac.restore()
+  }
+  awLight(180,210,149,'#d36c333d')
+ }
+ const edge=ac.createRadialGradient(180,214,125,180,214,296);
+ edge.addColorStop(0,'#0a252800');edge.addColorStop(1,'#06171d99');ac.fillStyle=edge;ac.fillRect(0,0,360,440)
+}
+function awDraw(dt){if(!aw)return;const a=advState(),r=aw.mode==='mine'?a.run:aw.mode==='arena'?a.arena:null,d=aw.mode==='mine'?r?.d||0:0;ac.imageSmoothingEnabled=false;ground(aw.mode,d);atmosphere(d,r);const ns=nodes();for(const [i,n] of ns.entries()){if(n.k==='gate')gate(n,aw.mode==='camp'&&advLv(a)<depthReq[i]||aw.mode==='mine'&&!!r?.enemy);else if(n.k==='ore'){rock(n.x,n.y,24);if(!r.mined){gem(n.x-10,n.y-5,27,n.c);gem(n.x+7,n.y-2,34,n.c);gem(n.x+18,n.y-1,17,n.c)}txt(n.n,n.x,n.y+15)}else if(n.k==='exit'){ellipse(n.x,n.y,24,9,'#203c3d');ellipse(n.x,n.y-1,18,6,'#7ba98e');rect(n.x-2,n.y-27,4,25,'#8b6950');rect(n.x+2,n.y-27,23,15,'#8ac5a4');txt(n.n,n.x,n.y+15)}else stall(n)}
+ if(awGoal)ellipse(awGoal.x,awGoal.y,9,4,'#f5e2a477');if(r?.enemy){const f=foeAt(a,r),foe=[f.name,f.b.hp];if(aw.mode==='arena')sprite('p50',aw.ex,aw.ey,43,47);else monster(aw.ex,aw.ey,d,r.s);rect(aw.ex-30,aw.ey-72,60,6,'#202631');rect(aw.ex-29,aw.ey-71,58*r.enemy/foe[1],4,'#d77065');txt(foe[0],aw.ex,aw.ey-81,'#ffe1a9')}else if(r&&aw.mode==='mine')sprite('gold',aw.ex,aw.ey,20,20);
+ if(r){
+  const u=r.me;
+  const aura=ac.createRadialGradient(aw.x,aw.y-20,5,aw.x,aw.y-20,53);
+  aura.addColorStop(0,u.charge?'#ffab5088':'#62ead639');aura.addColorStop(1,'#8efcfa00');
+  ac.fillStyle=aura;ac.fillRect(aw.x-55,aw.y-75,110,110);
+  if(u.shield||u.mirror){ac.strokeStyle=u.mirror?'#cdabff':'#84daff';ac.lineWidth=2;ac.beginPath();ac.arc(aw.x,aw.y-21,28+Math.sin(time*5),0,Math.PI*2);ac.stroke()}
+  for(let i=0;i<25;i++){
+    const x=(i*137+Math.sin(time+i)*9)%360,y=440-((i*67+time*12)%440);
+    rect(x,y,1.8,1.8,i%2?'#ffcf8188':'#9effe888')
+  }
+ }
  ellipse(aw.x,aw.y,14,5,'#17222a88');sprite('p0'+((aw.back?3:0)+(aw.walk?1+Math.floor(time*9)%2:0)),aw.x,aw.y,43,47);if(a.eq[2])rect(aw.x-9,aw.y-42,18,4,['#a18f70','#a1bdc6','#b9a1dc','#edc57d'][a.eq[2]-1]);txt(prefs.name,aw.x,aw.y-53,'#f7f3ce');petSquad(a).forEach((p,i)=>pet(clamp(aw.px+(i%3)*23-23,14,346),clamp(aw.py+Math.floor(i/3)*22,30,430),p));
- for(const e of awFx){ac.save();ac.globalAlpha=Math.min(1,e.ttl/.22);if(e.k==='shot'){ac.strokeStyle='#ffd889';ac.lineWidth=2;ac.beginPath();ac.moveTo(e.x,e.y);ac.lineTo(e.tx,e.ty);ac.stroke();ellipse(e.tx,e.ty,7,7,'#fff2ad99')}else if(e.k==='magic'){ellipse(e.tx,e.ty,18,11,'#87c7ff77');gem(e.tx,e.ty,25,'#8bbcff')}else if(e.k==='slash'){ac.strokeStyle='#ffe8bc';ac.lineWidth=4;ac.beginPath();ac.arc(e.tx,e.ty,23,-2.2,.2);ac.stroke()}else if(e.k==='mine'){for(let i=0;i<6;i++)rect(e.x+Math.cos(i)*e.ttl*22,e.y+Math.sin(i)*e.ttl*22,4,4,'#fff1a8')}else txt(e.text,e.x,e.y-(1-e.ttl/.8)*28,e.k==='heal'?'#b9f7a2':'#ffbe9d',16);ac.restore();e.ttl-=dt}awFx=awFx.filter(e=>e.ttl>0)}
+ for(const e of awFx){ac.save();ac.globalAlpha=Math.min(1,e.ttl/.22);if(e.k==='ward'){ac.strokeStyle='#87eaff';ac.lineWidth=3;ac.beginPath();ac.arc(e.x,e.y,32-e.ttl*13,0,Math.PI*2);ac.stroke()}else if(e.k==='shot'){ac.strokeStyle='#ffd889';ac.lineWidth=2;ac.beginPath();ac.moveTo(e.x,e.y);ac.lineTo(e.tx,e.ty);ac.stroke();ellipse(e.tx,e.ty,7,7,'#fff2ad99')}else if(e.k==='magic'){ellipse(e.tx,e.ty,18,11,'#87c7ff77');gem(e.tx,e.ty,25,'#8bbcff')}else if(e.k==='slash'){ac.strokeStyle='#ffe8bc';ac.lineWidth=4;ac.beginPath();ac.arc(e.tx,e.ty,23,-2.2,.2);ac.stroke()}else if(e.k==='mine'){for(let i=0;i<6;i++)rect(e.x+Math.cos(i)*e.ttl*22,e.y+Math.sin(i)*e.ttl*22,4,4,'#fff1a8')}else txt(e.text,e.x,e.y-(1-e.ttl/.8)*28,e.k==='heal'?'#b9f7a2':'#ffbe9d',16);ac.restore();e.ttl-=dt}awFx=awFx.filter(e=>e.ttl>0)}
 function move(x,y,cmd=null,radius=3){awGoal={x:clamp(x,22,338),y:clamp(y,57,413),cmd,radius};awDir=null}
-function awAction(cmd,fromMap=false,arrived=false){if(!aw)return;const a=advState(),r=aw.mode==='mine'?a.run:aw.mode==='arena'?a.arena:null;if(cmd==='exit'){awExit();return toast('已返回小镇，副本进度保留')}if(cmd==='no'){aw.confirm=null;return awRefresh(true)}if(cmd==='yes'){const c=aw.confirm?.cmd;aw.confirm=null;if(c)advCommand(c);return awRefresh(true)}if(cmd==='advRetreat'||cmd==='advDuelQuit'){aw.confirm={cmd,label:cmd==='advRetreat'?'放弃战利品':'认输并失去装备'};return awRefresh(true)}if(cmd==='rest'){awExit();return dispatch('rest')}
- if(cmd==='chooseMine'){let h=hint('选择矿洞，确认入场费用。');for(let i=0;i<4;i++){const p=minePlan(a,i);h+=row('gold',adepth[i][0],p.reason||'入场 '+(p.fee+p.price)+'金币',btn('advEnter:'+i,p.reason?'查看条件':'进入','good'))}return custom('选择矿洞入口',h)}
+function awAction(cmd,fromMap=false,arrived=false){if(!aw)return;const a=advState(),r=aw.mode==='mine'?a.run:aw.mode==='arena'?a.arena:null;if(cmd==='exit'){if(r)r.loop=false;awExit();return toast('已返回小镇，副本进度保留')}if(cmd==='no'){aw.confirm=null;return awRefresh(true)}if(cmd==='yes'){const c=aw.confirm?.cmd;aw.confirm=null;if(c)advCommand(c);return awRefresh(true)}if(cmd==='advRetreat'||cmd==='advDuelQuit'){aw.confirm={cmd,label:cmd==='advRetreat'?'放弃战利品':'认输并结算'};return awRefresh(true)}if(cmd==='rest'){awExit();return dispatch('rest')}
+ if(cmd==='chooseMine')return chooseMine();
+ if(aw.mode==='camp'&&cmd.startsWith('advEnter:'))return chooseMine(+cmd.split(':')[1]);
+ if(cmd==='advLoop'&&r&&!r.loop)toast('连刷会反复扣门票与体力，随时可停止');
  if(cmd==='heal'){let h=hint('治疗消耗一个回合。');for(let i=0;i<4;i++)h+=row('heart',ag[i]+'回血药','剩余 '+a.med[i]+' · 恢复 '+aheals[i],btn('awHeal:'+i,'使用','good',!a.med[i]||!canTier(a,i+1)));return custom('使用药品',h)}
- if(!arrived&&aw.mode==='mine'&&r){if(cmd.startsWith('advHit:')&&r.enemy){const k=+cmd.split(':')[1],range=k===1?49:k===0?152:k===3?130:999;if(adist(aw,{x:aw.ex,y:aw.ey})>range){move(aw.ex,aw.ey,cmd,range-5);return}}if(['advMine','advNext','advExtract'].includes(cmd)){if(r.enemy)return toast('先击败当前怪物');const n=nodes().find(n=>n.cmd===cmd);if(n&&adist(aw,n)>38){move(n.x,n.y,cmd,30);return}}}
+ if(!arrived&&aw.mode==='mine'&&r){if((cmd.startsWith('advHit:')||cmd.startsWith('advSkill:'))&&r.enemy){const k=+cmd.split(':')[1],range=cmd.startsWith('advSkill:')?135:k===1?55:152;if(adist(aw,{x:aw.ex,y:aw.ey})>range){move(aw.ex,aw.ey,cmd,range-5);return}}if(['advMine','advNext','advExtract'].includes(cmd)){if(r.enemy)return toast('先击败当前怪物');const n=nodes().find(n=>n.cmd===cmd);if(n&&adist(aw,n)>38){move(n.x,n.y,cmd,30);return}}}
  if(!arrived&&aw.mode==='camp'&&fromMap){const n=nodes().find(n=>n.cmd===cmd);if(n&&adist(aw,n)>38){move(n.x,n.y,cmd,30);return}}
- const before=r?{hp:r.hp,enemy:r.enemy,round:r.round}:null,old=aw.key,x=aw.x,y=aw.y,tx=aw.ex,ty=aw.ey;advCommand(cmd);if(!aw||aw.key!==old)return;
- if(before&&r&&r.round!==before.round){const k=+cmd.split(':')[1],kind=cmd.includes('Duel')?(k?'magic':'slash'):cmd.startsWith('advHit:')?(k===0?'shot':k===1?'slash':k===3?'magic':null):null;if(kind)awFx.push({k:kind,x,y:y-18,tx,ty:ty-18,ttl:.65});if(before.enemy>r.enemy)awFx.push({k:'hit',text:'−'+(before.enemy-r.enemy),x:tx,y:ty-50,ttl:.8});if(before.hp>r.hp)awFx.push({k:'hurt',text:'−'+(before.hp-r.hp),x,y:y-50,ttl:.8});if(before.hp<r.hp)awFx.push({k:'heal',text:'+'+(r.hp-before.hp),x,y:y-50,ttl:.8})}if(cmd==='advMine'&&r?.mined)awFx.push({k:'mine',x:285,y:137,ttl:.65});awRefresh(true)}
+ if(cmd.startsWith('advSkill:')||cmd.startsWith('advHit:'))awGoal=null;
+ const old=aw.key;advCommand(cmd);
+ if(aw&&aw.key===old){if(cmd==='advMine'&&r?.mined)awFx.push({k:'mine',x:285,y:137,ttl:.65});awRefresh(true)}
+}
 function awTick(dt){if(!aw||awLayer.hidden)return false;const a=advState(),r=aw.mode==='mine'?a.run:aw.mode==='arena'?a.arena:null;if(aw.mode!=='camp'&&!r){awOpen('camp');return true}if($('#veil').hidden&&!aw.confirm){const dx=Number(awDir==='right'||keys.has('arrowright')||keys.has('d'))-Number(awDir==='left'||keys.has('arrowleft')||keys.has('a')),dy=Number(awDir==='down'||keys.has('arrowdown')||keys.has('s'))-Number(awDir==='up'||keys.has('arrowup')||keys.has('w'));aw.walk=false;
  if(dx||dy){awGoal=null;const n=Math.hypot(dx,dy);aw.x=clamp(aw.x+dx/n*dt*114,22,338);aw.y=clamp(aw.y+dy/n*dt*114,57,413);aw.back=dy<0;aw.walk=true}
  else if(awGoal){const g=awGoal,h=adist(aw,g),m=dt*120;if(h<=g.radius+m+.05){if(h>g.radius&&h>.01){aw.x+=(g.x-aw.x)*(h-g.radius)/h;aw.y+=(g.y-aw.y)*(h-g.radius)/h}awGoal=null;if(g.cmd)awAction(g.cmd,false,true)}else{aw.back=g.y<aw.y;aw.x+=(g.x-aw.x)*m/h;aw.y+=(g.y-aw.y)*m/h;aw.walk=true}}
  if(aw&&r?.enemy&&aw.mode==='mine'&&adist(aw,{x:aw.ex,y:aw.ey})<135&&adist(aw,{x:aw.ex,y:aw.ey})>48){const h=adist(aw,{x:aw.ex,y:aw.ey}),m=Math.min(dt*29,h-48);aw.ex+=(aw.x-aw.ex)*m/h;aw.ey+=(aw.y-aw.ey)*m/h}}
- if(!aw)return true;aw.px+=(aw.x-22-aw.px)*Math.min(1,dt*7);aw.py+=(aw.y+9-aw.py)*Math.min(1,dt*7);awRefresh();awDraw(dt);return true}
+ if(!aw)return true;if(r&&r===(a.run||a.arena)&&!aw.walk)autoStep(a,r,dt);if(!aw)return true;aw.px+=(aw.x-22-aw.px)*Math.min(1,dt*7);aw.py+=(aw.y+9-aw.py)*Math.min(1,dt*7);awRefresh();awDraw(dt);return true}
 awCanvas.onpointerdown=e=>{if(!aw||!$('#veil').hidden||aw.confirm)return;const b=awCanvas.getBoundingClientRect(),scale=Math.min(b.width/awW,b.height/awH),x=(e.clientX-b.left-(b.width-awW*scale)/2)/scale,y=(e.clientY-b.top-(b.height-awH*scale)/2)/scale,n=nodes().find(n=>Math.hypot(n.x-x,n.y-16-y)<39);if(n){awAction(n.cmd,true)}else if(aw.mode!=='camp'&&Math.hypot(aw.ex-x,aw.ey-15-y)<34)move(aw.ex,aw.ey,null,45);else move(x,y)};
 awLayer.onpointerdown=e=>{const b=e.target.closest('[data-move]');if(!b||!aw)return;e.preventDefault();awDir=b.dataset.move;awGoal=null;awLayer.setPointerCapture(e.pointerId)};
 awLayer.onpointerup=awLayer.onpointercancel=awLayer.onlostpointercapture=()=>{awDir=null};awLayer.onclick=e=>{const b=e.target.closest('[data-aw]');if(b&&!b.disabled)awAction(b.dataset.aw)};
-window.addEventListener('blur',()=>{awDir=null;keys.clear()});const awOldKeys=window.onkeydown;window.onkeydown=e=>{if(aw&&$('#veil').hidden){const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(k)){e.preventDefault();keys.add(k);return}if(k==='escape'){awExit();return}}return awOldKeys(e)};
+window.addEventListener('blur',()=>{awDir=null;keys.clear()});const awOldKeys=window.onkeydown;window.onkeydown=e=>{if(zoneSession&&e.key==='Escape')return zoneCommand('close');if(aw&&$('#veil').hidden){const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(k)){e.preventDefault();keys.add(k);return}if(k==='escape'){awExit();return}}return awOldKeys(e)};
 const oldDraw=drawInterior;drawInterior=dt=>awTick(dt)||oldDraw(dt);
-const oldArena=aarpage;aarpage=function(group){if(advState().arena)return awOpen('arena');if(aw?.mode==='arena')awOpen('camp');return oldArena(group)};
-advPage=function(){return awOpen(advState().run?'mine':'camp')};abattle=function(){return awOpen(advState().run?'mine':'camp')};
 const oldAdvCommand=advCommand;advCommand=function(cmd){if(cmd.startsWith('awHeal:')){const n=+cmd.split(':')[1];if(Number.isInteger(n)&&n>=0&&n<4){closeMenu();awAction('advHeal:'+n)}return true}return oldAdvCommand(cmd)};

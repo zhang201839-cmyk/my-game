@@ -22,38 +22,40 @@ function gearArt(s,t=1){
  if(t===4){r(4,9,2,6,l);r(2,11,6,2,l);r(59,47,2,6,l);r(57,49,6,2,l)}
  return '<svg class="gearArt" viewBox="0 0 64 64" shape-rendering="crispEdges" aria-hidden="true">'+a+'</svg>'
 }
-function gStat(s,t){return s===7?'匹配'+ag[t-1]+'枪械 · 20发':s===8?'生命恢复 +'+aheals[t-1]:['攻击','攻击','防御','防御','额外容量','容量','采矿加成'][s]+' +'+astats[s][t]}
+function gStat(s,t){return s===7?'匹配'+ag[t-1]+'枪械 · 20发':s===8?'生命恢复 +'+aheals[t-1]:['攻击','攻击','防御','防御','容量与三倍生命','容量和生命','法强和采矿'][s]+' +'+astats[s][t]}
 const gMoney=n=>'<span class="gearMoney">'+n.toLocaleString()+' 金币</span>';
-function gTabs(k,mode){return '<div class="gearNav">'+btn('adv','返回营地')+btn('advShop','装备商',mode==='shop'?'good':'')+btn('advGear','我的战备',mode==='gear'?'good':'')+btn('advForge','制造炉',mode==='forge'?'good':'')+'</div><div class="gearCats">'+gLabels.map((n,i)=>btn((mode==='forge'?'advForge:':'advShop:')+i,gearArt(i,1)+'<span>'+n+'</span>',i===k?'good':'')).join('')+'</div>'}
+function gTabs(k,mode){return '<div class="gearNav">'+btn('adv','营地')+btn('advBooks','技能书')+btn('advShop','装备商',mode==='shop'?'good':'')+btn('advGear','我的战备',mode==='gear'?'good':'')+btn('advForge','制造炉',mode==='forge'?'good':'')+'</div><div class="gearCats">'+gLabels.map((n,i)=>btn((mode==='forge'?'advForge:':'advShop:')+i,gearArt(i,1)+'<span>'+n+'</span>',i===k?'good':'')).join('')+'</div>'}
 function gFrame(title,html){custom(title,'<div class="gearScreen">'+html+'</div>')}
 function gItem(a,s,t,mode){
- const owned=s<7&&aown(a,s,t),equipped=owned&&a.eq[s]===t,locked=!canTier(a,t),rec=mode==='forge'?arecipe(s,t):null,cmd=mode==='forge'?'advForgeDetail:':'advGearDetail:';
- let line=equipped?'已佩戴':owned?'已入库':locked?'Lv.'+levelReq[t]+' 解锁':'Lv.'+levelReq[t]+' 可使用';
- return '<div class="gearCard tier'+t+'"><div class="gearItemTop"><span>'+ag[t-1]+'</span><small>'+line+'</small></div>'+btn(cmd+s+':'+t,gearArt(s,t),'gearPreview')+'<strong>'+aname(s,t)+'</strong><small>'+gStat(s,t)+'</small><div class="gearCardFoot">'+(owned?'<small>已拥有</small>':mode==='forge'?gMoney(rec.gold):t===4?'<small>稀有材料制造</small>':gMoney(acost(s,t)))+btn(cmd+s+':'+t,'详情','good')+'</div></div>'
+ const rec=mode==='forge'?arecipe(s,t):null,cmd=mode==='forge'?'advForgeDetail:':'advGearDetail:';
+ let line=s<7?'生效 ×'+a.gear[s][t-1]:'库存 ×'+(s===7?a.ammo:a.med)[t-1];
+ return '<div class="gearCard tier'+t+'"><div class="gearItemTop"><span>'+ag[t-1]+'</span><small>'+line+'</small></div>'+btn(cmd+s+':'+t,gearArt(s,t),'gearPreview')+'<strong>'+aname(s,t)+'</strong><small>'+gStat(s,t)+'</small><div class="gearCardFoot">'+(mode==='forge'?gMoney(rec.gold):t===4?'<small>稀有材料制造</small>':gMoney(acost(s,t)))+btn(cmd+s+':'+t,'详情','good')+'</div></div>'
 }
-ashop=function(s=0){const a=advState();s=ai(s,8);gFrame('矿区装备铺',gTabs(s,'shop')+'<div class="gearBanner"><div><strong>'+gLabels[s]+'</strong><small>'+gShort[s]+' · 四档品质</small></div><span>Lv.'+advLv(a)+'</span></div><div class="gearGrid">'+[1,2,3,4].map(t=>gItem(a,s,t,'shop')).join('')+'</div><p class="gearNote">普通0级、中级10级、高级20级、特级30级。特级不直接出售，需矿洞稀有材料制造。</p>')};
-aforge=function(s=0){const a=advState();s=ai(s,8);gFrame('熔岩制造炉',gTabs(s,'forge')+'<div class="gearBanner furnace"><strong>熔炼与制造</strong><small>金币 + 矿洞材料 · '+gLabels[s]+'</small></div><div class="gearGrid">'+[1,2,3,4].map(t=>gItem(a,s,t,'forge')).join('')+'</div><p class="gearNote">点击装备详情查看具体配方，材料不足不能制造。</p>')};
+function ashop(s=0){const a=advState();s=ai(s,8);gFrame('矿区装备铺',gTabs(s,'shop')+'<div class="gearBanner"><div><strong>'+gLabels[s]+'</strong><small>'+gShort[s]+' · 四档品质</small></div><span>Lv.'+advLv(a)+'</span></div><div class="gearGrid">'+[1,2,3,4].map(t=>gItem(a,s,t,'shop')).join('')+'</div><p class="gearNote">同款可重复购买，所有装备入库即生效。特级装备来自制造和稀有掉落。</p>')};
+function aforge(s=0){const a=advState();s=ai(s,8);gFrame('熔岩制造炉',gTabs(s,'forge')+'<div class="gearBanner furnace"><strong>熔炼与制造</strong><small>金币 + 矿洞材料 · '+gLabels[s]+'</small></div><div class="gearGrid">'+[1,2,3,4].map(t=>gItem(a,s,t,'forge')).join('')+'</div><p class="gearNote">点击装备详情查看具体配方，材料不足不能制造。</p>')};
 function gDetail(s,t,mode='shop'){
- if(s<0||s>8||t<1||t>4)return;const a=advState(),owned=s<7&&aown(a,s,t),on=owned&&a.eq[s]===t,locked=!canTier(a,t),busy=!!a.run||!!a.arena,rec=arecipe(s,t),forge=mode==='forge';
- let h='<div class="gearNav">'+btn((forge?'advForge:':'advShop:')+s,'返回列表')+btn('advGear','我的战备')+'</div><div class="gearHero tier'+t+'">'+gearArt(s,t)+'<div><span>'+ag[t-1]+' · '+gLabels[s]+'</span><h3>'+aname(s,t)+'</h3><small>使用等级 Lv.'+levelReq[t]+' · '+(locked?'尚未解锁': '已解锁')+'</small></div></div><div class="gearStat"><strong>'+gStat(s,t)+'</strong><small>'+gShort[s]+'</small>';
- if(s<7){const current=a.eq[s],delta=astats[s][t]-astats[s][current];h+='<small>当前：'+(current?aname(s,current):'未佩戴')+' · 属性 '+(delta>=0?'+':'')+delta+'</small>'}
+ if(s<0||s>8||t<1||t>4)return;const a=advState(),locked=s===8&&!canTier(a,t),busy=!!a.run||!!a.arena,rec=arecipe(s,t),forge=mode==='forge';
+ let h='<div class="gearNav">'+btn((forge?'advForge:':'advShop:')+s,'返回列表')+btn('advGear','我的战备')+'</div><div class="gearHero tier'+t+'">'+gearArt(s,t)+'<div><span>'+ag[t-1]+' · '+gLabels[s]+'</span><h3>'+aname(s,t)+'</h3><small>'+(s<7?'同款可叠加':s===7?'对应品质的远程普攻':'使用等级 Lv.'+levelReq[t])+'</small></div></div><div class="gearStat"><strong>'+gStat(s,t)+'</strong><small>'+gShort[s]+'</small>';
+ if(s<7)h+='<small>已生效 ×'+a.gear[s][t-1]+' · 同类合计 +'+Q.total(a,s)+'</small>';
  else h+='<small>库存 '+(s===7?a.ammo[t-1]+'发':a.med[t-1]+'瓶')+'</small>';h+='</div>';
  if(forge||t===4){h+='<div class="gearRecipe"><strong>制造配方</strong>'+rec.mat.map((n,i)=>n?'<div class="'+(a.mat[i]>=n?'enough':'missing')+'"><span>'+amats[i]+'</span><b>'+a.mat[i]+' / '+n+'</b></div>':'').join('')+'</div>'}
- if(owned)h+='<div class="gearBuyBar"><span>'+ (on?'已佩戴':locked?'已拥有 · 等级不足':'已拥有 · 可佩戴')+'</span>'+btn('advEquip:'+s+':'+t,on?'已佩戴':'佩戴','good',on||locked||busy)+'</div>';
- else if(!forge&&t===4)h+='<div class="gearBuyBar"><span>特级仅制造</span>'+btn('advForgeDetail:'+s+':'+t,'查看制造','good')+'</div>';
- else {const cost=forge?rec.gold:acost(s,t);h+='<div class="gearBuyBar">'+gMoney(cost)+btn((forge?'advCraft:':'advBuy:')+s+':'+t,forge?'确认制造':'确认购买','good',forge?!ahas(a,rec):S.money<cost)+'</div>'}
- h+='<p class="gearNote">'+(locked?'可提前获得装备，但未达到等级不能佩戴或使用。':'购买和制造会扣除金币，装备可在战备仓库中管理。')+'</p>';gFrame('装备详情',h)
+ if(!forge&&t===4)h+='<div class="gearBuyBar"><span>特级可制造</span>'+btn('advForgeDetail:'+s+':'+t,'查看制造','good')+'</div>';
+ else {const cost=forge?rec.gold:acost(s,t);h+='<div class="gearBuyBar">'+gMoney(cost)+btn((forge?'advCraft:':'advBuy:')+s+':'+t,forge?'确认制造':'确认购买','good',busy||(forge?!ahas(a,rec):S.money<cost))+'</div>'}
+ h+='<p class="gearNote">'+(locked?'未达到等级不能使用药品。':'购买或制造后自动入库。装备属性按全部持有数量累加。')+'</p>';gFrame('装备详情',h)
 }
 function gDoll(a){
  const part=(s,x,y,w)=>'<g transform="translate('+x+' '+y+') scale('+w/64+')">'+(a.eq[s]?gearArt(s,a.eq[s]).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,''):'')+'</g>';
  return '<svg class="gearDoll" viewBox="0 0 140 175" shape-rendering="crispEdges"><ellipse cx="70" cy="157" rx="36" ry="8" fill="#161e26"/><rect x="48" y="88" width="44" height="42" fill="#46505a"/><rect x="47" y="127" width="20" height="26" fill="#39414d"/><rect x="73" y="127" width="20" height="26" fill="#39414d"/><rect x="44" y="150" width="24" height="7" fill="#292b32"/><rect x="72" y="150" width="24" height="7" fill="#292b32"/><rect x="39" y="81" width="13" height="32" fill="#c89971"/><rect x="88" y="81" width="13" height="32" fill="#c89971"/><rect x="51" y="34" width="38" height="37" fill="#d6a579"/><rect x="48" y="29" width="44" height="12" fill="#785c42"/><rect x="58" y="47" width="5" height="7" fill="#2f3339"/><rect x="77" y="47" width="5" height="7" fill="#2f3339"/>'+part(5,68,65,52)+part(3,35,65,70)+part(4,38,77,64)+part(2,37,12,66)+part(0,76,96,64)+part(1,0,96,55)+'</svg>'
 }
-function gSlot(a,s){const t=a.eq[s];return btn('advGearSlot:'+s,'<span class="gearSlotIcon tier'+(t||0)+'">'+(t?gearArt(s,t):'<span class="gearEmpty">＋</span>')+'</span><small>'+gLabels[s]+'</small><b>'+(t?aname(s,t):'未佩戴')+'</b>','gearSlot')}
-agear=function(){const a=advState(),b=stats(a);let h='<div class="gearNav">'+btn('adv','返回营地')+btn('advShop','装备商')+btn('advForge','制造炉')+'</div><div class="gearBanner"><div><strong>战备仓库 · Lv.'+advLv(a)+'</strong><small>战力 '+fightScore(a)+' · 负重 '+acap(a)+'</small></div>'+gMoney(gearValue(a.eq))+'</div><div class="gearLoadout"><div>'+[2,3,4].map(s=>gSlot(a,s)).join('')+'</div><div class="gearModel">'+gDoll(a)+'<small>装备预览</small></div><div>'+[0,1,5].map(s=>gSlot(a,s)).join('')+'</div></div><div class="gearBottomSlot">'+gSlot(a,6)+'</div><div class="gearMiniStats"><span>攻击 <b>'+b.attack+'</b></span><span>防御 <b>'+b.armor+'</b></span><span>法强 <b>'+b.magic+'</b></span></div><h3>弹药 / 药品</h3><div class="gearSupplies">';
+function gSlot(a,s){const t=a.eq[s];return btn('advGearSlot:'+s,'<span class="gearSlotIcon tier'+(t||0)+'">'+(t?gearArt(s,t):'<span class="gearEmpty">＋</span>')+'</span><small>'+gLabels[s]+'</small><b>'+(t?'合计 ×'+a.gear[s].reduce((x,y)=>x+y,0):'未收集')+'</b>','gearSlot')}
+function agear(){const a=advState(),b=stats(a);let h='<div class="gearNav">'+btn('adv','营地')+btn('advBooks','技能书')+btn('advShop','装备商')+btn('advForge','制造炉')+'</div><div class="gearBanner"><div><strong>全装叠加 · Lv.'+advLv(a)+'</strong><small>战力 '+fightScore(a)+' · 负重 '+acap(a)+'</small></div>'+gMoney(gearValue(a))+'</div><div class="gearLoadout"><div>'+[2,3,4].map(s=>gSlot(a,s)).join('')+'</div><div class="gearModel">'+gDoll(a)+'<small>全 ' +gearCount(a)+' 件生效</small></div><div>'+[0,1,5].map(s=>gSlot(a,s)).join('')+'</div></div><div class="gearBottomSlot">'+gSlot(a,6)+'</div><div class="gearMiniStats"><span>攻击 <b>'+b.attack+'</b></span><span>防御 <b>'+b.armor+'</b></span><span>法强 <b>'+b.magic+'</b></span></div><h3>弹药 / 药品</h3><div class="gearSupplies">';
  for(let s=7;s<=8;s++)for(let t=1;t<=4;t++)h+=btn('advGearDetail:'+s+':'+t,gearArt(s,t)+'<small>'+ag[t-1]+gLabels[s]+'</small><b>×'+(s===7?a.ammo[t-1]:a.med[t-1])+'</b>','gearSupply tier'+t);
  h+='</div><h3>矿物仓库</h3><div class="gearMats">'+amats.map((n,i)=>'<div><span>'+n+'</span><b>×'+a.mat[i]+'</b>'+(aval[i]?btn('advSell:'+i,'出售','',!a.mat[i]):'<small>制造材料</small>')+'</div>').join('')+'</div>';gFrame('我的战备',h)};
-function gSlotPage(s){if(s<0||s>6)return;const a=advState();let h='<div class="gearNav">'+btn('advGear','返回战备')+btn('advShop:'+s,'购买装备')+'</div><div class="gearBanner"><strong>'+gLabels[s]+'装备槽</strong><small>选择已拥有的装备</small></div><div class="gearGrid">';
- for(let t=1;t<=4;t++)if(aown(a,s,t)){const on=a.eq[s]===t;h+='<div class="gearCard tier'+t+'"><div class="gearItemTop"><span>'+ag[t-1]+'</span><small>Lv.'+levelReq[t]+'</small></div>'+gearArt(s,t)+'<strong>'+aname(s,t)+'</strong><small>'+gStat(s,t)+'</small>'+btn('advEquip:'+s+':'+t,on?'已佩戴':canTier(a,t)?'佩戴':'等级不足','good',on||!canTier(a,t)||!!a.run||!!a.arena)+'</div>'}
- if(!a.owned[s])h+='<p class="gearNote">当前没有此类装备，请到装备商购买。</p>';gFrame('装备选择',h+'</div>')}
+function gSlotPage(s){
+ if(s<0||s>6)return;const a=advState();
+ let h='<div class="gearNav">'+btn('advGear','返回战备')+btn('advShop:'+s,'购买装备')+btn('advForge:'+s,'制造')+'</div><div class="gearBanner"><strong>'+gLabels[s]+' · 合计 +'+Q.total(a,s)+'</strong><small>全部生效</small></div><div class="gearGrid">';
+ for(let t=1;t<=4;t++)h+=gItem(a,s,t,'shop');
+ gFrame('装备叠加',h+'</div>')
+}
 const gearOldCommand=advCommand;
 advCommand=function(cmd){const [op,ss,tt]=cmd.split(':'),s=Number(ss),t=Number(tt);if(['advGearDetail','advForgeDetail','advGearSlot'].includes(op)){if(Number.isInteger(s)){if(op==='advGearSlot')gSlotPage(s);else if(Number.isInteger(t))gDetail(s,t,op==='advForgeDetail'?'forge':'shop')}return true}return gearOldCommand(cmd)};
