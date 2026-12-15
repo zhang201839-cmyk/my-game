@@ -201,7 +201,7 @@ function applyPrize(a,prize,win){
  agrant(a,s,t,win?1:-1);return (win?'获得 ':'失去 ')+aname(s,t)+' ×1 · 价值 '+acost(s,t)+' 金'
 }
 function endDuel(win){
- const a=advState(),r=a.arena;if(!r)return;
+ const a=advState(),r=a.arena;if(!r||!r.enemy&&!win)return;
  battleRepair(a);
  if(win){r.enemy=r.them.hp=0;asave();awOpen('camp');return aarpage()}
  a.losses++;a.arena=null;

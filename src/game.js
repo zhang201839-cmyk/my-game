@@ -14,6 +14,7 @@ for(const [k,n] of fields){
 }
 if(offset!==memory.length)throw Error('存档结构不一致');
 const saveKey='qingchuan.8', defaults={name:'小满',sound:false};
+let farmDaily=()=>0;
 let prefs={...defaults},saved=true;
 const testBackupKey='qingchuan.8.testBackup',testGold=100000000,testMoneyOffset=fields.slice(0,fields.findIndex(([k])=>k==='money')).reduce((n,f)=>n+f[1],0);
 let testMode=false;try{testMode=!!localStorage.getItem(testBackupKey)}catch{}
@@ -409,12 +410,12 @@ function page(which,idx=0){
       break;
     case 'farm':
       title='我的菜园';mark='farm';
-      html=hint(stat()+(C.weather(S.day)?'　·　雨天自动浇水':'　·　每天浇水，睡醒后生长')+' · 今日收菜 '+ai(quota().counts.harvest,999)+'/3（现实日期）');
+      html=hint(stat()+(C.weather(S.day)?'　·　雨天自动浇水':'　·　每天浇水，睡醒后生长')+' · 今日收菜 '+farmDaily()+'/3（现实日期）');
       html+='<h3>选择种子</h3>'+grid(crops.map((n,k)=>btn('seed:'+k,icon(icons[k+3],34)+n+' × '+a[k]+'<small>'+ (k+1)+' 天成熟</small>','cell'+(k===choice?' selected':''))));
       html+='<h3>点击地块播种、浇水或收获</h3>'+grid([0,3,1,4,2,5].map(k=>{
         let v=S.plots[k],j=v%10-1,wet=S.water[k]||C.weather(S.day),f=v>=10;
         let info=!v?'播种'+crops[choice]:!f?'收获 × 4':(wet?'已浇水':'浇水')+' · 还需 '+Math.floor(v/10)+' 天';
-        return btn('field:'+k,icon(v?'crop'+j+(f?(v<20?1:0):2):'seed',35)+(v?crops[j]:'空地')+'<small>'+info+'</small>','cell'+(v&&!f?' good':''),!!(wet&&f)||!!(v&&!f&&ai(quota().counts.harvest,999)>=3));
+        return btn('field:'+k,icon(v?'crop'+j+(f?(v<20?1:0):2):'seed',35)+(v?crops[j]:'空地')+'<small>'+info+'</small>','cell'+(v&&!f?' good':''),!!(wet&&f)||!!(v&&!f&&farmDaily()>=3));
       }));
       html+=strip(btn('market','买种子'),btn('sell','卖菜'),btn('goto:549:293','前往菜园'));
       break;
@@ -1150,6 +1151,7 @@ dispatch=function(cmd){
  const quotaNames={harvest:'收菜',sell:'杂货出售',shift:'经营营业',job:'打工',delivery:'配送',fish:'钓鱼',herd:'牧场',service:'巡逻',rent:'收租',hotel:'酒店营业',goods:'道具出售',freelance:'自由职业',quest:'委托',story:'剧情结算',crime:'冲突收益'};
  function econ(){let e=life().economy;if(!e||typeof e!=='object')e=life().economy={};if(!e.buy||typeof e.buy!=='object')e.buy={};if(!Array.isArray(e.box))e.box=[1,0,0,0];e.box=[Math.max(1,ai(e.box[0],99)),...e.box.slice(1,4).map(n=>ai(n,99))];while(e.box.length<4)e.box.push(0);e.debt=ai(e.debt,1000000000);e.repairs=ai(e.repairs,1000000000);return e}
  function quota(){let d={day:dayReal(),counts:{}};try{const v=JSON.parse(localStorage.getItem(econKey)||'null');if(v&&Number.isInteger(v.day)&&v.day>=d.day&&v.counts&&typeof v.counts==='object')d=v}catch{}return d}
+ farmDaily=()=>ai(quota().counts.harvest,999);
  function quotaOK(k){if(!k)return true;const d=quota();if(ai(d.counts[k],999)>=limits[k]){toast('今日'+quotaNames[k]+'次数已用完，现实时间次日 00:00（UTC+8）重置');return false}return true}
  function quotaUse(k){if(!k)return;const d=quota();d.counts[k]=ai(d.counts[k],999)+1;try{localStorage.setItem(econKey,JSON.stringify(d))}catch{}}
  const oldQuotaAction=action;
@@ -1164,7 +1166,7 @@ dispatch=function(cmd){
  function repairPay(){const e=econ(),paid=Math.min(S.money,e.debt);if(paid){set('money',S.money-paid);e.debt-=paid;e.repairs=Math.min(1000000000,e.repairs+paid)}return !e.debt}
  function repairReady(){if(repairPay()){return true}asave();toast('装备维修欠款 '+econ().debt+' 金币，结清后可继续战斗');return false}
  function battleRepair(a){const e=econ(),cost=[0,2,3].reduce((n,s)=>n+(a.eq[s]||0)*({0:2,2:3,3:4})[s],0);if(!cost)return;e.debt=Math.min(1000000000,e.debt+cost);repairPay();toast('枪械 / 头盔 / 胸甲维修 '+cost+' 金币'+(e.debt?' · 尚欠 '+e.debt:''))}
- function warehousePage(){const a=advState(),e=econ(),used=warehouseLoad(),cap=warehouseCap(),d=quota();let h=hint('装备占格：枪械6、刀具3、头盔4、胸甲6、胸挂3、背包4、矿镐3。全家共用仓库；旧装备超容不删除，扩容前新掉落进入待入库。')+row('bag','装备仓库 '+used+' / '+cap,'维修欠款 '+e.debt+' · 累计维修 '+e.repairs,btn('warehouseRepair','结清维修','good',!e.debt))+'<div style="display:grid;grid-template-columns:repeat(10,1fr);gap:3px">'+Array.from({length:Math.min(100,cap)},(_,i)=>'<i style="aspect-ratio:1;border:1px solid #849b96;border-radius:3px;background:'+(i<used?'#5b927d':'#263b40')+'"></i>').join('')+'</div><h3>仓库箱子</h3>'+boxNames.map((n,i)=>row('bag',n+' × '+e.box[i],boxSlots[i]+' 格 · '+boxPrices[i]+' 金币',btn('warehouseBox:'+i,'购买','good',S.money<boxPrices[i]||e.box[i]>=99))).join('')+'<h3>全家装备</h3>'+warehouseRoster().map((v,j)=>'<h4>角色 '+(j+1)+'</h4>'+v.gear.flatMap((r,s)=>r.map((n,t)=>n?row('bag',aname(s,t+1)+' × '+n,'占 '+n*gearCells[s]+' 格'):'' )).join('')+'<h4>矿物 / 弹药 / 药品</h4>'+amats.map((n,i)=>v.mat?.[i]?row('gold',n+' × '+v.mat[i],aval[i]?'单价 '+aval[i]:'制造材料'):'' ).join('')+ag.map((n,i)=>row('bag',n+'弹药 '+(v.ammo?.[i]||0)+' / 药品 '+(v.med?.[i]||0),'堆叠库存')).join('')).join('')+'<h3>待入库掉落（当前角色）</h3>'+a.overflow.map((n,j)=>n?row('bag',aname(Math.floor(j/4),j%4+1)+' × '+n,'扩容后领取',btn('warehouseClaim:'+j,'领取','good',!warehouseRoom(Math.floor(j/4)))):'' ).join('')+'<h3>生活库存</h3>'+items.map((n,i)=>S.items[i]?row(icons[i],n+' × '+S.items[i]):'').join('')+catalog.map((v,i)=>life().goods[i]?row('bag',v[0]+' × '+life().goods[i]):'').join('')+'<h3>每日经济额度</h3>'+Object.keys(limits).map(k=>row('gold',quotaNames[k],ai(d.counts[k],999)+' / '+limits[k])).join('')+hint('装备商店价格根据本机近期购买热度调整，最高基础价 3 倍；不是全服实时行情。')+strip(btn('advGear','战备'),btn('lifeDirectory','功能目录'));custom('全家仓库 · 经济中心',h)}
+ function warehousePage(){const a=advState(),e=econ(),used=warehouseLoad(),cap=warehouseCap(),d=quota();let h=hint('装备占格：枪械6、刀具3、头盔4、胸甲6、胸挂3、背包4、矿镐3。全家共用仓库；旧装备超容不删除，扩容前新掉落进入待入库。')+row('bag','装备仓库 '+used+' / '+cap,'维修欠款 '+e.debt+' · 累计维修 '+e.repairs,btn('warehouseRepair','结清维修','good',!e.debt))+'<div style="display:grid;grid-template-columns:repeat(10,1fr);gap:3px">'+Array.from({length:Math.min(100,cap)},(_,i)=>'<i style="aspect-ratio:1;border:1px solid #849b96;border-radius:3px;background:'+(i<used?'#5b927d':'#263b40')+'"></i>').join('')+'</div><h3>仓库箱子</h3>'+boxNames.map((n,i)=>row('bag',n+' × '+e.box[i],boxSlots[i]+' 格 · '+boxPrices[i]+' 金币',btn('warehouseBox:'+i,'购买','good',S.money<boxPrices[i]||e.box[i]>=99))).join('')+'<h3>全家装备</h3>'+warehouseRoster().map((v,j)=>'<h4>角色 '+(j+1)+'</h4>'+(v.gear||[]).flatMap((r,s)=>r.map((n,t)=>n?row('bag',aname(s,t+1)+' × '+n,'占 '+n*gearCells[s]+' 格'):'' )).join('')+'<h4>矿物 / 弹药 / 药品</h4>'+amats.map((n,i)=>v.mat?.[i]?row('gold',n+' × '+v.mat[i],aval[i]?'单价 '+aval[i]:'制造材料'):'' ).join('')+ag.map((n,i)=>row('bag',n+'弹药 '+(v.ammo?.[i]||0)+' / 药品 '+(v.med?.[i]||0),'堆叠库存')).join('')).join('')+'<h3>待入库掉落（当前角色）</h3>'+a.overflow.map((n,j)=>n?row('bag',aname(Math.floor(j/4),j%4+1)+' × '+n,'扩容后领取',btn('warehouseClaim:'+j,'领取','good',!warehouseRoom(Math.floor(j/4)))):'' ).join('')+'<h3>生活库存</h3>'+items.map((n,i)=>S.items[i]?row(icons[i],n+' × '+S.items[i]):'').join('')+catalog.map((v,i)=>life().goods[i]?row('bag',v[0]+' × '+life().goods[i]):'').join('')+'<h3>每日经济额度</h3>'+Object.keys(limits).map(k=>row('gold',quotaNames[k],ai(d.counts[k],999)+' / '+limits[k])).join('')+hint('装备商店价格根据本机近期购买热度调整，最高基础价 3 倍；不是全服实时行情。')+strip(btn('advGear','战备'),btn('lifeDirectory','功能目录'));custom('全家仓库 · 经济中心',h)}
  function warehouseCommand(cmd){const [op,st]=cmd.split(':'),i=Number(st),e=econ();if(op==='warehouse')warehousePage();else if(op==='warehouseBox'){if(Number.isInteger(i)&&i>=0&&i<4&&e.box[i]<99&&spend(boxPrices[i],0)){e.box[i]++;asave()}warehousePage()}else if(op==='warehouseRepair'){repairPay();asave();warehousePage()}else if(op==='warehouseClaim'){const a=advState(),s=Math.floor(i/4),t=i%4+1;if(Number.isInteger(i)&&i>=0&&i<28&&a.overflow[i]&&warehouseRoom(s)){a.overflow[i]--;agrant(a,s,t);asave()}warehousePage()}else return false;return true}
 
  const directoryGroups=[
@@ -1206,7 +1208,7 @@ dispatch=function(cmd){
  if(!S.crime&&cmd==='startDrive')return startDrive();
  if(!S.crime&&cmd==='close'&&inside&&inside.sheet)return hideSheet();
  if(S.crime)return directoryDispatch(cmd);
-  const ecOp=cmd.split(':')[0],ecK=({storyClaim:'story',questStep:'quest',collectRent:'rent',rentCollect:'rent',hotelWork:'hotel',goodsSell:'goods',carDeliveryRun:'delivery',freelance:'freelance'})[ecOp];
+  const ecOp=cmd.split(':')[0],ecK=({storyClaim:'story',questStep:'quest',collectRent:'rent',rentCollect:'rent',rent:'rent',rentRun:'rent',hotelWork:'hotel',goodsSell:'goods',carDeliveryRun:'delivery',freelance:'freelance'})[ecOp];
  if(!quotaOK(ecK))return;const ecBefore=S.money;
  if(storyCommand(cmd)){if(S.money>ecBefore)quotaUse(ecK);return;}
   if(familyCommand(cmd))return;
