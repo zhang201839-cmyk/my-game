@@ -18,3 +18,7 @@ atlas.json
 
 !src/town13.js
 !src/town13.css
+
+!src/town14.js
+!src/town14.css
+!src/gear-ui.js

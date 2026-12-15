@@ -39,8 +39,16 @@ if(!h.includes('function town13Pixels(')){const needle='\nzoneRecover();';if(!h.
 h=h.replace('v10.8.0</span>','v13.0</span>');
 if(!h.includes('paintCompanions();paintMultiplayer();')||!h.includes('paintGrowthHUD();')||!h.includes('let townZoom=1;'))throw Error('Town13 bridge missing');
 
+
+const t14=fs.readFileSync('src/town14.js','utf8'),t14css=fs.readFileSync('src/town14.css','utf8'),gear14=fs.readFileSync('src/gear-ui.js','utf8');
+// arenaActor already synchronized with frontier; farm drawing already synchronized with game.
+swap('function pet(x,y,p){','function ',mine);
+swap('function gDoll(a){','function gSlot(',gear14);
+if(!h.includes('function town14CanvasAnimal(')){h=h.replace('\nzoneRecover();',()=>'\n'+t14+'\nzoneRecover();');h=h.replace('</style>',()=>t14css+'\n</style>')}
+h=h.replace('v13.0</span>','v14.0</span>');
+
 require('./test-multiplayer.cjs');
 
 for(const m of h.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
 if(!h.includes('arPixelLand')||!h.includes('ftAdvance')||!h.includes('立即出招')||h.includes('确定当前单位'))throw Error('Interaction patch not applied');
-fs.writeFileSync(file,h);require('./test-movement.cjs');require('./test-town13.cjs');console.log('Game scripts parsed; pixel arena, direct farm and mine interaction applied');
+fs.writeFileSync(file,h);require('./test-movement.cjs');require('./test-town13.cjs');require('./test-town14.cjs');console.log('Game scripts parsed; pixel arena, direct farm and mine interaction applied');

@@ -1,0 +1,76 @@
+/* v14 ORIGINAL TOWN DESIGN CONTRACT. Ivory panels, foliage green, honey gold, warm wood, pixel art. */
+:root{--q-paper:#fff8e6;--q-surface:#fffdf2;--q-inset:#f1e7cc;--q-border:#d2bc91;--q-wood:#8c623f;--q-ink:#384d3c;--q-muted:#6c7560;--q-green:#3e7056;--q-gold:#d8a64f;--q-red:#aa5347;--q-radius:10px;--q-shadow:0 3px 0 #67492c35,0 6px 18px #263e3026}
+#status #profile{grid-template-columns:32px minmax(75px,104px);gap:2px 5px}
+#profile #who{display:flex;align-items:center;gap:4px;overflow:visible;font-size:12px;min-width:0}
+.t14PlayerName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t14Level{font-size:10px;font-weight:800;color:#5e4324;background:#f3d58c;padding:2px 4px;border-radius:4px;white-space:nowrap}
+#energy{width:100%}
+#lifeQuick{display:flex!important;flex-wrap:nowrap;gap:4px;max-width:calc(100% - 16px)!important;width:max-content;right:max(8px,env(safe-area-inset-right));left:auto!important;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 72px)!important;z-index:3}
+#lifeQuick button{display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:45px;min-height:47px;padding:4px 6px;font-size:10px;border-radius:9px;border:1px solid #ccd8c6;background:#fffdf2f2;color:#365d47}
+#lifeQuick .icon,#lifeQuick .t13Animal,#lifeQuick .carGlyph{width:23px!important;height:23px!important;object-fit:contain}
+.inRoom #lifeQuick,.driving #lifeQuick,.inAdventure #lifeQuick,.inPixelFarm #lifeQuick,.inTacticalArena #lifeQuick{display:none!important}
+#mpRoot{top:calc(max(8px,env(safe-area-inset-top)) + 57px);right:max(8px,env(safe-area-inset-right))}
+#mpToggle{background:#fffdf2;color:#385c48;border:1px solid #ccd8c6;min-height:40px;border-radius:10px}
+#mpPanel{background:var(--q-paper);border:2px solid var(--q-wood);border-radius:var(--q-radius);box-shadow:var(--q-shadow);color:var(--q-ink)}
+#mpPanel button{background:var(--q-inset);border:1px solid var(--q-border);color:var(--q-ink);border-radius:7px;min-height:40px}
+#mpChat{background:var(--q-surface);border-color:var(--q-border)}
+/* Keep map HUD recognizable; harmonize only the sheets and in-world control surfaces. */
+#modal:has(.gearScreen),#modal:has(.pxInventory),#modal.t13Modal{background:var(--q-paper);color:var(--q-ink);border:2px solid var(--q-wood);border-radius:14px;box-shadow:var(--q-shadow);width:min(100%,1080px);max-width:none}
+#modal:has(.gearScreen) #heading,#modal:has(.pxInventory) #heading,#modal.t13Modal #heading{background:var(--q-inset);color:var(--q-ink);border-bottom:1px solid var(--q-border)}
+#modal:has(.gearScreen) #heading .screenTitle,#modal:has(.pxInventory) #heading .screenTitle,#modal.t13Modal #heading .screenTitle{color:var(--q-ink)}
+#modal:has(.gearScreen) #body,#modal:has(.pxInventory) #body{padding:10px;scrollbar-color:var(--q-border) transparent}
+.gearScreen,.pxInventory,.t13Journal{color:var(--q-ink)}
+.gearScreen small,.gearScreen .gearNote,#body .gearScreen .gearNote,.pxDetail small{color:var(--q-muted)!important}
+#body .gearScreen h3,.gearScreen h3,.gearBanner strong,.gearCard>strong,.gearHero h3,.gearStat strong,.gearMiniStats b,.gearSupply b,.gearMats b{color:var(--q-ink)!important}
+.gearBanner,.gearBanner.furnace,.gearStat,.gearRecipe,.gearBuyBar,.gearMiniStats,.gearMats>div{background:var(--q-inset);border:1px solid var(--q-border);color:var(--q-ink)}
+.gearCard,.gearHero,.gearSlotIcon,.gearSupply{background:var(--q-surface);border:1px solid var(--edge,var(--q-border));box-shadow:none}
+.gearScreen .tier1{--edge:#b8ac8e}.gearScreen .tier2{--edge:#69a6b6}.gearScreen .tier3{--edge:#9e83c2}.gearScreen .tier4{--edge:#c99539}
+.gearItemTop,.gearHero span{color:var(--q-ink)}.gearItemTop>span{border-bottom:3px solid var(--edge)}
+.gearMoney{color:#855b22}.gearRecipe .enough b{color:#36734d}.gearRecipe .missing b{color:#a3483d}
+#body .gearScreen .action,#body .gearSlot{background:#f4eedb;border:1px solid var(--q-border);color:var(--q-ink);border-radius:8px;min-height:44px;box-shadow:none}
+#body .gearScreen .action.good{background:var(--q-green);border-color:var(--q-green);color:#fffdf2}
+#body .gearScreen .action:disabled{background:#e6e7da!important;color:#737969!important;border-color:#d0d2c4!important}
+#body .gearCard .gearPreview{background:none;border:0;min-height:0}.gearCardFoot .action{min-height:44px!important;font-size:12px!important}.gearArt{filter:drop-shadow(1px 2px 0 #66472d24)}
+.gearModel{background:var(--q-inset);border:1px solid var(--q-border);color:var(--q-ink)}
+.town14Portrait{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:9px 3px;min-height:170px;max-width:100%;overflow:hidden}
+.town14Portrait .icon{max-width:none;flex:none}.town14Portrait span{font-size:10px;color:var(--q-muted)}
+.gearSlotIcon{height:52px}.gearEmpty{color:#827b63}.gearNav{grid-template-columns:repeat(auto-fit,minmax(74px,1fr))}
+.pxInventory{background:var(--q-paper);border:0;box-shadow:none;padding:3px}
+.pxSlots{background:#e6d2ac;border:1px solid #bda47a;gap:3px;padding:4px;border-radius:7px;grid-template-columns:repeat(7,minmax(0,1fr))}
+.pxSlot{background:#fff6dc;border:1px solid #c7ad7f;border-radius:4px;box-shadow:inset 1px 1px #fffdf1}.pxSlot.empty{background:#ebdfc3}.pxSlot.sel{background:#f5d68e;border-color:#927046;outline:2px solid var(--q-green)}
+.pxSlot small{background:#664d32d9;padding:0 3px;border-radius:3px;font-size:11px;line-height:1.25;text-shadow:none}
+.pxDetail,.pxTab,.pxSmall{background:var(--q-inset);border:1px solid var(--q-border);color:var(--q-ink);border-radius:7px;box-shadow:none}
+.pxTab,.pxSmall{min-height:40px}.pxTab.active{background:var(--q-green);border-color:var(--q-green);color:white}
+#modal.t13Modal{height:min(96dvh,940px)}
+.t13Tabs{background:var(--q-inset);box-shadow:0 1px var(--q-border)}.t13Tab{background:var(--q-surface);border-color:var(--q-border);color:var(--q-ink);min-height:55px}.t13Tab.active{background:var(--q-green);color:white}
+.t13Hero,.t13Section{background:var(--q-inset);border:1px solid var(--q-border)}.t13Stats>div,.t13Skills article,.t13Card,.t13AnimalCard,.t13PetHome,.t13LifeMeters{background:var(--q-surface);border:1px solid var(--q-border)}
+.t13Hero h2,.t13Section h2,.t13Content h3,.t13Card b{color:var(--q-ink)}
+.t13Hint,.t13Card small,.t13Skills small,.t13Section p{color:var(--q-muted)!important}.t13Card{min-height:72px}.t13Actions .action,.t13AnimalCard .action{min-height:44px}
+#pixelFarm #pfHud>div,#pixelFarm #pfToolbar,#pfPrompt{background:var(--q-paper);color:var(--q-ink);border:2px solid var(--q-wood);border-radius:10px;box-shadow:var(--q-shadow)}
+#pixelFarm #pfToolbar{width:min(calc(100% - 12px),780px);padding:5px}
+.pfTool{background:var(--q-surface);border:1px solid var(--q-border);color:var(--q-ink);border-radius:6px;box-shadow:none;min-height:47px}.pfTool.active,#pixelFarm .pfTool.active{background:#f2d694;border:2px solid var(--q-green);box-shadow:none}.pfTool small{font-size:10px;white-space:normal;text-align:center}
+.pfSmall,.pfClose{background:var(--q-inset);border:1px solid var(--q-border);border-radius:7px;color:var(--q-ink);min-height:40px}
+#pfMapNote{background:#fff9e7e8;border:1px solid var(--q-border);color:var(--q-ink)}
+#arenaFull,#adventureWorld{background:#f3ead1;color:var(--q-ink)}
+#arenaFull .arHeader,#arenaFull .arDock,#adventureWorld #awVitals,#adventureWorld #awLog{background:var(--q-paper);color:var(--q-ink);border-color:var(--q-border);box-shadow:none}
+#arenaFull .arTitle b,#arenaFull .arRound,#arenaFull .arCurrent b,#adventureWorld .awHead strong,#adventureWorld .awLevel b{color:var(--q-ink)}
+#arenaFull .arTitle small,#arenaFull .arCurrent small,#arenaFull .arPartyUnit small,#arenaFull .arCmd small,#adventureWorld .awHead small,#adventureWorld .awLevel small,#adventureWorld .awStats{color:var(--q-muted)}
+#arenaFull .arPartyUnit,#arenaFull .arCmd,#arenaFull .arMinor,#arenaFull .arExit,#adventureWorld button{background:var(--q-surface);border:1px solid var(--q-border);border-radius:7px;color:var(--q-ink);box-shadow:none}
+#arenaFull .arPartyUnit.active,#arenaFull .arCmd.active,#arenaFull .arMinor.active,#adventureWorld .gold{background:#f4dca4;border-color:#b78d4b;color:#594325}
+#arenaFull .arSubmit,#adventureWorld .primary{background:var(--q-green);color:white;border-color:var(--q-green);box-shadow:none}
+#adventureWorld .danger{background:var(--q-red);color:white;border-color:var(--q-red)}
+#arenaFull .arBanner,#arenaFull .arBattleLog{background:#fff8e6eb;border:1px solid var(--q-border);color:var(--q-ink);box-shadow:var(--q-shadow);border-radius:7px}
+#arenaFull .arSharedAnimal{display:grid;place-items:center;width:100%;height:100%}#arenaFull .arSharedAnimal .t13Animal{width:94%;height:94%}#arenaFull .arPartyUnit .arSharedAnimal{width:29px;height:29px}
+#arenaFull .arFighter:disabled{background:transparent!important;border-color:transparent!important}.arFighter.fallen{opacity:.35}
+#arenaFull .arDock{max-height:44dvh;padding:5px 7px max(6px,env(safe-area-inset-bottom));gap:4px}
+#arenaFull .arCmd,#arenaFull .arSubmit,#arenaFull .arMinor{min-height:44px}#arenaFull .arName{font-size:11px}
+#adventureWorld #awActions{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;max-height:34dvh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+#adventureWorld[data-mode=mine] #awActions button,#adventureWorld #awActions button{min-height:44px;font-size:12px;padding:4px;touch-action:manipulation}
+#adventureWorld .awPad{grid-template-columns:repeat(3,40px);grid-template-rows:repeat(2,40px);gap:3px}
+#adventureWorld #awLog{height:auto;min-height:24px;max-height:34px;font-size:11px}
+#adventureWorld .awStage{border-color:var(--q-wood);border-radius:8px}
+.cpHero{background:#e5e9cd;color:var(--q-ink);border:1px solid var(--q-border)}.cpHero h2,.cpHero b,.cpHero small,.cpHero span{color:var(--q-ink)}
+.cpPath,.cpOrder,.cpDecorGrid article{background:var(--q-surface);border:1px solid var(--q-border);color:var(--q-ink)}
+@media(min-width:620px){.pxSlots{grid-template-columns:repeat(12,minmax(0,1fr))}#lifeQuick{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 84px)!important}}
+@media(max-width:360px){#status #profile{grid-template-columns:26px 68px;padding:5px}#profile #who{gap:2px;font-size:11px}.t14Level{font-size:9px;padding:2px}#lifeQuick button{min-width:43px}#adventureWorld #awActions{grid-template-columns:repeat(2,minmax(0,1fr))}.t13Tab{min-height:50px}}
+@media(max-height:500px) and (min-width:600px){#lifeQuick{bottom:calc(max(5px,env(safe-area-inset-bottom)) + 59px)!important}#lifeQuick button{flex-direction:row;min-height:38px}#arenaFull{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,35%);grid-template-rows:auto minmax(0,1fr)}#arenaFull .arHeader{grid-column:1/-1;min-height:44px}#arenaFull .arField{grid-column:1;grid-row:2}#arenaFull .arDock{grid-column:2;grid-row:2;max-height:none;overflow:auto;align-content:start;border-top:0;border-left:1px solid var(--q-border)}#adventureWorld #awActions{max-height:42dvh;grid-template-columns:repeat(2,minmax(0,1fr))}.t13Tab{min-height:44px}}

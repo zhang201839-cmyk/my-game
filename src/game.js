@@ -103,7 +103,7 @@ function resize(){
   vh=clamp(820/ratio,378,482);vw=Math.min(1560,Math.round(vh*ratio));
   if(ratio<.75){vh=486;vw=Math.max(198,Math.round(vh*ratio))}
   if(ratio>2.25)vh=Math.max(330,Math.round(855/ratio)),vw=Math.min(1560,Math.round(vh*ratio));
-  const factor=[1,1.18,1.38][townZoom];vh=Math.round(vh*factor);vw=Math.min(1560,Math.round(vw*factor));canvas.width=vw;canvas.height=vh;sx=innerWidth/vw;sy=innerHeight/vh;
+  const factor=[1,1.18,1.38][townZoom];vh=Math.max(1,Math.min(Math.round(vh*factor),Math.floor(1560/ratio)));vw=Math.max(1,Math.round(vh*ratio));canvas.width=vw;canvas.height=vh;sx=innerWidth/vw;sy=innerHeight/vh;
   const mapH=map.naturalHeight||490;cy=vh>mapH?Math.round((mapH-vh)/2):Math.max(0,Math.round((450-vh)*.63));ctx.imageSmoothingEnabled=false;
 }
 function label(n,cmd,x,y,cls=''){
@@ -165,10 +165,11 @@ function night(){
 }
 function render(){
   cx=clamp(Math.round(cam-vw/2),WEST,EAST-vw);
-  const mh=map.naturalHeight||490,srcY=Math.max(0,cy),dstY=Math.max(0,-cy),visible=Math.min(mh-srcY,vh-dstY);
-  if(dstY){ctx.save();ctx.translate(0,dstY);ctx.scale(1,-1);ctx.drawImage(map,cx-WEST,0,vw,Math.min(mh,dstY),0,0,vw,dstY);ctx.restore()}
+  const mh=map.naturalHeight||490,srcY=Math.max(0,cy),dstY=Math.max(0,-cy),visible=Math.max(0,Math.min(mh-srcY,vh-dstY));
+  // Outside the original painted world use quiet sky/foliage margins, never reflected buildings.
+  if(dstY){ctx.fillStyle='#86c8d6';ctx.fillRect(0,0,vw,dstY);const blend=ctx.createLinearGradient(0,Math.max(0,dstY-18),0,dstY);blend.addColorStop(0,'#86c8d6');blend.addColorStop(1,'#a9d5d5');ctx.fillStyle=blend;ctx.fillRect(0,Math.max(0,dstY-18),vw,Math.min(18,dstY))}
   if(visible>0)ctx.drawImage(map,cx-WEST,srcY,vw,visible,0,dstY,vw,visible);
-  const tail=vh-dstY-visible;if(tail>0){ctx.save();ctx.translate(0,dstY+visible);ctx.scale(1,-1);ctx.drawImage(map,cx-WEST,mh-Math.min(mh,tail),vw,Math.min(mh,tail),0,-tail,vw,tail);ctx.restore()}
+  const tail=vh-dstY-visible;if(tail>0){const start=dstY+visible,blend=ctx.createLinearGradient(0,start,0,vh);blend.addColorStop(0,'#426d3b');blend.addColorStop(1,'#285139');ctx.fillStyle=blend;ctx.fillRect(0,start,vw,tail)}
   renderDistricts();
   for(let i=0;i<98;i++){
     const y=126+(i*83+time*7)%350,x=1059+31*Math.cos(y/55+1)+10*Math.sin(y/24)-Math.max(0,y-270)*.94+Math.sin(i*21)*(12+(y-120)*.13);
@@ -1247,7 +1248,7 @@ function ftWet(q){return !!q&&(q.watered===S.day||!!C.weather(S.day))}
  cpDrawDecor(g);
  // Character sprite follows destination; a pet follows behind.
  if(pfTarget){g.strokeStyle='#f9e7a3';g.lineWidth=2;g.beginPath();g.arc(pfTarget.x,pfTarget.y,7,0,Math.PI*2);g.stroke()}
- const px=pfHero.x,py=pfHero.y,bob=pfTarget?Math.sin(pfWalk)*2:0;pfEllipse(g,px,py,14,5,'#25452f80');if(art.naturalWidth&&atlas.p00){g.save();g.translate(px,py+bob);g.scale(pfFacing,1);g.drawImage(art,...atlas['p0'+(pfTarget?1+Math.floor(pfWalk)%2:0)],-19,-42,38,42);g.restore()}else{pfRect(g,px-8,py-23,16,20,'#558c9f');pfEllipse(g,px,py-30,10,10,'#e5bd91')}if(life().pet){pfEllipse(g,px-22*pfFacing,py+8,11,7,'#c4a479');pfEllipse(g,px-24*pfFacing,py,8,7,'#b38c63');pfRect(g,px-27*pfFacing,py-9,4,6,'#8e694b')}pfLabel(g,prefs.name,px,py-48);if(cpState().title!=='河湾新人')pfLabel(g,cpState().title,px,py-61,'#ffe39c');
+ const px=pfHero.x,py=pfHero.y,bob=pfTarget?Math.sin(pfWalk)*2:0;pfEllipse(g,px,py,14,5,'#25452f80');if(art.naturalWidth&&atlas.p00){g.save();g.translate(px,py+bob);g.scale(pfFacing,1);g.drawImage(art,...atlas['p0'+(pfTarget?1+Math.floor(pfWalk)%2:0)],-19,-42,38,42);g.restore()}else{pfRect(g,px-8,py-23,16,20,'#558c9f');pfEllipse(g,px,py-30,10,10,'#e5bd91')}if(life().pet&&petMask(advState())&256){town14CanvasAnimal(g,life().pet.type==='狗'?8:9,px-25*pfFacing,py+9,30)}pfLabel(g,prefs.name,px,py-48);if(cpState().title!=='河湾新人')pfLabel(g,cpState().title,px,py-61,'#ffe39c');
  if(C.weather(S.day)){g.strokeStyle='#c4dce177';g.lineWidth=1;for(let i=0;i<75;i++){let x=(i*97+ms*.09)%1248,y=(i*163+ms*.17)%880;g.beginPath();g.moveTo(x,y);g.lineTo(x-4,y+10);g.stroke()}}
  pfFrame=requestAnimationFrame(pfDraw)
  }
@@ -1429,6 +1430,7 @@ document.body.append(quick);
 paintShortcut();
 // @MULTIPLAYER@
 // @TOWN13@
+// @TOWN14@
 zoneRecover();
 if(testMode){try{const backup=localStorage.getItem(testBackupKey);if(backup)restore(backup);localStorage.removeItem(testBackupKey)}catch{}testMode=false}
 tickLife();save();labels();if(S.crime)custody();

@@ -31,23 +31,8 @@ function arPaint(){
 }
 window.addEventListener('resize',arPaint);
 function arActor(v,enemy){
- if(v.pet<0){const k=enemy?'p50':'p00';return '<span class="arModel arPixelHero">'+icon(k,0)+'</span>'}
- // New pixel pets use a tiny integer grid and the original town's warm outline palette.
- const id=v.pet,colors=['#d9bb8c','#b4a38b','#789fb4','#c49759','#93684e','#e48750','#77b9a0','#b192c5','#d8a36a','#d5c4a5'],p=colors[id]||colors[0],d='#502d2c',l='#ffe4b0',parts=[];
- const r=(x,y,w,h,c)=>parts.push('<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'"/>');
- r(4,20,24,3,'#62463166');
- if(id===3||id===6||id===7){r(2,9,5,10,d);r(3,10,4,7,p);r(25,9,5,10,d);r(25,10,4,7,p)}
- if(id===0){for(const x of [8,19]){r(x,1,5,12,d);r(x+1,2,3,9,p);r(x+2,3,1,6,'#d98f8c')}}
- else if(id===4){r(5,5,6,6,d);r(21,5,6,6,d);r(6,6,4,4,p);r(22,6,4,4,p)}
- else {r(5,3,4,10,d);r(6,4,2,7,p);r(23,3,4,10,d);r(24,4,2,7,p);r(9,6,3,6,d);r(20,6,3,6,d)}
- r(5,10,22,12,d);r(7,8,18,13,d);r(8,9,16,11,p);r(6,12,20,7,p);r(9,10,13,2,l);
- r(8,21,5,4,d);r(19,21,5,4,d);r(9,21,3,3,p);r(20,21,3,3,p);
- r(10,14,2,3,d);r(20,14,2,3,d);r(10,14,1,1,'#fff5d2');r(20,14,1,1,'#fff5d2');
- r(12,17,8,3,l);r(15,17,2,1,d);r(15,19,2,1,'#bc785a');
- if(id===8||id===9||id===5){r(27,14,3,6,d);r(28,13,3,4,p);r(28,16,2,3,p)}
- if(id===6||id===7){r(14,3,4,6,'#f4c76f');r(15,2,2,3,'#fff0b2')}
- r(11,21,10,1,'#e9bd61');r(15,22,2,2,'#ffed9a');
- return '<svg viewBox="0 0 32 28" class="arModel arPixelPet" shape-rendering="crispEdges" aria-hidden="true">'+parts.join('')+'</svg>'
+ if(v.pet<0)return '<span class="arModel arPixelHero">'+icon(enemy?'p50':'p00',0)+'</span>';
+ return '<span class="arModel arSharedAnimal">'+town13Art(v.pet)+'</span>'
 }
 function arPos(i,enemy,n){
  const cols=Math.min(5,Math.max(1,Math.ceil(n/2))),first=Math.min(cols,n),row=i<first?0:1,j=row?i-first:i,count=row?n-first:first;
