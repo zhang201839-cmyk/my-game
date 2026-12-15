@@ -522,7 +522,7 @@ function page(which,idx=0){
       title='第 '+S.day+' 天 · 早安';mark=C.weather(S.day)?'rain':'sun';
       html=dialog((C.weather(S.day)?'今早下起了小雨，菜园已经浇好水了。':'阳光照进窗户，新的一天开始了。')+'有 '+S.plots.filter(v=>v&&v<10).length+' 块菜地可以收获。')+row('gold','休息收入 0 金币','营业、任务、主动收租才有收入')+delivery()+strip(btn('close','开始新的一天','good'),btn('farm','去菜园'));break;
     case 'settings':
-      title='游戏设置 · v9.2.2';mark='gear';
+      title='游戏设置 · v9.3.0';mark='gear';
       html=strip('<input id="nickname" aria-label="昵称" maxlength="5" value="'+prefs.name+'">',btn('rename','改名'),btn('sound',prefs.sound?'音乐开':'音乐关'));
       html+='<h3>无限金币测试</h3>'+row('gold',testMode?'测试模式已开启 · 无限金币':'测试模式未开启',testMode?'退出后恢复开启前的全部存档，测试购买、经验等不会保留。':'开启时备份正常存档，金币自动补足至1亿，退出后恢复原进度。',btn(testMode?'testOff':'testOn',testMode?'退出测试':'开启无限金币','good'));
       html+='<h3>存档</h3>'+hint(saved?'进度自动保存在当前浏览器。更换设备或移动文件前请先导出存档。':'浏览器未能保存进度，请导出存档。')+strip(btn('export','导出存档','good'),btn('import','导入存档'),btn('reset','重新开始'));
@@ -1070,6 +1070,7 @@ dispatch=function(cmd){
  };
  // @DRIVING@
  // @ADVENTURE@
+ // @ADVENTURE_WORLD@
  // V8.7: a single reliable touch-friendly directory and visible release identifier.
 
  const directoryGroups=[
@@ -1087,7 +1088,7 @@ dispatch=function(cmd){
  const [name,_,links]=directoryGroups[directoryIndex],l=life();
  const tabsHtml='<div class="hubTabs">'+directoryGroups.map(([n,img],i)=>button('hubTab:'+i,icon(img,22)+'<span>'+n+'</span>','hubTab'+(directoryIndex===i?' selected':''),false,n)).join('')+'</div>';
  const cards=links.map(([cmd,img,label,desc])=>button(cmd,'<span class="hubIcon">'+icon(img,32)+'</span><span class="hubText"><strong>'+label+'</strong><small>'+desc+'</small></span><span class="hubArrow">›</span>','hubCard',false,label)).join('');
- custom('晴川小镇 · 全部功能','<div class="hubIntro"><div><strong>今天想做什么？</strong><small>第 '+S.day+' 天 · '+clock()+'</small></div><span class="hubVersion">v9.2.2</span></div><div class="hubVitals">'+[['健康',l.health],['饱食',l.hunger],['卫生',l.hygiene],['娱乐',l.fun]].map(([n,v])=>'<div><small>'+n+'</small><b>'+v+'</b><span><i style="width:'+v+'%"></i></span></div>').join('')+'</div>'+tabsHtml+'<h3 class="hubSection">'+name+'</h3><div class="lifeDirectoryGrid">'+cards+'</div>');
+ custom('晴川小镇 · 全部功能','<div class="hubIntro"><div><strong>今天想做什么？</strong><small>第 '+S.day+' 天 · '+clock()+'</small></div><span class="hubVersion">v9.3.0</span></div><div class="hubVitals">'+[['健康',l.health],['饱食',l.hunger],['卫生',l.hygiene],['娱乐',l.fun]].map(([n,v])=>'<div><small>'+n+'</small><b>'+v+'</b><span><i style="width:'+v+'%"></i></span></div>').join('')+'</div>'+tabsHtml+'<h3 class="hubSection">'+name+'</h3><div class="lifeDirectoryGrid">'+cards+'</div>');
  $('#modal').classList.add('hubModal');
  }
  function beginGoldTest(){
