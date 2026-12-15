@@ -31,15 +31,15 @@ function w17StateOf(s,n,day){const t=w17Types[n.type],r=s.records[n.id];return !
 function w17Capacity(s){return 240*s.cap}
 function w17Used(s){return s.materials.reduce((n,x)=>n+x,0)}
 function w17Plan(s,n,day,tool){const t=w17Types[n.type],r=w17StateOf(s,n,day);
+ if(s.hits>=45)return {error:'今日采集次数已达上限'};
  if(r.drop)return {pickup:true,amount:r.drop,mat:t[3],cost:0};
  if(!r.hp)return {error:'资源正在再生'};
- if(s.hits>=45)return {error:'今日采集次数已达上限'};
  const k=t[1];if(tool!==-1&&tool!==k)return {error:'请切换对应工具'};
  const tier=k?s.tools[k-1]:1;if(tier<t[6])return {error:'需要 '+t[6]+' 级工具'};
  return {damage:Math.min(r.hp,tier),cost:k?Math.max(1,4-tier):1}
 }
 function w17Apply(s,n,day,plan){const t=w17Types[n.type],r=w17StateOf(s,n,day);
- if(plan.pickup){if(w17Used(s)+plan.amount>w17Capacity(s))return {error:'材料仓库已满'};s.materials[plan.mat]+=plan.amount;if(n.type===0&&w17Hash(day+n.x)%3===0&&w17Used(s)<w17Capacity(s))s.materials[5]++;s.records[n.id]={hp:0,drop:0,until:Math.min(1000000000,day+t[5])};s.hits++;const key=t[1]===1?'wood':t[1]===2?'stone':t[1]===3?'grass':'gather';s.counts[key]++;const xp=Math.min(600-s.xp,t[1]?18+t[6]*8:12);s.xp+=xp;return {xp,amount:plan.amount,mat:plan.mat}}
+ if(plan.pickup){if(s.hits>=45)return {error:'今日采集次数已达上限'};if(w17Used(s)+plan.amount>w17Capacity(s))return {error:'材料仓库已满'};s.materials[plan.mat]+=plan.amount;if(n.type===0&&w17Hash(day+n.x)%3===0&&w17Used(s)<w17Capacity(s))s.materials[5]++;s.records[n.id]={hp:0,drop:0,until:Math.min(1000000000,day+t[5])};s.hits++;const key=t[1]===1?'wood':t[1]===2?'stone':t[1]===3?'grass':'gather';s.counts[key]++;const xp=Math.min(600-s.xp,t[1]?18+t[6]*8:12);s.xp+=xp;return {xp,amount:plan.amount,mat:plan.mat}}
  const hp=Math.max(0,r.hp-plan.damage);s.records[n.id]={hp,drop:hp?0:t[4],until:0};return {hp,drop:hp?0:t[4]}
 }
 const w17Recipes=[
@@ -54,7 +54,7 @@ function w17Craft(s,id){if(id<3){const level=s.tools[id];if(level>=3)return {err
 const w17Checked=new WeakSet();
 function w17SaveState(){const l=life(),d=dayReal();if(!l.world17||!w17Checked.has(l.world17)||l.world17.day<d){l.world17=w17Normalize(l.world17,d);w17Checked.add(l.world17)}return l.world17}
 const w17Root=document.createElement('section');w17Root.id='world17';w17Root.hidden=true;
-w17Root.innerHTML='<header class="w17Head"><div><b id="w17Title">晴川全境</b><small id="w17Info"></small></div><button data-w17="map">地图</button><button data-w17="exit">回镇</button></header><div class="w17Stage"><canvas id="w17Canvas" aria-label="点击地面移动，点击资源采集"></canvas><div id="w17Tip"></div><div id="w17Mini"></div></div><footer class="w17Foot"><div id="w17Tools"></div><div id="w17Status"></div></footer><div id="w17Sheet" hidden><div id="w17SheetInner"><header><b id="w17SheetTitle"></b><button data-w17="close">×</button></header><div id="w17SheetBody"></div></div></div>';
+w17Root.innerHTML='<header class="w17Head"><div><b id="w17Title">晴川全境</b><small id="w17Info"></small></div><button data-w17="zoom">视野</button><button data-w17="map">地图</button><button data-w17="exit">回镇</button></header><div class="w17Stage"><canvas id="w17Canvas" aria-label="点击地面移动，点击资源采集"></canvas><div id="w17Tip"></div><div id="w17Mini"></div><canvas id="w17Radar" width="100" height="67" aria-label="当前位置小地图"></canvas></div><footer class="w17Foot"><div id="w17Tools"></div><div id="w17Status"></div></footer><div id="w17Sheet" hidden><div id="w17SheetInner"><header><b id="w17SheetTitle"></b><button data-w17="close">×</button></header><div id="w17SheetBody"></div></div></div>';
 document.body.append(w17Root);
 const w17El=id=>w17Root.querySelector('#'+id),w17Canvas=w17El('w17Canvas'),w17Ctx=w17Canvas.getContext('2d');
 let w17=null,w17RAF=0,w17Last=0,w17Terrain=null,w17Scale=1,w17Cam={x:0,y:0,w:400,h:600},w17FX=[],w17Press=null;
@@ -80,6 +80,15 @@ function w17Ground(region){
  for(let y=0;y<W17H;y+=8){const x=865+Math.round(Math.sin(y/190)*23);w17Rect(a,x-19,y,43,8,region===9?'#dbe0d0':'#e8ce99')}
  if([3,4,8].includes(region)){for(let y=0;y<W17H;y+=5){const x=W17W-54+Math.sin(y/140)*22;w17Rect(a,x-12,y,90,5,'#e5ce94');w17Rect(a,x,y,78,5,'#438f9c');if(y%15===0)w17Rect(a,x+10,y,20,2,'#78c3c3')}}
  for(let i=0;i<260;i++){const n=w17Hash(i*313+region*89),x=35+n%(W17W-90),y=35+(n>>>11)%(W17H-70);if(Math.abs(y-568)<72||Math.abs(x-865)<65)continue;w17Rect(a,x,y,2,5,p[3]);w17Rect(a,x-2,y-1,6,3,i%4===0?'#f6d888':i%4===1?'#e7a4b3':p[4]);}
+ // Region-specific landscape clusters and visual landmarks, drawn on the cached terrain.
+ const style=p[5],patch=(x,y,rx,ry,col)=>{for(let yy=-ry;yy<=ry;yy+=4){const ww=Math.round(rx*Math.sqrt(Math.max(0,1-yy*yy/(ry*ry))));w17Rect(a,x-ww,y+yy,ww*2,4,col)}};
+ for(let i=0;i<14;i++){const k=w17Hash(region*1709+i*311),x=65+k%(W17W-150),y=65+(k>>>10)%(W17H-150);if(Math.abs(x-865)<105||Math.abs(y-568)<100)continue;
+ if(style===6){patch(x,y,38,15,'#c5a566');for(let j=0;j<4;j++)w17Rect(a,x-19+j*10,y-5+j%2*4,17,2,'#f3d49a')}
+ else if(style===7){patch(x,y,42,28,'#b9d1d0');for(let j=0;j<5;j++)w17Rect(a,x-20+j*9,y-8+j%3*4,15,2,'#f5faf3')}
+ else if(style===5||style===8||style===4){patch(x,y,34,18,p[3]);for(let j=0;j<3;j++){const xx=x-24+j*18;w17Rect(a,xx,y-16+j%2*5,13,13,'#706a56');w17Rect(a,xx+2,y-17+j%2*5,10,4,'#c6b48d')}}
+ else{patch(x,y,35,20,p[3]+'65');for(let j=0;j<9;j++){const xx=x-26+(j*11)%52,yy=y-12+(j*7)%24;w17Rect(a,xx,yy,3,4,'#37734d');w17Rect(a,xx-2,yy-2,6,3,style===1?'#efb5ba':style===9?'#b8e8ac':'#e6d896')}}}
+ if(region===2&&art.naturalWidth)w17Atlas(a,'mill',260,465,.82);
+ if(region===4&&art.naturalWidth)w17Atlas(a,'sail',W17W-35,430,.7);
  return c
 }
 function w17NodeDraw(c,n,s){const r=w17StateOf(s,n,S.day),type=n.type,x=n.x,y=n.y;if(r.drop){w17Shadow(c,x,y,11,4);w17Rect(c,x-6,y-9,12,8,'#9e793b');w17Rect(c,x-4,y-11,8,4,'#f2d48c');w17Rect(c,x+8,y-14,2,7,'#fff4bf');return}
@@ -98,7 +107,7 @@ function w17Panel(kind){if(!w17)return;w17.goal=null;w17.target=null;const s=w17
  else if(kind==='bag')body.innerHTML='<p>材料容量 '+w17Used(s)+' / '+w17Capacity(s)+' · 不可直接兑换金币</p><div class="w17MatGrid">'+w17Mat.map((n,i)=>'<article>'+icon(i===2||i===7||i===8||i===11?'stone':i===4?'bread':i===3||i===10?'seed':'work',31)+'<b>'+n+'</b><small>×'+s.materials[i]+'</small></article>').join('')+'</div>'+w17Btn('use:snacks','野果便当 ×'+s.snacks,'',!s.snacks)+w17Btn('use:bandages','草药绷带 ×'+s.bandages,'',!s.bandages);
  else body.innerHTML='<p class="w17Hint">使用采集材料制造，不额外收取金币。高级工具可采集更稀有的资源。</p>'+[0,1,2].map(i=>{const l=s.tools[i],need=l===1?'木材12 + 石块12':'硬木12 + 铜矿12 + 石块20';return '<article class="w17Recipe"><b>'+w17ToolNames[i+1]+' Lv.'+l+'</b><small>'+(l===3?'已满级':need)+'</small>'+w17Btn('make:'+i,'升级','good',l===3)+'</article>'}).join('')+w17Recipes.map((r,i)=>'<article class="w17Recipe"><b>'+r[0]+'</b><small>'+r[1]+' · '+r[2].map(([k,n])=>w17Mat[k]+n).join(' + ')+'</small>'+w17Btn('make:'+(i+3),'制作','good',s[r[3]]>=r[4])+'</article>').join('');
 }
-function w17Enter(region){const s=w17SaveState();if(!s.seen[region]){s.seen[region]=1;s.counts.explore=s.seen.reduce((n,v)=>n+v,0);save()}w17={region,x:864,y:568,tool:-1,goal:null,target:null,back:false,moving:false,panel:'',nextHit:0,nodes:w17Nodes(region),keys:new Set()};w17Terrain=w17Ground(region);w17FX=[];w17El('w17Sheet').hidden=true;w17UpdateHUD();w17Tip('点击地面移动 · 点击树木、石块或草丛采集')}
+function w17Enter(region){const s=w17SaveState();if(!s.seen[region]){s.seen[region]=1;s.counts.explore=s.seen.reduce((n,v)=>n+v,0);save()}w17={region,x:864,y:568,tool:-1,zoom:1,goal:null,target:null,back:false,moving:false,panel:'',nextHit:0,nodes:w17Nodes(region),keys:new Set()};w17Terrain=w17Ground(region);w17FX=[];w17El('w17Sheet').hidden=true;w17UpdateHUD();w17Tip('点击地面移动 · 点击树木、石块或草丛采集')}
 function w17Open(){if(S.crime||testMode||zoneSession||motor||inside||aw||!arLayer.hidden||!pfLayer.hidden||advState().run||advState().arena)return toast('请先返回小镇或结束当前副本');closeMenu();keys.clear();w17Root.hidden=false;document.body.classList.add('inWorld17');w17Enter(0);w17Panel('map');cancelAnimationFrame(w17RAF);w17Last=0;w17RAF=requestAnimationFrame(w17Frame)}
 function w17Close(){cancelAnimationFrame(w17RAF);w17=null;w17Terrain=null;w17Root.hidden=true;document.body.classList.remove('inWorld17');keys.clear();save();hud()}
 function w17Interact(n){const s=w17SaveState(),p=w17Plan(s,n,S.day,w17.tool);if(p.error){w17Tip(p.error);w17.target=null;return}if(p.pickup&&w17Used(s)+p.amount>w17Capacity(s)){w17Tip('材料仓库已满，请制作木材箱扩容');w17.target=null;return}if(p.cost&&!spend(0,2,p.cost)){w17.target=null;w17Tip('体力不足或时间太晚');return}const out=w17Apply(s,n,S.day,p);if(out.error){w17Tip(out.error);w17.target=null;return}
@@ -106,7 +115,8 @@ function w17Interact(n){const s=w17SaveState(),p=w17Plan(s,n,S.day,w17.tool);if(
  else {w17FX.push({x:n.x,y:n.y-16,at:performance.now(),text:out.hp?'−'+p.damage:'掉落！'});w17Tip(out.hp?w17Types[n.type][0]+' · 耐久 '+out.hp+'/'+w17Types[n.type][2]:'资源已掉落，再点击拾取');if(!out.hp)w17.target=null}
  save();hud();w17UpdateHUD()
 }
-function w17Frame(ms){if(!w17)return;const dt=Math.min(.05,Math.max(0,(ms-(w17Last||ms))/1000));w17Last=ms;try{const b=w17Canvas.getBoundingClientRect();if(!b.width||!b.height)return;const w=Math.max(280,Math.round(b.width*.95)),h=Math.round(w*b.height/b.width);if(w17Canvas.width!==w||w17Canvas.height!==h){w17Canvas.width=w;w17Canvas.height=h}w17Ctx.imageSmoothingEnabled=false;w17Cam.w=w;w17Cam.h=h;
+function w17RadarDraw(s){const c=w17El('w17Radar').getContext('2d'),w=100,h=67;c.fillStyle=w17Regions[w17.region][2];c.fillRect(0,0,w,h);c.fillStyle='#f2d8a0';c.fillRect(0,32,w,3);c.fillRect(49,0,3,h);for(const n of w17.nodes){const r=w17StateOf(s,n,S.day);if(!r.hp&&!r.drop)continue;c.fillStyle=r.drop?'#f8dfa0':w17Types[n.type][1]===1?'#3d754a':'#967d5a';c.fillRect(n.x/W17W*w,n.y/W17H*h,2,2)}c.strokeStyle='#fff8de';c.strokeRect(w17Cam.x/W17W*w,w17Cam.y/W17H*h,w17Cam.w/W17W*w,w17Cam.h/W17H*h);c.fillStyle='#b64b3e';c.fillRect(w17.x/W17W*w-1,w17.y/W17H*h-1,4,4)}
+function w17Frame(ms){if(!w17)return;const dt=Math.min(.05,Math.max(0,(ms-(w17Last||ms))/1000));w17Last=ms;try{const b=w17Canvas.getBoundingClientRect();if(!b.width||!b.height)return;const w=Math.max(240,Math.min(Math.round(b.width*[.8,1.05,1.55][w17.zoom]),Math.floor(W17H*b.width/b.height),W17W)),h=Math.round(w*b.height/b.width);if(w17Canvas.width!==w||w17Canvas.height!==h){w17Canvas.width=w;w17Canvas.height=h}w17Ctx.imageSmoothingEnabled=false;w17Cam.w=w;w17Cam.h=h;
  if(!w17.panel){const dx=Number(w17.keys.has('arrowright')||w17.keys.has('d'))-Number(w17.keys.has('arrowleft')||w17.keys.has('a')),dy=Number(w17.keys.has('arrowdown')||w17.keys.has('s'))-Number(w17.keys.has('arrowup')||w17.keys.has('w'));w17.moving=false;if(dx||dy){w17.goal=w17.target=null;const d=Math.hypot(dx,dy);w17.x=clamp(w17.x+dx/d*dt*168,30,W17W-85);w17.y=clamp(w17.y+dy/d*dt*168,45,W17H-30);w17.back=dy<0;w17.moving=true}else if(w17.goal){const q=w17.goal,dx=q.x-w17.x,dy=q.y-w17.y,d=Math.hypot(dx,dy),step=Math.min(d,dt*172);if(d<3)w17.goal=null;else{w17.x+=dx/d*step;w17.y+=dy/d*step;w17.back=dy<0;w17.moving=true}}
  if(w17.target&&!w17.goal&&Math.hypot(w17.x-w17.target.x,w17.y-w17.target.y)<=44&&ms>=w17.nextHit){w17.nextHit=ms+420;w17Interact(w17.target)}}
  w17Cam.x=clamp(Math.round(w17.x-w/2),0,Math.max(0,W17W-w));w17Cam.y=clamp(Math.round(w17.y-h/2),0,Math.max(0,W17H-h));const c=w17Ctx;c.setTransform(1,0,0,1,0,0);c.fillStyle=w17Regions[w17.region][2];c.fillRect(0,0,w,h);c.save();c.translate(-w17Cam.x,-w17Cam.y);c.drawImage(w17Terrain,0,0);
@@ -114,7 +124,7 @@ function w17Frame(ms){if(!w17)return;const dt=Math.min(.05,Math.max(0,(ms-(w17La
  const drawables=visible.map(n=>({y:n.y,draw:()=>w17NodeDraw(c,n,s)}));drawables.push({y:w17.y,draw:()=>{w17Shadow(c,w17.x,w17.y,13,4);w17Atlas(c,'p0'+((w17.back?3:0)+(w17.moving?1+Math.floor(ms/110)%2:0)),w17.x,w17.y,1);const a=advState(),mask=petMask(a);if(mask&256&&life().pet)town14CanvasAnimal(c,life().pet.type==='狗'?8:9,w17.x+27,w17.y+10,28)}});drawables.sort((a,b)=>a.y-b.y).forEach(v=>v.draw());
  if(w17.goal){c.strokeStyle='#fff5b6';c.lineWidth=2;c.strokeRect(w17.goal.x-4,w17.goal.y-4,8,8)}
  w17FX=w17FX.filter(v=>ms-v.at<1000);for(const v of w17FX){c.font='bold 12px sans-serif';c.textAlign='center';c.strokeStyle='#473c2d';c.lineWidth=3;const y=v.y-(ms-v.at)/40;c.strokeText(v.text,v.x,y);c.fillStyle='#fff3ba';c.fillText(v.text,v.x,y)}
- c.restore();if(S.minute>1080){c.fillStyle='#253f5b33';c.fillRect(0,0,w,h)}
+ c.restore();w17RadarDraw(s);if(S.minute>1080){c.fillStyle='#253f5b33';c.fillRect(0,0,w,h)}
  }catch(e){console.error('Exploration frame',e);w17Close();toast('探索场景异常，已安全返回小镇')}finally{if(w17)w17RAF=requestAnimationFrame(w17Frame)}}
 w17Canvas.addEventListener('pointerdown',e=>{if(e.isPrimary===false||e.button!==0)return;w17Press={x:e.clientX,y:e.clientY,id:e.pointerId};try{w17Canvas.setPointerCapture(e.pointerId)}catch{}});
 w17Canvas.addEventListener('pointercancel',()=>{w17Press=null});
@@ -123,7 +133,7 @@ w17Canvas.addEventListener('pointerup',e=>{const p=w17Press;w17Press=null;if(!w1
  if(n){w17.target=n;const dx=w17.x-n.x,dy=w17.y-n.y,d=Math.hypot(dx,dy);w17.goal=d<40?null:{x:clamp(n.x+dx/d*30,30,W17W-85),y:clamp(n.y+dy/d*30,45,W17H-30)};w17.nextHit=0;w17Tip(w17Types[n.type][0]);return}
  w17.target=null;w17.goal={x:clamp(x,30,W17W-85),y:clamp(y,45,W17H-30)}
 });
-w17Root.addEventListener('click',e=>{const el=e.target.closest('[data-w17]');if(!el||el.disabled||!w17)return;const [op,raw]=el.dataset.w17.split(':'),i=Number(raw),s=w17SaveState();if(op==='exit')return w17Close();if(op==='close'){w17.panel='';w17El('w17Sheet').hidden=true;return}if(['map','bag','craft'].includes(op))return w17Panel(op);if(op==='region'&&Number.isInteger(i)&&w17Regions[i])return w17Enter(i);if(op==='tool'){w17.tool=i;w17.target=null;w17UpdateHUD();return}if(op==='make'){const r=w17Craft(s,i);w17Tip(r.error||'制作完成');save();w17UpdateHUD();w17Panel('craft');return}if(op==='use'){if(raw==='snacks'&&s.snacks&&S.energy<C.maximum()){s.snacks--;set('energy',Math.min(C.maximum(),S.energy+20));w17Tip('体力恢复')}else if(raw==='bandages'&&s.bandages&&life().health<100){s.bandages--;life().health=Math.min(100,life().health+15);w17Tip('健康恢复')}else return w17Tip('当前不需要使用');save();hud();w17UpdateHUD();w17Panel('bag')}});
+w17Root.addEventListener('click',e=>{const el=e.target.closest('[data-w17]');if(!el||el.disabled||!w17)return;const [op,raw]=el.dataset.w17.split(':'),i=Number(raw),s=w17SaveState();if(op==='exit')return w17Close();if(op==='zoom'){w17.zoom=(w17.zoom+1)%3;w17Tip(['近景','标准','广角'][w17.zoom]);return}if(op==='close'){w17.panel='';w17El('w17Sheet').hidden=true;return}if(['map','bag','craft'].includes(op))return w17Panel(op);if(op==='region'&&Number.isInteger(i)&&w17Regions[i])return w17Enter(i);if(op==='tool'){w17.tool=i;w17.target=null;w17UpdateHUD();return}if(op==='make'){const r=w17Craft(s,i);w17Tip(r.error||'制作完成');save();w17UpdateHUD();w17Panel('craft');return}if(op==='use'){if(raw==='snacks'&&s.snacks&&S.energy<C.maximum()){s.snacks--;set('energy',Math.min(C.maximum(),S.energy+20));w17Tip('体力恢复')}else if(raw==='bandages'&&s.bandages&&life().health<100){s.bandages--;life().health=Math.min(100,life().health+15);w17Tip('健康恢复')}else return w17Tip('当前不需要使用');save();hud();w17UpdateHUD();w17Panel('bag')}});
 window.addEventListener('keydown',e=>{if(!w17)return;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d','Escape'].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();if(e.key==='Escape'){if(w17.panel){w17.panel='';w17El('w17Sheet').hidden=true}else w17Close()}else w17.keys.add(e.key.toLowerCase())}},true);
 window.addEventListener('keyup',e=>{if(w17)w17.keys.delete(e.key.toLowerCase())},true);window.addEventListener('blur',()=>{if(w17)w17.keys.clear()});
 const w17Dispatch=dispatch;dispatch=function(cmd){if(cmd==='w17Explore')return w17Open();return w17Dispatch(cmd)};
