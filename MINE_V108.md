@@ -1,0 +1,2 @@
+# v10.8 mine exploration
+120 floors in 4 level-gated zones, seeded rooms and corridors, up to 18 individually breakable/searchable sites per floor, hidden ladders, sequential monster encounters, boss and treasure floors, fog, minimap, camera, wall and rock collision, manual material pickups, safe extraction and 5-floor checkpoints. Existing 112 items and ore probabilities per primary vein retained. Local save; real-device tests pending.

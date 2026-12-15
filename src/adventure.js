@@ -71,12 +71,44 @@ function aenemy(d,s,l=1){
 }
 function foeAt(a,r){
  if(r.lv)return opponent(r.lv);
- const [name,hp,attack]=aenemy(r.d,r.s,advLv(a));
- return {name,traits:[],slots:[-1,-1,-1,-1],b:{hp,mp:0,attack,armor:0,magic:0,pet:0}}
+ const [name,hp,attack]=aenemy(r.d,r.s,advLv(a));const factor=r.floor?1+Math.floor((r.floor-1)/5)*.055:1;
+ return {name,traits:[],slots:[-1,-1,-1,-1],b:{hp:Math.round(hp*factor),mp:0,attack:Math.round(attack*factor),armor:0,magic:0,pet:0}}
 }
+
+const mineFloors=30,mineCols=25,mineRows=20,mineSlots=24;
+const mineRng=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+const mineNeighbors=k=>[k-1,k+1,k-mineCols,k+mineCols].filter(n=>n>=0&&n<mineCols*mineRows&&Math.abs(n%mineCols-k%mineCols)<=1);
+function mineReach(tiles,start,blocked){const seen=new Set([start]),queue=[start];for(let j=0;j<queue.length;j++)for(const n of mineNeighbors(queue[j]))if(tiles[n]&&!blocked.has(n)&&!seen.has(n)){seen.add(n);queue.push(n)}return seen}
+function mineLayout(seed,floor){
+ const rand=mineRng(seed),tiles=Array(mineCols*mineRows).fill(0),idx=(x,y)=>y*mineCols+x,carve=(x,y,w,h)=>{for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)if(i>0&&i<mineCols-1&&j>0&&j<mineRows-1)tiles[idx(i,j)]=1};
+ const type=floor===30?'boss':floor%7===0?'infested':floor%10===0?'treasure':['岩厅','废弃矿场','曲折石窟','晶湖洞室'][Math.floor(rand()*4)];
+ const rooms=[{x:2,y:11,w:8,h:7},{x:3+Math.floor(rand()*4),y:2,w:8,h:7},{x:15,y:4+Math.floor(rand()*5),w:8,h:10}];
+ if(type==='废弃矿场')rooms[1]={x:2,y:2,w:13,h:6};if(type==='晶湖洞室')rooms[2]={x:16,y:3,w:7,h:12};if(type==='boss')rooms[2]={x:12,y:2,w:11,h:15};if(type==='曲折石窟')rooms[0]={x:2,y:12,w:12,h:6};
+ rooms.forEach(q=>carve(q.x,q.y,q.w,q.h));const centers=rooms.map(q=>({x:q.x+Math.floor(q.w/2),y:q.y+Math.floor(q.h/2)}));
+ for(let i=1;i<3;i++){const a=centers[i-1],b=centers[i];if(rand()<.5){carve(Math.min(a.x,b.x),a.y-1,Math.abs(a.x-b.x)+1,3);carve(b.x-1,Math.min(a.y,b.y),3,Math.abs(a.y-b.y)+1)}else{carve(a.x-1,Math.min(a.y,b.y),3,Math.abs(a.y-b.y)+1);carve(Math.min(a.x,b.x),b.y-1,Math.abs(a.x-b.x)+1,3)}}
+ const start=idx(centers[0].x,centers[0].y+2),enemy=[idx(centers[2].x,centers[2].y),idx(centers[1].x,centers[1].y),idx(centers[0].x,centers[0].y-1)],reserved=[start,...enemy],spots=[];
+ for(let y=2;y<mineRows-2;y++)for(let x=2;x<mineCols-2;x++){const k=idx(x,y);if(tiles[k]&&mineNeighbors(k).every(j=>tiles[j])&&reserved.every(j=>Math.abs(j%mineCols-x)+Math.abs(Math.floor(j/mineCols)-y)>2))spots.push(k)}
+ for(let i=spots.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[spots[i],spots[j]]=[spots[j],spots[i]]}
+ const sites=[],blocked=new Set();for(const k of spots){if(mineNeighbors(k).some(n=>blocked.has(n)))continue;blocked.add(k);const reach=mineReach(tiles,start,blocked);if(enemy.some(n=>!reach.has(n))||[...blocked].some(n=>!mineNeighbors(n).some(z=>reach.has(z)))){blocked.delete(k);continue}let i=sites.length;sites.push({k,kind:i===0?'vein':i===1?'crate':i===2?'relic':i===3||i===4?'ore':i===5?'barrel':'rock',hits:i===0?3:i<3?1:i<5?2:i===5?1:2});if(sites.length===18)break}
+ return {tiles,sites,start,enemy,hidden:6+Math.floor(rand()*(sites.length-6)),waves:type==='infested'?3:floor===30?1:floor%4===0?2:1,type}
+}
+const mineLayouts=new WeakMap();
+function mineMap(r){let q=mineLayouts.get(r);if(!q||q.seed!==r.mineSeed||q.floor!==r.floor){q={...mineLayout(r.mineSeed,r.floor),seed:r.mineSeed,floor:r.floor};mineLayouts.set(r,q)}return q}
+function mineInit(r,v={},legacy=false){
+ r.floor=clamp(Number.isInteger(v.floor)?v.floor:legacy?(ai(v.s,2)+1):1,1,mineFloors);r.s=r.floor%5===0?2:(r.floor-1)%2;
+ r.mineSeed=Number.isInteger(v.mineSeed)&&v.mineSeed>0?v.mineSeed>>>0:1+Math.floor(Math.random()*4294967294);
+ const m=mineMap(r);r.wave=ai(v.wave,m.waves-1);r.hits=m.sites.map((q,i)=>Number.isInteger(v.hits?.[i])?ai(v.hits[i],q.hits):legacy&&(i===0&&v.mined||i===1&&(v.searched&1)||i===2&&(v.searched&2))?0:q.hits);
+ r.seen=alist(v.seen,mineCols*mineRows,1);r.ladder=!!v.ladder||(!r.hits[m.hidden]&&!['infested','boss'].includes(m.type));r.pos=Number.isInteger(v.pos)&&m.tiles[v.pos]&&!m.sites.some((q,i)=>q.k===v.pos&&r.hits[i])?v.pos:m.start;
+ r.containers=Array.from({length:mineSlots},(_,i)=>Array.isArray(v.containers?.[i])?alist(v.containers[i],amats.length,99999):null)
+}
+function mineSiteLabel(r,i){if(i>=18)return '怪物遗留战利品';return {vein:mineLabels[r.d]+'矿脉',ore:'含矿岩石',crate:'废弃工具箱',relic:'遗迹物资箱',barrel:'木桶',rock:'碎岩'}[mineMap(r).sites[i]?.kind]||'矿区物资'}
+function mineLadderReady(r){return r.ladder&&(!['infested','boss'].includes(mineMap(r).type)||!r.enemy)}
+function mineCheckpoint(a,d){return Math.min(25,Math.floor((a.mineBest?.[d]||0)/5)*5)}
+
 function newRun(a,d,v={}){
  const r={d,s:ai(v.s,2),xp:ai(v.xp),mined:!!v.mined,searched:ai(v.searched,3),containers:Array.from({length:3},(_,j)=>Array.isArray(v.containers?.[j])?alist(v.containers[j],amats.length,30):null),loot:alist(v.loot,amats.length,99999),round:ai(v.round),log:'已恢复探险进度',loop:false,
   finds:alist(v.finds,28,3),books:alist(v.books,Q.skills.length,1),kills:ai(v.kills,3)};
+ mineInit(r,v,v.mineSeed===undefined&&v.s!==undefined);
  r.me=battleState(stats(a),v.me||v);
  const b=foeAt(a,r).b;
  r.them=battleState(b,v.them||{hp:v.enemy});r.enemy=r.them.hp;
@@ -95,7 +127,7 @@ function advState(){
  a.gear=freshGear().map((row,s)=>Array.isArray(v.gear?.[s])?alist(v.gear[s],4,Number.MAX_SAFE_INTEGER):row.map((_,i)=>Number(!!(ai(v.owned?.[s],15)&(1<<i)))));
  a.eq=a.gear.map((_,s)=>highest(a,s));
  for(const k of ['ammo','med','mat','clears'])a[k]=alist(v[k],k==='mat'?amats.length:4,99999);
- a.overflow=alist(v.overflow,28,99999);
+ a.overflow=alist(v.overflow,28,99999);a.mineBest=alist(v.mineBest,4,mineFloors);
  a.traits=(Array.isArray(v.traits)?v.traits:[]).filter(i=>Number.isInteger(i)&&Q.talents[i]).slice(0,Q.points(a));
  a.known=alist(v.known,Q.skills.length,1);a.known[0]=1;
  a.books=alist(v.books,Q.skills.length,1);if(!v.known)a.books[1]=1;
@@ -114,13 +146,13 @@ function minePlan(a,d){
  else if(buy&&!warehouseRoom(6))reason='仓库空间不足，先购买箱子';
  return {pick:pick||1,buy,fee,price,minutes,reason}
 }
-function mineEnter(d){
+function mineEnter(d,start=0){
  const a=advState();if(a.run)return abattle();if(!Number.isInteger(d)||d<0||d>=adepth.length)return advPage();
  const p=minePlan(a,d);if(p.reason){toast(p.reason);return advPage()}
  if(!repairReady()||!spend(p.fee+p.price,0,0))return advPage();
  if(p.buy)agrant(a,6,1);
  
- a.run=newRun(a,d);a.run.log=(p.buy?'已购买并装备铁矿镐。': '已装备'+aname(6,p.pick)+'。')+'前方发现怪物！';
+ a.run=newRun(a,d,{floor:start>0&&start<=mineCheckpoint(a,d)&&start%5===0?start:1});a.run.log=(p.buy?'已购买并装备铁矿镐。': '已装备'+aname(6,p.pick)+'。')+'前方发现怪物！';
  asave();abattle()
 }
 function mineSupplyPlan(a){
@@ -143,7 +175,7 @@ function drop(a,r){
  const d=r.d,boss=r.s===2,luck=Q.rank(a,6);
  const items=boss?[[6,d>=2?d-1:0],[7,d>=2?1:0],[5,d>=1?1:0],[4,1+d],[3,2+d]]:
  [[3,d>=1?1:0],[4,Math.random()<.20+d*.08+luck*.04?1:0],[1,2+d],[2,1+d]];
- for(const [i,n] of items)if(n)aloot(a,r,i,n);
+ const stash=r.containers[18+r.wave]||(r.containers[18+r.wave]=az(amats.length));for(const [i,n] of items)if(n)stash[i]+=n;
  let loot=[];
  if(Math.random()<(boss?.055:.012)*(1+.12*luck)){
   const roll=Math.random(),quality=roll<.005*(d+1)*(1+luck*.5)?4:roll<.045*(d+1)*(1+luck*.45)?3:roll<.22+.1*d+luck*.04?2:1;
@@ -161,29 +193,24 @@ function drop(a,r){
 const mineOdds=[1,.60,.36,.0000001],mineLabels=['普通矿','高级矿','金矿','特级矿'];
 const mineSiteNames=['矿脉','废弃工具箱','遗迹物资箱'];
 function mineOre(a,site=0){
- const r=a.run;if(!r||r.enemy||!Number.isInteger(site)||site<0||site>2)return;
- r.containers??=[null,null,null];
- if(r.containers[site])return mineContainerPage(site);
- if(site===0){if(r.mined||!a.eq[6])return;r.mined=true}
- else{const bit=1<<(site-1);if(r.searched&bit)return;r.searched|=bit}
- const d=r.d,xp=expGain(a,site===0?10*(d+1):4*(d+1)),stock=az(amats.length);r.xp+=xp;
- if(site===0&&Math.random()<mineOdds[d])stock[8+d]++;
- const count=site===0?2:site===1?2+Math.floor(Math.random()*3):3+Math.floor(Math.random()*3);
- for(let j=0;j<count;j++)stock[rollCollectible(d,site)]++;
- r.containers[site]=stock;r.log=mineSiteNames[site]+' · 搜索完成，点击物品拾取 · +'+xp+' 经验';asave();awRefresh(true);mineContainerPage(site)
+ const r=a.run;if(!r||!Number.isInteger(site)||site<0||site>=mineSlots)return;const m=mineMap(r),n=m.sites[site];if(r.containers[site])return mineContainerPage(site);if(!n||!r.hits[site])return;
+ if(['rock','ore','vein'].includes(n.kind)&&!a.eq[6])return toast('需要矿镐');r.hits[site]=Math.max(0,r.hits[site]-(['rock','ore','vein'].includes(n.kind)?Math.max(1,a.eq[6]):1));if(r.hits[site]){r.log=mineSiteLabel(r,site)+' · 还需 '+r.hits[site]+' 点开采';asave();awRefresh(true);return}
+ const rand=mineRng((r.mineSeed^Math.imul(site+1,2654435761))>>>0),stock=az(amats.length),d=r.d;let xp=2*(d+1);
+ if(n.kind==='vein'){if(rand()<mineOdds[d])stock[8+d]++;stock[rollCollectible(d,0,rand)]++;xp=10*(d+1)}
+ else if(n.kind==='ore'){stock[d>1?3:1+d]++;if(rand()<.32)stock[rollCollectible(d,0,rand)]++;xp=4*(d+1)}
+ else if(n.kind==='rock'){if(rand()<.45)stock[0]++;if(rand()<.08)stock[rollCollectible(d,0,rand)]++}
+ else{let count=n.kind==='relic'?2+Math.floor(rand()*3):1+Math.floor(rand()*2);if(m.type==='treasure'&&n.kind==='relic')count+=2;for(let j=0;j<count;j++)stock[rollCollectible(d,n.kind==='relic'?2:1,rand)]++;xp=4*(d+1)}
+ r.containers[site]=stock;r.xp+=expGain(a,xp);if(site===m.hidden&&!['infested','boss'].includes(m.type)){r.ladder=true;toast('发现隐藏下层楼梯！')}r.log=mineSiteLabel(r,site)+' · '+(stock.some(Boolean)?'发现物品，点击拾取':'没有发现物品')+(r.ladder?' · 下层通道已发现':'');asave();awRefresh(true);if(stock.some(Boolean))mineContainerPage(site)
 }
-function nextRoom(a){
- const r=a.run;if(!r||r.enemy||r.s>=2||!repairReady())return;
- r.s++;r.them=Q.state(foeAt(a,r).b);r.enemy=r.them.hp;r.mined=false;r.searched=0;r.containers=[null,null,null];
- r.me.drain=0;r.me.stun=0;r.log=r.s===2?'首领出现！':'进入下一层';asave();abattle()
-}
+function mineAfterKill(a,r){const m=mineMap(r);if(r.wave+1<m.waves){r.wave++;r.them=Q.state(foeAt(a,r).b);r.enemy=r.them.hp;if(aw){const q=minePoint(m.enemy[r.wave]);aw.ex=q.x;aw.ey=q.y;aw.delay=1.8}r.log='另一处守卫出现，继续探索';return}if(['infested','boss'].includes(m.type)){r.ladder=true;r.log+=' · 守卫已清除，通道开启'}}
+function nextRoom(a){const r=a.run;if(!r||r.floor>=mineFloors||!mineLadderReady(r)||!repairReady())return toast('需要先找到下层入口');const next=r.floor+1;mineInit(r,{floor:next});r.them=Q.state(foeAt(a,r).b);r.enemy=r.them.hp;r.mined=false;r.searched=0;r.me.drain=0;r.me.stun=0;r.log='进入 '+next+' 层 · '+mineMap(r).type;asave();abattle()}
 function aextract(abandon=false){
- const a=advState(),r=a.run;if(!r||(!abandon&&r.enemy))return;
+ const a=advState(),r=a.run;if(!r)return;if(!abandon&&aw?.mode==='mine'&&!mineAtExit(r))return toast('请到入口或已开启的通关出口撤离');
  const before=advLv(a),power=fightScore(a),gained=[];
  a.run=null;
  if(abandon){asave();advPage();return toast('已撤退，本次未结算的收获遗失')}
  r.loot.forEach((n,i)=>a.mat[i]=Math.min(99999,a.mat[i]+n));
- if(r.s===2)a.clears[r.d]++;
+ a.mineBest[r.d]=Math.max(a.mineBest[r.d],r.floor);if(r.floor===mineFloors&&!r.enemy&&r.ladder)a.clears[r.d]++;
  a.kills+=r.kills;a.xp=Math.min(xpAt(100),a.xp+r.xp);
  r.finds.forEach((n,j)=>{if(n){agrant(a,Math.floor(j/4),j%4+1,n);gained.push(aname(Math.floor(j/4),j%4+1)+' ×'+n)}});
  r.books.forEach((n,i)=>{if(n){a.books[i]=1;gained.push('《'+Q.skills[i][0]+'》技能书')}});
@@ -195,7 +222,7 @@ function aextract(abandon=false){
   mineEnter(r.d);if(a.run)a.run.loop=true;return
  }
  advPage();const talent=a.traits.length<Q.points(a);
- qPanel('安全撤离',qHero(6,adepth[r.d][0]+(r.s===2?' · 通关':' · 归来'),'经验 +'+r.xp+'　战力 +'+delta+'　'+(up?'升级至 ':'')+'Lv.'+advLv(a))+
+ qPanel('安全撤离',qHero(6,adepth[r.d][0]+(r.floor===mineFloors&&!r.enemy&&r.ladder?' · 通关':' · '+r.floor+'层归来'),'经验 +'+r.xp+'　战力 +'+delta+'　'+(up?'升级至 ':'')+'Lv.'+advLv(a))+
   qNote('本次撤离可回收估值 '+coins(lootWorth(r.loot))+' 金币 · 已安全入库，出售后才到账')+'<div class="qLoot">'+gained.map(s=>'<span>'+s+'</span>').join('')+'</div>'+mineLootCards(r.loot,false)+
   (r.loop&&plan.reason?qNote('连刷已停止 · '+plan.reason):'')+
   (talent?btn('advTalent','选择天赋 · 剩余 '+(Q.points(a)-a.traits.length)+' 点','good'):'')+
@@ -262,7 +289,7 @@ function turn(kind,idx=-1){
   return endDuel(diff>0)
  }
  if(!u.hp){battleRepair(a);a.run=null;asave();advPage();return toast('本次探索失败 · 未结算收获遗失，已有装备保留')}
- if(!r.enemy){battleRepair(a);drop(a,r)}
+ if(!r.enemy){battleRepair(a);drop(a,r);mineAfterKill(a,r)}
  if(!r.enemy&&aw)aw.delay=1.3;
  asave();awRefresh(true)
 }
@@ -270,6 +297,7 @@ function autoStep(a,r,dt){
  if(!a.auto||!r||aw.confirm||awGoal||!$('#veil').hidden||document.hidden)return;
  aw.delay=(aw.delay??.9)-dt*a.tempo;if(aw.delay>0)return;
  if(r.enemy){
+  if(a.run&&adist(aw,{x:aw.ex,y:aw.ey})>115)return;
   const i=Q.pick({...a,b:stats(a)},r.me,r.them);
   aw.delay=.85/(1+.12*Q.rank(a,0)*r.me.haste);
   awAction(i<0?'advHit:1':'advSkill:'+i)
@@ -292,7 +320,7 @@ function advCommand(cmd){
  case 'advBuy':if(i>=0&&i<=8&&t>=1&&t<=3){if(!warehouseRoom(i))toast('仓库空间不足');else if(spend(marketPrice(i,t),5)){agrant(a,i,t);marketBuy(i,t);asave();toast('购买成功')}}ashop(i);break;
  case 'advCraft':if(i>=0&&i<=8&&t>=1&&t<=4){const r=arecipe(i,t);if(warehouseRoom(i)&&ahas(a,r)&&spend(r.gold,15)){r.mat.forEach((n,j)=>a.mat[j]-=n);agrant(a,i,t);asave();toast('制造成功')}else toast('金币或材料不足')}aforge(i);break;
  case 'advSell':if(i>=0&&i<aval.length&&aval[i]>0&&a.mat[i]&&spend(0,0)){const qty=Math.min(a.mat[i],Math.max(1,t||a.mat[i])),n=qty*aval[i];if(S.money+n>1000000000){toast('金币余额达到上限');break}a.mat[i]-=qty;set('money',S.money+n);set('earnings',Math.min(1000000000,S.earnings+n));asave();toast('出售 '+amats[i]+' ×'+qty+' · +'+n+' 金币')}agear();break;
- case 'advEnter':mineEnter(i);break;
+ case 'advEnter':mineEnter(i,t);break;
  case 'advSupply':mineSupply();break;
  case 'advTestReady':if(testMode&&!a.run&&!a.arena){set('energy',C.maximum());set('minute',480);asave();toast('测试体力与时间已恢复');advPage()}break;
 

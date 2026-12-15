@@ -81,10 +81,11 @@ function buildCommand(op,i,t){
 }
 function chooseMine(first=0){
  const a=advState();
- let h=qHero(4,'和平区 · 晶矿山脉','只刷怪，不会被玩家攻击。击败怪物后可挖矿、搜工具箱及遗迹物资箱。')+qNote('自动战斗只负责打怪；搜索后逐件点击拾取，手动前往下一层或撤离。战利品需安全撤离后出售。小怪掉装备 1.2%，首领 5.5%，寻宝可提高概率。');
+ let h=qHero(4,'和平区 · 晶矿山脉','四大矿区，每区30层；探索房间、敲碎岩石，寻找隐藏楼梯。和平区不会被其他玩家攻击。')+qNote('自动战斗仅在接近怪物时触发。物品手动拾取，安全撤离才结算。每5层检查点在安全撤离后开放。战利品需安全撤离后出售。小怪掉装备 1.2%，首领 5.5%，寻宝可提高概率。');
  for(const i of [...new Set([first,0,1,2,3])]){
   const p=minePlan(a,i),boss=aenemy(i,2,advLv(a));
   h+=qLine([4,1,8,2][i],adepth[i][0]+' · Lv.'+depthReq[i],p.reason||boss[0]+' · '+boss[1]+' 生命'+(p.buy?'<br>含首次购镐 198 金':''),btn('advEnter:'+i,p.reason?'未开放':(p.price+p.fee)+' 金进入','good',!!p.reason))
+  if(!p.reason&&mineCheckpoint(a,i))h+=strip(...Array.from({length:mineCheckpoint(a,i)/5},(_,j)=>btn('advEnter:'+i+':'+((j+1)*5),'电梯 '+((j+1)*5)+'层')));
  }
  qPanel('和平区',h+strip(btn('advSupply','一键补齐战备 · '+mineSupplyPlan(a).cost+' 金','',!!a.arena||S.money<mineSupplyPlan(a).cost))+strip(btn('advTalent','天赋'),btn('advBuild','配招'),btn('advPet','战宠')))
 }
