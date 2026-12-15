@@ -240,6 +240,7 @@ function walk(x,y){
   }
   route.push([x,y]);
 }
+let mountSpeed=()=>1;
 function update(dt){
   if(menu)return;
   moveLocals();
@@ -248,11 +249,11 @@ function update(dt){
   hero.move=false;
   if(dx||dy){
     resetView();route=[];
-    let x=clamp(hero.x+dx*dt*154,WEST+23,EAST-23),y=hero.y+dy*dt*110;
+    let x=clamp(hero.x+dx*dt*154*mountSpeed(),WEST+23,EAST-23),y=hero.y+dy*dt*110*mountSpeed();
     if(hero.y<ceiling(x)||hero.y>floorLimit(x))x=hero.x;
     hero.x=x;hero.y=clamp(y,ceiling(x),floorLimit(x));hero.move=true;hero.back=dy<0;
   }else if(route.length){
-    let [x,y]=route[0],a=x-hero.x,b=y-hero.y,h=Math.hypot(a,b),m=dt*149;
+    let [x,y]=route[0],a=x-hero.x,b=y-hero.y,h=Math.hypot(a,b),m=dt*149*mountSpeed();
     if(h<=m){hero.x=x;hero.y=y;route.shift();}
     else{hero.x+=a*m/h;hero.y+=b*m/h;hero.back=b<-.2;hero.move=true}
   }
@@ -669,6 +670,7 @@ function normalize(v){
  x.journey=x.journey.map((_,i)=>clampLife(v.journey?.[i],[5,5,5,5][i]));x.hotelUntil=clampLife(v.hotelUntil,1000000000);x.hotelType=clampLife(v.hotelType,2);x.hotelOwned=!!v.hotelOwned;x.hotelStock=clampLife(v.hotelStock,30);x.hotelIncome=clampLife(v.hotelIncome,1000000000);x.hotelStaff=!!v.hotelStaff;x.hunger=v.hunger===undefined?85:clampLife(v.hunger,100);x.fun=v.fun===undefined?75:clampLife(v.fun,100);x.hygiene=v.hygiene===undefined?85:clampLife(v.hygiene,100);x.bank=clampLife(v.bank,1000000000);x.deadMask=clampLife(v.deadMask,7);x.crimeTarget=S.crime?clampLife(v.crimeTarget,3):0;x.choices=x.choices.map((_,i)=>clampLife(v.choices?.[i],2));
  x.rentDates=x.rentDates.map((_,i)=>v.rentDates?.[i]===undefined?S.day:Math.max(1,Math.min(S.day,clampLife(v.rentDates[i],1000000000))));
  x.car=clampLife(v.car,4);x.fuel=x.car?clampLife(v.fuel,100):0;x.carCondition=x.car?clampLife(v.carCondition,100):0;x.carX=Number.isInteger(v.carX)?Math.max(-1100,Math.min(2650,v.carX)):510;x.carY=Number.isFinite(v.carY)?clamp(Math.round(v.carY),Math.min(275,ceiling(x.carX)+18),Math.max(275,floorLimit(x.carX)-8)):275;x.carFacing=['up','down','left','right'].includes(v.carFacing)?v.carFacing:'right';x.driveCount=clampLife(v.driveCount,1000000);x.mileage=clampLife(v.mileage,1000000000);x.deliveryDay=clampLife(v.deliveryDay,S.day);x.outfit=!!v.outfit;x.decor=x.decor.map((_,i)=>clampLife(v.decor?.[i],5));
+ x.adventure=v.adventure;
  x.tv=v.tv===undefined?1:clampLife(v.tv,3);
  x.freelanceDay=clampLife(v.freelanceDay,S.day);
  x.fabric=x.fabric.map((_,i)=>clampLife(v.fabric?.[i],3));
@@ -976,17 +978,17 @@ dispatch=function(cmd){
 
  // V8.6: functional items and vehicle ownership. No idle income is introduced.
  const carModels=[
- {name:'二手代步车',price:2800,speed:1.5,burn:1.25,wear:1.3,color:'#9baba0'},
- {name:'家用轿车',price:6800,speed:2,burn:1,wear:1,color:'#7198b1'},
- {name:'越野SUV',price:12800,speed:2.3,burn:1.4,wear:.7,color:'#788c68'},
- {name:'豪华跑车',price:26000,speed:3,burn:1.6,wear:1.1,color:'#ba6e58'}
+ {name:'普通 · 二手代步车',price:2800,speed:1.7,burn:1.25,wear:1.3,color:'#9baba0'},
+ {name:'中级 · 家用轿车',price:6800,speed:2.6,burn:1,wear:1,color:'#7198b1'},
+ {name:'高级 · 越野SUV',price:12800,speed:4,burn:1.4,wear:.7,color:'#788c68'},
+ {name:'特级 · 星陨跑车',price:26000,speed:5.5,burn:1.6,wear:1.1,color:'#ba6e58'}
  ];
  const driveStops=[['我的家',()=>homeX()],['酒店',()=>-1010],['草原月牙湖',()=>-590],['镇公所',()=>720],['百货商店',()=>395],['餐厅',()=>1128],['宠物医院',()=>1502],['警局',()=>1730],['白帆湾',()=>2185],['加油维修站',()=>2330],['车行',()=>-696]];
  const v86Page=page,v86Dispatch=dispatch,v86Render=render;
  const carInfo=()=>carModels[life().car-1];
  const carQuote=(m,from,to,vertical=0)=>{const d=Math.max(100,Math.abs(to-from)+Math.abs(vertical));return {distance:d,minutes:Math.max(5,Math.ceil(d/(75*m.speed))),fuel:Math.max(1,Math.ceil(d*m.burn/170)),wear:Math.max(1,Math.ceil(d*m.wear/700))}};
  const carScene=kind=>scene(kind);
- function dealer(){let l=life();custom('晴川车行',carScene('dealer',carInfo())+(l.car?strip(btn('startDrive','上车 · 自由驾驶','good'),btn('myCar','车辆详情')):'')+hint('购买一辆车后可跨区驾驶、接运输委托。每辆车初始油量80、车况100。现有车辆需先出售。')+carModels.map((m,i)=>row('gold',m.name,coins(m.price)+' 金币 · 速度 '+m.speed+' · '+(m.burn<=1?'节油':m.burn>=1.4?'耗油较高':'普通油耗'),btn('buyCar:'+(i+1),l.car===i+1?'已拥有':l.car?'先出售旧车':S.money<m.price?'金币不足':'购买','good',!!l.car||S.money<m.price))).join('')+strip(btn('myCar','我的车辆'),btn('site:garage','加油维修')))}
+ function dealer(){let l=life();custom('晴川车行',carScene('dealer',carInfo())+(l.car?strip(btn('startDrive','上车 · 自由驾驶','good'),btn('myCar','车辆详情')):'')+hint('购买一辆车后可跨区驾驶、接运输委托。每辆车初始油量80、车况100。现有车辆需先出售。')+carModels.map((m,i)=>row('gold',m.name,coins(m.price)+' 金币 · 速度 '+m.speed+' · '+(i===3?'星陨晶×3 + 核心×2 · ':'')+(m.burn<=1?'节油':m.burn>=1.4?'耗油较高':'普通油耗'),btn('buyCar:'+(i+1),l.car===i+1?'已拥有':l.car?'先出售旧车':S.money<m.price?'金币不足':'购买','good',!!l.car||S.money<m.price))).join('')+strip(btn('myCar','我的车辆'),btn('site:garage','加油维修')))}
  function garage(){let l=life(),m=carInfo();custom('加油维修站',carScene('garage',m)+(m?row('gold',m.name,'油量 '+l.fuel+'/100 · 车况 '+l.carCondition+'/100')+strip(btn('refuel:25','加油'+Math.min(25,100-l.fuel)+' · '+3*Math.min(25,100-l.fuel),'good',l.fuel===100),btn('refuel:100','加满 · '+((100-l.fuel)*3), '',l.fuel===100),btn('repairCar','维修 · '+((100-l.carCondition)*4),'good',l.carCondition===100)):hint('你还没有车辆。'))+strip(btn('myCar','我的车辆'),btn('site:dealer','车行')))}
  function carPage(){let l=life(),m=carInfo();if(!m)return enterSite(-696,'dealer');custom('我的车辆 · '+m.name,scene('drive')+strip(btn('startDrive','上车 · 自由驾驶','good'),btn('site:garage','加油维修'))+row('gold','油量 '+l.fuel+'/100','车况 '+l.carCondition+'/100 · 累计出行 '+l.driveCount+' 次 · 行驶 '+l.mileage+' 游戏距离单位')+hint('按住上下左右键开车，松开减速。也可以选目的地自动驾驶。步行取车需 '+Math.ceil(Math.hypot(hero.x-l.carX,hero.y-l.carY)/120)+' 分钟。')+driveStops.map(([n,x],i)=>{let q=carQuote(m,l.carX,x(),l.carY-275);return row(null,n,q.minutes+' 分钟 · 油耗 '+q.fuel+' · 车况 -'+q.wear,btn('driveConfirm:'+i,'前往','good'))}).join('')+strip(btn('carDelivery','运输委托'),btn('site:garage','加油维修'),btn('sellCarConfirm','出售车辆')))}
  function driveConfirm(i){let m=carInfo(),l=life(),d=driveStops[i];if(!m||!d)return;let q=carQuote(m,l.carX,d[1](),l.carY-275),walk=Math.ceil(Math.hypot(hero.x-l.carX,hero.y-l.carY)/120);custom('驾驶前往 '+d[0],carScene('drive',m)+hint('取车步行 '+walk+' 分钟 · 驾驶 '+q.minutes+' 分钟 · 油量 -'+q.fuel+' · 车况 -'+q.wear)+strip(btn('driveGo:'+i,'确认出发','good'),btn('myCar','返回')))}
@@ -1044,7 +1046,7 @@ dispatch=function(cmd){
  page=function(which,i=0){if(S.crime)return v86Page(which,i);if(which==='dealer')return dealer();if(which==='garage')return garage();if(which==='goods')return itemsShop();v86Page(which,i);if(which==='travel')add(strip(btn('myCar','驾车出行'),btn('site:dealer','车行'),btn('site:garage','加油维修')),false);if(which==='fish')add(hint('装备钓鱼竿及鱼饵后可获得更宽松的垂钓判定；鱼饵每次消耗一份。'),false)};
  dispatch=function(cmd){const [op,a,b]=cmd.split(':'),i=Number(a||0),j=b===undefined?-1:Number(b),l=life();if(S.crime)return v86Dispatch(cmd);
  if(op==='myCar')return carPage();
- if(op==='buyCar'){let m=carModels[i-1];if(!m||l.car)return dealer();if(spend(m.price,30)){l.car=i;l.fuel=80;l.carCondition=100;l.carX=-696;l.carY=275;l.carFacing='right';save();hud();toast('购买成功：'+m.name)}return dealer()}
+ if(op==='buyCar'){let m=carModels[i-1];if(!m||l.car)return dealer();const a=advState();if(i===4&&(a.mat[6]<3||a.mat[7]<2)){toast('特级车需要星陨晶×3、遗迹核心×2');return dealer()}if(spend(m.price,30)){if(i===4){a.mat[6]-=3;a.mat[7]-=2}l.car=i;l.fuel=80;l.carCondition=100;l.carX=-696;l.carY=275;l.carFacing='right';save();hud();toast('购买成功：'+m.name)}return dealer()}
  if(op==='sellCarConfirm'){let m=carInfo();if(!m)return dealer();return custom('出售车辆',hint(m.name+' · 回收价 '+Math.floor(m.price*.6*l.carCondition/100)+' 金币')+strip(btn('sellCar','确认出售','good'),btn('myCar','取消')))}
  if(op==='sellCar'){let m=carInfo();if(m&&spend(0,30)){set('money',S.money+Math.floor(m.price*.6*l.carCondition/100));l.car=0;l.fuel=0;l.carCondition=0;save();hud()}return dealer()}
  if(op==='refuel'){if(!l.car||![25,100].includes(i))return garage();let n=Math.min(i,100-l.fuel);if(n&&spend(n*3,10)){l.fuel+=n;save();hud()}return garage()}
@@ -1062,9 +1064,11 @@ dispatch=function(cmd){
  return v86Dispatch(cmd)
  };
  // @DRIVING@
+ // @ADVENTURE@
  // V8.7: a single reliable touch-friendly directory and visible release identifier.
 
  const directoryGroups=[
+ ['矿洞战备','bag',[['adv','gold','矿洞探险','挖矿、小怪与BOSS'],['advShop','market','装备商店','武器、防具、弹药与回血药'],['advGear','bag','战备仓库','装备切换、矿物出售'],['advForge','work','制造炉','四档装备制造'],['advArena','badge','PVP竞技场','回合制本地模拟'],['advMount','heart','坐骑驿站','七日灵丹']]],
  ['家庭生活','home00',[['enterHome','home00','回家','进入客厅与房间'],['homeManage','key','房屋管理','装修与家庭'],['estate','villa0','房产交易','买房、搬家、出租'],['butler','p50','家政管家','雇佣与卫生'],['pets','heart','我的宠物','喂食、陪伴、健康'],['site:adopt','shop','宠物商店','领养猫狗'],['site:vet','heart','宠物医院','诊断与治疗'],['dailyLife','p00','人物状态','饱食、卫生、健康']]],
  ['商店消费','market',[['site:goods','market','综合百货','购买生活道具'],['inventoryLife','bag','道具背包','使用或出售'],['market','seed','杂货铺','种子与食物'],['sell','gold','出售物品','回收商品'],['site:dine','bread','河畔餐厅','点餐与用餐'],['site:hotel','villa1','白帆酒店','住宿与经营'],['site:clinic','heart','社区诊所','人物治疗'],['site:bank','gold','晴川银行','存款与取款']]],
  ['商业经营','work',[['work','work','产业管理','公司、餐馆、KTV'],['build','build','建筑开发','购买地块建设'],['hall','hall','镇公所','工作和委托'],['farm','farm','我的菜园','种植和收获'],['ranch','barn','牧场','照顾羊群'],['mill','mill','风车磨坊','加工与工作'],['site:hotel','villa1','经营酒店','库存、员工、营业'],['questsLife','book','经营委托','多阶段任务']]],
@@ -1078,7 +1082,7 @@ dispatch=function(cmd){
  const [name,_,links]=directoryGroups[directoryIndex],l=life();
  const tabsHtml='<div class="hubTabs">'+directoryGroups.map(([n,img],i)=>button('hubTab:'+i,icon(img,22)+'<span>'+n+'</span>','hubTab'+(directoryIndex===i?' selected':''),false,n)).join('')+'</div>';
  const cards=links.map(([cmd,img,label,desc])=>button(cmd,'<span class="hubIcon">'+icon(img,32)+'</span><span class="hubText"><strong>'+label+'</strong><small>'+desc+'</small></span><span class="hubArrow">›</span>','hubCard',false,label)).join('');
- custom('晴川小镇 · 全部功能','<div class="hubIntro"><div><strong>今天想做什么？</strong><small>第 '+S.day+' 天 · '+clock()+'</small></div><span class="hubVersion">v9.0.1</span></div><div class="hubVitals">'+[['健康',l.health],['饱食',l.hunger],['卫生',l.hygiene],['娱乐',l.fun]].map(([n,v])=>'<div><small>'+n+'</small><b>'+v+'</b><span><i style="width:'+v+'%"></i></span></div>').join('')+'</div>'+tabsHtml+'<h3 class="hubSection">'+name+'</h3><div class="lifeDirectoryGrid">'+cards+'</div>');
+ custom('晴川小镇 · 全部功能','<div class="hubIntro"><div><strong>今天想做什么？</strong><small>第 '+S.day+' 天 · '+clock()+'</small></div><span class="hubVersion">v9.1.0</span></div><div class="hubVitals">'+[['健康',l.health],['饱食',l.hunger],['卫生',l.hygiene],['娱乐',l.fun]].map(([n,v])=>'<div><small>'+n+'</small><b>'+v+'</b><span><i style="width:'+v+'%"></i></span></div>').join('')+'</div>'+tabsHtml+'<h3 class="hubSection">'+name+'</h3><div class="lifeDirectoryGrid">'+cards+'</div>');
  $('#modal').classList.add('hubModal');
  }
  const directoryDispatch=dispatch;
@@ -1089,6 +1093,7 @@ dispatch=function(cmd){
  if(!S.crime&&cmd==='startDrive')return startDrive();
  if(!S.crime&&cmd==='close'&&inside&&inside.sheet)return hideSheet();
  if(S.crime)return directoryDispatch(cmd);
+  if(advCommand(cmd))return;
  if(cmd==='lifeDirectory')return lifeDirectory();
  if(cmd.startsWith('hubTab:'))return lifeDirectory(Number(cmd.split(':')[1]));
  $('#modal').classList.remove('hubModal');
@@ -1097,7 +1102,7 @@ dispatch=function(cmd){
 
 
 const quick=document.createElement('div');quick.id='lifeQuick';
-quick.innerHTML=button('myCar','<canvas class="carGlyph" width="70" height="44"></canvas><span>开车</span>','panel',false,'开车');
+quick.innerHTML=button('adv',icon('gold',20)+'<span>矿洞</span>','panel',false,'矿洞探险')+button('myCar','<canvas class="carGlyph" width="70" height="44"></canvas><span>开车</span>','panel',false,'开车');
 document.body.append(quick);
 paintShortcut();
 tickLife();save();labels();if(S.crime)custody();
