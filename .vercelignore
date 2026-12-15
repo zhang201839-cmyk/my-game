@@ -1,4 +1,6 @@
-src/
+src/*
+!src/combat.js
+tests/
 build.py
 test.c
 README.md
