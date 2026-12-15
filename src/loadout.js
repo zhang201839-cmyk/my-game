@@ -92,7 +92,7 @@ const riskInfo='败方只损失一件估值 ≤ 500 金的装备，或本级经�
 function aarpage(){
  const a=advState(),r=a.arena,l=advLv(a);
  if(a.run)return toast('先撤离和平区');
- if(r?.enemy)return r.ver===4?arenaTeamPage(r.team,0,false):awOpen('arena');
+ if(r?.enemy)return r.ver===4?(r.team.winner!==null?arLocalFinish(r.team):arenaTeamPage(r.team,0,false)):awOpen('arena');
  if(r){
   const o=opponent(r.lv),xp=Math.min(Q.xpRisk(o.xp),xpAt(100)-a.xp);
   let h=qHero(2,'对决胜利 · 选一项带走','本地对手 '+o.name+'　Lv.'+r.lv);
