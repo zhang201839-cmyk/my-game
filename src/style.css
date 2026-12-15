@@ -422,3 +422,35 @@ aside{gap:7px;right:max(10px,env(safe-area-inset-right))}
 #awActions{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}#adventureWorld #awActions button{font-size:12px;min-height:36px;padding:4px 3px;white-space:normal}#adventureWorld .primary{background:#477c62;color:#fff3d8;border-color:#8bb098}#adventureWorld .gold{background:#e1bc76;color:#533d30}#adventureWorld .magic{background:#527ba5;color:#fff;border-color:#8eafc9}#adventureWorld .danger{background:#a75046;color:#fff}#adventureWorld button:disabled{opacity:.42}#adventureWorld button:active{transform:translateY(2px);box-shadow:none}.inAdventure #toast{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 140px);z-index:60}
 @media(min-width:700px){#adventureWorld{padding-inline:calc((100% - min(100%,820px))/2 + 10px)}.awPad{grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,43px)}#adventureWorld #awActions button{font-size:14px}}
 @media(max-height:520px) and (min-width:600px){#adventureWorld{display:grid;grid-template-columns:1fr 235px;grid-template-rows:40px 50px 1fr 36px;padding:5px;gap:5px}.awHead{grid-column:1/-1}#awVitals{grid-column:1/-1}.awStage{grid-column:1;grid-row:3}.awFoot{grid-column:2;grid-row:3;align-self:end;display:block}.awPad{margin:4px auto}#awLog{grid-column:1/-1;grid-row:4}}
+
+/* Equipment store: dense RPG inventory, no generic form rows. */
+#modal:has(.gearScreen){width:min(100%,760px);background:#26363a;border:2px solid #927956;border-radius:14px;color:#efe0bd;box-shadow:0 5px 0 #483c31,0 16px 40px #101b26aa}
+#modal:has(.gearScreen) #heading{background:#344747;color:#f4e2b9;border-bottom:2px solid #8e7858}
+#modal:has(.gearScreen) #heading .screenTitle{color:#f4e2b9}
+#modal:has(.gearScreen) #body{padding:10px;scrollbar-color:#947a53 #253639}
+.gearScreen{color:#ebdec1;font-size:13px}.gearScreen small{color:#c4c9b4;font-size:11px}.gearScreen h3,#body .gearScreen h3{color:#f1dba8;margin:10px 0 6px;font-size:16px}
+.gearNav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:8px}
+#body .gearScreen .action{border:1px solid #89795c;border-radius:7px;background:#43514b;color:#f3e4c1;font-size:12px;min-height:36px;padding:5px 6px;box-shadow:0 2px 0 #1a292d}
+#body .gearScreen .action.good{background:#caa66a;color:#362b24;border-color:#f2d28d}
+#body .gearScreen .action:disabled{background:#3a4544!important;color:#b2b3a0!important;border-color:#62685e!important;opacity:.8}
+.gearCats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:6px 0 9px}
+#body .gearCats .action{display:flex;flex-direction:column;gap:0;min-height:48px;padding:2px;font-size:11px}
+.gearCats .gearArt{height:25px;width:29px}.gearBanner{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#344644;border:1px solid #78816b;padding:10px;border-radius:8px;margin:8px 0}.gearBanner strong{font-size:17px;color:#f4deac;display:block}.gearBanner small{display:block}.gearBanner.furnace{background:#654634}
+.gearGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.gearCard,.gearHero,.gearSlotIcon,.gearSupply{--edge:#9b927b;--tint:#454a43;border:1px solid var(--edge);background:radial-gradient(ellipse at 50% 35%,var(--tint),#29383a 75%);border-radius:8px}
+.gearScreen .tier1{--edge:#aca48e;--tint:#56564a}.gearScreen .tier2{--edge:#72b5cc;--tint:#375966}.gearScreen .tier3{--edge:#b69ad9;--tint:#574569}.gearScreen .tier4{--edge:#e2b966;--tint:#6c5837}
+.gearCard{display:flex;flex-direction:column;gap:4px;padding:7px;box-shadow:inset 0 0 0 2px #19292a55;min-width:0}
+.gearItemTop{display:flex;align-items:center;justify-content:space-between;gap:4px;color:var(--edge);font-weight:800;font-size:12px}.gearItemTop small{font-weight:500;text-align:right;font-size:10px}
+.gearArt{display:block;width:100%;height:86px;image-rendering:pixelated;filter:drop-shadow(2px 3px 0 #18232966)}
+#body .gearCard .gearPreview{display:block;width:100%;border:0;background:none;box-shadow:none;padding:0;min-height:0}
+.gearCard>strong{font-size:14px;color:#f6e8c8}.gearCardFoot{display:flex;justify-content:space-between;align-items:center;gap:3px;margin-top:auto}.gearMoney{font-size:12px;color:#f2ca77;font-weight:800;white-space:nowrap}.gearCardFoot .action{min-height:30px!important;font-size:11px!important}
+.gearNote{color:#c5c9b5!important;font-size:12px!important;margin:8px 0!important}
+.gearHero{display:flex;align-items:center;gap:12px;padding:14px;margin:10px 0}.gearHero .gearArt{width:43%;height:132px}.gearHero span{color:var(--edge);font-size:12px;font-weight:800}.gearHero h3{font-size:21px!important;color:#f6e1b2!important;margin:5px 0!important}
+.gearStat,.gearRecipe{background:#344541;border:1px solid #6f7867;border-radius:8px;padding:10px;margin:8px 0}.gearStat strong{display:block;color:#f2d38c;font-size:19px}.gearStat small{display:block;margin-top:4px}.gearRecipe>strong{display:block;margin-bottom:6px}.gearRecipe>div{display:flex;justify-content:space-between;padding:5px 0;border-top:1px solid #66726655}.gearRecipe .enough b{color:#a1d3a0}.gearRecipe .missing b{color:#ef9c81}
+.gearBuyBar{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid #a38b60;border-radius:8px;background:#3d4942;padding:10px;margin-top:9px}.gearBuyBar .action{min-height:44px!important;min-width:110px}
+.gearLoadout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);gap:6px}.gearLoadout>div:not(.gearModel){display:grid;gap:5px}
+#body .gearSlot{display:flex;flex-direction:column;padding:4px;gap:2px;min-width:0;background:#34433e;box-shadow:none;width:100%}.gearSlotIcon{width:100%;height:45px;display:grid;place-items:center}.gearSlotIcon .gearArt{height:42px}.gearEmpty{font-size:24px;color:#a2a99b}.gearSlot small{font-size:10px}.gearSlot b{font-size:11px;overflow-wrap:anywhere;text-align:center}
+.gearModel{display:flex;flex-direction:column;justify-content:center;align-items:center;background:radial-gradient(ellipse,#596050,#28383a 75%);border:1px solid #687866;border-radius:8px}.gearDoll{width:100%;max-height:215px}.gearBottomSlot{width:33%;margin:6px auto}.gearMiniStats{display:flex;justify-content:space-around;padding:8px;background:#344541;border:1px solid #687866;border-radius:7px;color:#d5d4b8}.gearMiniStats b{color:#f3d18c}
+.gearSupplies{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}#body .gearSupply{display:flex;flex-direction:column;gap:0;min-width:0;padding:4px}.gearSupply .gearArt{height:37px}.gearSupply small{font-size:10px}.gearSupply b{color:#e9cc8c}
+.gearMats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.gearMats>div{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:5px;background:#344541;border:1px solid #677462;border-radius:7px;padding:7px}.gearMats b{color:#efcf91}
+@media(min-width:650px){.gearGrid{grid-template-columns:repeat(4,minmax(0,1fr))}.gearCats{grid-template-columns:repeat(9,minmax(0,1fr))}.gearArt{height:100px}}
