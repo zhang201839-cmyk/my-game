@@ -317,7 +317,7 @@ function paintRoom(r) {
  }else if(dark){
   const neon=ktvThemes[tpState().theme];for(let j=0;j<15;j++){let x=18+14*j;glow(x,103,24,(j%2?neon[2]:neon[3])+'be');dot(x,103,3,3,snow)}for(let j=0;j<8;j++)b(22+j*27,77,21,3,j%2?neon[2]:neon[3]);mat(74,244,94,67,blue);for(let j=0;j<6;j++)dot(89+j*13,274,4,4,j%2?neon[2]:neon[3]);
   screen(90,127);for(let x of [28,176]){bevel(x,146,37,64,blue);for(let y of [163,190]){dot(x+18,y,12,12,ink);dot(x+18,y,7,7,blue[2])}}
-  sofa(18,221,rose);sofa(151,221,rose);atlasAt('music',104,198,32,32);hit(87,120,69,116,'service','点歌')
+  const roomType=tpState().room;if(roomType===0){sofa(18,221,rose);table(93,260,54);cup(111,268)}else if(roomType===1){sofa(18,221,rose);sofa(151,221,rose);table(92,267,58);cup(112,276)}else if(roomType===2){sofa(13,209,blue);sofa(151,209,blue);table(73,260,94);for(let j=0;j<4;j++)cup(88+j*19,270);pot(17,306,1,true);pot(221,306,1,true)}else{sofa(8,222,gold);sofa(162,222,gold);bevel(66,211,108,43,gold);for(let j=0;j<5;j++)glow(76+j*20,236,18,j%2?neon[2]+'aa':neon[3]+'aa');table(83,285,74);cup(103,294);cup(132,294)}atlasAt('music',104,198,32,32);hit(87,120,69,116,'service','点歌')
  }else if(k==='jail'){
   bed(12,140,blue);table(164,201);atlasAt('p60',118,195);for(let x=91;x<230;x+=16){b(x,79,7,111,ink);b(x+1,79,3,111,'#859699')}
   beam(86,181,151,11);hit(98,170,66,70,'service','值班室')
