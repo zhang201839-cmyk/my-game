@@ -1,0 +1,8 @@
+{
+  "name": "qingchuan-town",
+  "private": true,
+  "version": "22.0.0",
+  "dependencies": {
+    "@vercel/blob": "^2.3.0"
+  }
+}

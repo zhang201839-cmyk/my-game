@@ -35,3 +35,8 @@ atlas.json
 !src/mp19.css
 !src/mp19-boot.js
 !src/indoors.js
+
+!src/auth22-client.js
+!src/auth22.css
+!lib/auth22.js
+!package.json

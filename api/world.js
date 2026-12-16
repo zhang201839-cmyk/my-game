@@ -1,5 +1,5 @@
 'use strict';
-const crypto=require('node:crypto'),party21=require('./party21.js');
+const A=require('../lib/auth22.js');const crypto=require('node:crypto'),party21=require('./party21.js');
 const TTL=20000, GRACE=300000, ROOM_TTL=3600, MAX=32, rooms=new Map();
 const redisURL=process.env.UPSTASH_REDIS_REST_URL||process.env.KV_REST_API_URL;
 const redisToken=process.env.UPSTASH_REDIS_REST_TOKEN||process.env.KV_REST_API_TOKEN;
@@ -62,7 +62,7 @@ async function handler(req,res){
  res.setHeader('Cache-Control','private, no-store');
  if(req.method==='GET')return res.status(200).json({version:21,partyActivities:true,mode:shared?'shared':demo?'instance-demo':'disabled',max:MAX});
  if(req.method!=='POST')return res.status(405).json({error:'method'});
- const b=req.body;if(!b||typeof b!=='object'||JSON.stringify(b).length>1600||!validRoom(b.room)||!validKey(b.key)||!['join','sync','leave','chat','invite','accept','decline','leaveParty','meet',...party21.actions].includes(b.op))return res.status(400).json({error:'input'});
- try{const result=await operate(b);return res.status(result.error==='storage_required'?503:200).json(result)}catch{return res.status(503).json({error:'storage_unavailable'})}
+ const session=A.session(req);if(!session||!A.originOK(req))return res.status(401).json({error:'login'});const b=req.body;if(!b||typeof b!=='object'||JSON.stringify(b).length>1600||!validRoom(b.room)||!validKey(b.key)||!['join','sync','leave','chat','invite','accept','decline','leaveParty','meet',...party21.actions].includes(b.op))return res.status(400).json({error:'input'});
+ b.key=A.sha('world:'+session.id).slice(0,48);try{const result=await operate(b);return res.status(result.error==='storage_required'?503:200).json(result)}catch{return res.status(503).json({error:'storage_unavailable'})}
 }
 module.exports=handler;module.exports.transition=transition;module.exports.empty=empty;

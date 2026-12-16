@@ -1,7 +1,7 @@
 // Join only on an explicit action. Keep the active character and build locked
 // until this encounter settles. No town name, family data or save is uploaded.
 let zoneSession=null;
-const zoneKey='qingchuan.frontier.10';
+const zoneKey=account.key+'.frontier';
 
 const arenaPets=a=>{const m=petMask(a),ids=battlePets.map((_,i)=>i).filter(i=>m&(1<<i));if(m&256)ids.push(life().pet.type==='狗'?8:9);return ids};
 

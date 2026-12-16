@@ -13,14 +13,14 @@ for(const [k,n] of fields){
   else S[k]=memory.subarray(at,at+n);
 }
 if(offset!==memory.length)throw Error('存档结构不一致');
-const saveKey='qingchuan.8', defaults={name:'小满',sound:false};
+const saveKey=account.key, defaults={name:'小满',sound:false};
 let farmDaily=()=>0;
 let prefs={...defaults},saved=true;
-const testBackupKey='qingchuan.8.testBackup',testGold=100000000,testMoneyOffset=fields.slice(0,fields.findIndex(([k])=>k==='money')).reduce((n,f)=>n+f[1],0);
+const testBackupKey=saveKey+'.testBackup',testGold=100000000,testMoneyOffset=fields.slice(0,fields.findIndex(([k])=>k==='money')).reduce((n,f)=>n+f[1],0);
 let testMode=false;try{testMode=!!localStorage.getItem(testBackupKey)}catch{}
 const testBalance=()=>{}; // Production economy never grants test gold.
 const goldLabel=()=>testMode?'∞ 测试':coins(S.money);
-function snapshot(){return JSON.stringify({town:[...memory],...prefs})}
+function snapshot(){return JSON.stringify({town:[...memory],...prefs,season:'s22'})}
 function restore(s){
   let {town,name,sound}=JSON.parse(s);
   if(Array.isArray(town)&&town[0]===7&&town.length===71){
@@ -37,8 +37,8 @@ function restore(s){
   prefs={name:clean(name),sound:!!sound};
 }
 function clean(s){return String(s||'').replace(/[^\u4e00-\u9fa5a-zA-Z0-9]/g,'').slice(0,5)||'小满'}
-try{const s=localStorage.getItem(saveKey)||localStorage.getItem('qingchuan.7');if(s)restore(s)}catch{saved=false}
-function save(){testBalance();try{localStorage.setItem(saveKey,snapshot());saved=true}catch{saved=false}}
+try{const s=localStorage.getItem(saveKey);if(s)restore(s)}catch{saved=false}
+function save(){testBalance();try{const s=snapshot();localStorage.setItem(saveKey,s);account.saveCloud(s);saved=true}catch{saved=false}}
 const tools=[['bag','背包'],['build','建造'],['work','经营'],['market','商店'],['farm','菜园'],['heart','社交'],['book','手账']];
 const crops=['番茄','卷心菜','草莓'], items=[...crops.map(x=>x+'种子'),...crops,'黄油面包','花束','钻戒','河鱼'];
 const icons=['seed','seed','seed','crop02','crop12','crop22','bread','gift','ring','fish'];
@@ -543,7 +543,7 @@ function page(which,idx=0){
       title='游戏设置 · v10.0.0';mark='gear';
       html=strip('<input id="nickname" aria-label="昵称" maxlength="5" value="'+prefs.name+'">',btn('rename','改名'),btn('sound',prefs.sound?'音乐开':'音乐关'));
       html+=hint('正式服已关闭无限金币测试。旧测试存档将在启动时恢复。');
-      html+='<h3>存档</h3>'+hint(saved?'进度自动保存在当前浏览器。更换设备或移动文件前请先导出存档。':'浏览器未能保存进度，请导出存档。')+strip(btn('export','导出存档','good'),btn('import','导入存档'),btn('reset','重新开始'));
+      html+='<h3>存档</h3>'+hint(saved?'进度自动保存在当前浏览器。更换设备或移动文件前请先导出存档。':'浏览器未能保存进度，请导出存档。')+strip(btn('export','导出存档','good'),btn('accountLogout','退出账号'));
       html+='<h3>晴川小镇 · 操作说明</h3>'+hint('左右拖动可浏览全境，点地面行走，点建筑和人物互动。按 M 打开地图，空格定位角色。室内点击闪光的家具，或从房间切换位置。开车时长按左右箭头行驶，按 P 停车。可用 WASD 或方向键移动，数字 1–7 打开工具，Esc 关闭。时间随行动推进，晚上 23:00 后请休息。')+strip(btn('travel','地图直达'),btn('hall','打工赚钱'),btn('fullscreen','切换全屏'));break;
     case 'reset':case 'confirmLoad':
       title='替换存档？';mark='gear';back='settings';
@@ -594,7 +594,7 @@ function playSong(ms){
 }
 let plan=0,loading='';
 function dispatch(cmd){
-  const [op,st,jt]=cmd.split(':'),i=Number(st||0),j=Number(jt||0);
+  if(cmd==='accountLogout')return account.logout();if(['import','loadNow','newgame','reset'].includes(cmd))return toast('新赛季禁止导入旧存档或重置账号');const [op,st,jt]=cmd.split(':'),i=Number(st||0),j=Number(jt||0);
   try{if(!audio&&window.AudioContext)audio=new AudioContext();if(audio&&audio.state==='suspended')audio.resume().catch(()=>{});}catch{}
   if(op!=='tap')tone(68,.08,.025);
   const refresh=()=>page(menu,param);
@@ -1163,7 +1163,7 @@ dispatch=function(cmd){
 
 
  // v10.1: shared household economy, wall-clock daily quotas and warehouse.
- const econKey='qingchuan.economy.daily.v101';
+ const econKey=saveKey+'.quota';
  const dayReal=()=>Math.floor((Date.now()+8*3600000)/86400000);
  const limits={harvest:3,sell:3,shift:3,job:2,delivery:1,fish:5,herd:5,service:1,rent:3,hotel:2,goods:3,freelance:1,quest:3,story:3,crime:1,truck:2};
  const quotaNames={harvest:'收菜',sell:'杂货出售',shift:'经营营业',job:'打工',delivery:'配送',fish:'钓鱼',herd:'牧场',service:'巡逻',rent:'收租',hotel:'酒店营业',goods:'道具出售',freelance:'自由职业',quest:'委托',story:'剧情结算',crime:'冲突收益',truck:'餐饮车营业'};

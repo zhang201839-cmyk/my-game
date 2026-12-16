@@ -67,7 +67,7 @@ function mpSnapshot(){
  if(inside)return inside.domestic||!mpRooms[inside.kind]?{scene:'busy',x:0,y:0}:{scene:'room:'+inside.kind,x:inside.x,y:inside.y,move:!!inside.dest};
  return {scene:'town',x:hero.x,y:hero.y,back:hero.back,move:hero.move}
 }
-function mpPersist(on){try{if(on)sessionStorage.setItem('qingchuan.mp19',JSON.stringify({room:mp.room,key:mp.key,allow:mp.allow}));else sessionStorage.removeItem('qingchuan.mp19')}catch{}}
+function mpPersist(on){try{if(on)sessionStorage.setItem(account.key+'.mp',JSON.stringify({room:mp.room,key:mp.key,allow:mp.allow}));else sessionStorage.removeItem(account.key+'.mp')}catch{}}
 function mpResume(){if(mp.active&&!mp.busy){clearTimeout(mp.timer);mpRequest(mp.connected?'sync':'join')}}
 function mpCloseDialog(){mp.open=false;mpEl('mpPanel').hidden=true;document.body.classList.remove('mpDialogOpen');if(typeof w17!=='undefined'&&w17)w17.keys.clear();keys.clear()}
 function mpOpenDialog(){keys.clear();if(typeof w17!=='undefined'&&w17)w17.keys.clear();if(!$('#veil').hidden)closeMenu();document.body.append(mpRoot);mp.open=true;mpEl('mpPanel').hidden=false;document.body.classList.add('mpDialogOpen');mpPaint()}
@@ -88,7 +88,7 @@ function mpDrawScene(c,scene,size=40){
  if(!mp.active||!mp.connected||!art.naturalWidth)return;
  c.save();try{for(const p of mp.remotes.values()){if(p.scene!==scene)continue;p.x+=(p.tx-p.x)*.14;p.y+=(p.ty-p.y)*.14;const k='p0'+((p.back?3:0)+(p.move?1+Math.floor(performance.now()/120)%2:0)),a=atlas[k]||atlas.p00;if(!a)continue;c.fillStyle='#354b3555';c.fillRect(p.x-10,p.y-2,20,4);c.drawImage(art,...a,p.x-size/2,p.y-size,size,size);c.font='bold 10px sans-serif';c.textAlign='center';c.strokeStyle='#304735';c.lineWidth=3;c.strokeText(p.name,p.x,p.y-size-5,110);c.fillStyle='#fff4ce';c.fillText(p.name,p.x,p.y-size-5,110)}}catch(e){console.error('Remote scene draw',e)}finally{c.restore()}
 }
-function mpRestore(){try{const v=JSON.parse(sessionStorage.getItem('qingchuan.mp19')||'null');if(!v||!/^[A-Z0-9]{4,12}$/.test(v.room)||!/^[a-f0-9]{48}$/.test(v.key)||S.crime||testMode)return;mp.room=v.room;mp.key=v.key;mp.allow=v.allow!==false;mpEl('mpRoom').value=mp.room;mpEl('mpAllow').checked=mp.allow;mp.active=true;mp.connected=false;mpResume()}catch(e){console.error('Room recovery',e)}}
+function mpRestore(){try{const v=JSON.parse(sessionStorage.getItem(account.key+'.mp')||'null');if(!v||!/^[A-Z0-9]{4,12}$/.test(v.room)||!/^[a-f0-9]{48}$/.test(v.key)||S.crime||testMode)return;mp.room=v.room;mp.key=v.key;mp.allow=v.allow!==false;mpEl('mpRoom').value=mp.room;mpEl('mpAllow').checked=mp.allow;mp.active=true;mp.connected=false;mpResume()}catch(e){console.error('Room recovery',e)}}
 
 function mpFarmPoint(x,y){
  const blocks=[...pfSites.slice(0,6).map(q=>({x:q.x+4,y:q.y+18,w:q.w-8,h:q.h-20})),...pfMachines.filter((_,i)=>pfState().machine[i].owned).map(q=>({x:q.x+6,y:q.y+7,w:q.w-12,h:q.h-12}))];
@@ -119,7 +119,7 @@ function mp21Paint(){
  }
  if(el.innerHTML!==h)el.innerHTML=h
 }
-function mp21Slept(id){try{return JSON.parse(localStorage.getItem('qingchuan.partySleep21')||'[]').includes(id)}catch{return false}}
+function mp21Slept(id){try{return JSON.parse(localStorage.getItem(account.key+'.partySleep')||'[]').includes(id)}catch{return false}}
 mpRoot.addEventListener('click',e=>{
  const btn=e.target.closest('[data-p21]');if(!btn||btn.disabled)return;const [op,x,y]=btn.dataset.p21.split(':'),a=mp.activity;
  if(op==='ready'){mp.pvpReady=!mp.pvpReady;mpRequest('sync');return}
@@ -134,8 +134,8 @@ mpRoot.addEventListener('click',e=>{
 
 function mp21Sleep(a){
  if(a?.kind!=='sleep'||!a.done||!a.ready.includes(a.me)||mp21Slept(a.id)||mpSnapshot().scene==='busy')return false;
- let old;try{old=JSON.parse(localStorage.getItem('qingchuan.partySleep21')||'[]');if(!Array.isArray(old))old=[];localStorage.setItem('qingchuan.partySleep21',JSON.stringify([...old,a.id].slice(-100)))}catch{return false}
+ let old;try{old=JSON.parse(localStorage.getItem(account.key+'.partySleep')||'[]');if(!Array.isArray(old))old=[];localStorage.setItem(account.key+'.partySleep',JSON.stringify([...old,a.id].slice(-100)))}catch{return false}
  const before=S.day;try{mpCloseDialog();if(typeof w17!=='undefined'&&w17)w17Close();if(!pfLayer.hidden)pfHide();if(inside)dispatch('exitInterior');dispatch('sleep')}catch(e){console.error('Party rest',e)}
- if(S.day===before){try{localStorage.setItem('qingchuan.partySleep21',JSON.stringify(old))}catch{}return false}
+ if(S.day===before){try{localStorage.setItem(account.key+'.partySleep',JSON.stringify(old))}catch{}return false}
  toast('全队休息 · 新的一天');return true
 }
