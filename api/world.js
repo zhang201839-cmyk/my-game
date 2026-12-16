@@ -29,7 +29,7 @@ function transition(r,b,now,limit=MAX){
  if(b.op==='join'&&!p){if(Object.values(r.players).filter(v=>v.online!==false).length>=limit)return {error:'full'};if(Object.keys(r.players).length>=limit*2){const old=Object.values(r.players).filter(v=>!v.online).sort((a,b)=>a.until-b.until)[0];if(old)delete r.players[old.id];else return {error:'full'}}p=r.players[id]={id,name:text(b.name,16)||'旅人',x:720,y:274,back:false,move:false,until:now+TTL,party:null,lastChat:0,lastInvite:0,lastSync:0}}
  if(p.online===false&&Object.values(r.players).filter(v=>v.online!==false).length>=limit)return {error:'full'};p.until=now+TTL;p.online=true;
  if(b.op==='join'||b.op==='sync'){
-  if(text(b.name,16))p.name=text(b.name,16);p.scene=sceneOf(b.scene);p.allow=b.allow!==false;p.pvpReady=b.pvpReady===true;const [x0,x1,y0,y1]=bounds(p.scene),x=num(b.x,x0,x1),y=num(b.y,y0,y1);
+  if(text(b.name,16))p.name=text(b.name,16);if(b.scene!==undefined||!p.scene)p.scene=sceneOf(b.scene);if(typeof b.allow==='boolean')p.allow=b.allow;if(typeof b.pvpReady==='boolean')p.pvpReady=b.pvpReady;const [x0,x1,y0,y1]=bounds(p.scene),x=num(b.x,x0,x1),y=num(b.y,y0,y1);
   if(x!==null&&y!==null){p.x=x;p.y=y;p.back=!!b.back;p.move=!!b.move}
  }
  let notice='',meet=null;if(party21.actions.includes(b.op))notice=party21.handle(r,p,b,now);
