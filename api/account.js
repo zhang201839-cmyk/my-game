@@ -3,7 +3,7 @@ const A=require('../lib/auth22.js'),crypto=require('node:crypto');
 const bad=(res,n,error)=>res.status(n).json({error});
 const genderOf=r=>['男','女'].includes(r.gender)?r.gender:null;
 const identity=r=>({gender:genderOf(r),genderChangesRemaining:r.genderChanged===true?0:1});
-const profile=(user,r)=>({user,id:r.id,season:A.SEASON,save:r.save||null,rev:r.rev||0,...identity(r)});
+const profile=(user,r)=>({user,id:r.id,season:A.SEASON,save:r.save||null,rev:r.rev||0,...identity(r),unlimitedGold:user==='songxiaotian'});
 module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','private, no-store');res.setHeader('Vary','Cookie');
  if(!process.env.BLOB_READ_WRITE_TOKEN)return bad(res,503,'storage');
