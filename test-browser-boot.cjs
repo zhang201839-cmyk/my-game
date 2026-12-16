@@ -1,4 +1,5 @@
 'use strict';
+process.env.AWS_LAMBDA_JS_RUNTIME='nodejs22.x';process.env.AWS_EXECUTION_ENV='AWS_Lambda_nodejs22.x';process.env.LD_LIBRARY_PATH='/tmp/al2023/lib:/tmp/aws/lib:/tmp/al2/lib:'+(process.env.LD_LIBRARY_PATH||'');
 const fs=require('node:fs'),http=require('node:http'),assert=require('node:assert/strict'),chromium=require('@sparticuz/chromium'),puppeteer=require('puppeteer-core');
 (async()=>{
  const html=fs.readFileSync('public/index.html');
