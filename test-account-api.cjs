@@ -10,7 +10,7 @@ A.health=async()=>true;
 async function call(method,body,cookie,query={}){const headers={host:'example.com',origin:'https://example.com',cookie:cookie||''},out={headers:{},code:200,setHeader(k,v){this.headers[k]=v},status(n){this.code=n;return this},json(v){this.body=v;return this}};await handler({method,body,headers,query},out);return out}
 (async()=>{
  const credentials={user:'test_player',password:'test-password-42'};
- let r=await call('POST',{op:'register',...credentials});assert.equal(r.code,201);assert.equal(r.body.save,null);assert.equal(r.body.rev,0);assert.equal(r.body.season,A.SEASON);
+ let r=await call('POST',{op:'register',...credentials});assert.equal(r.code,201);assert.equal(r.body.save,null);assert.equal(r.body.rev,0);assert.equal(r.body.season,A.SEASON);assert.equal(r.body.unlimitedGold,false);
  let cookie=r.headers['Set-Cookie'].split(';')[0];const accountId=r.body.id;records.get(credentials.user).season='s22';records.get(credentials.user).save={season:'s22',town:[999]};records.get(credentials.user).rev=99;
  r=await call('POST',{op:'login',...credentials});assert.equal(r.code,200);assert.equal(r.body.save,null);assert.equal(r.body.rev,0);assert.equal(identityWrites,1);assert.equal(records.get(credentials.user).rev,99);r=await call('GET',null,cookie);assert.equal(r.code,200);
  const save={season:A.SEASON,town:[8,...Array(80).fill(0)],life:{}};
@@ -24,6 +24,8 @@ async function call(method,body,cookie,query={}){const headers={host:'example.co
  r=await call('POST',{op:'gender',gender:'男'},cookie);assert.equal(r.code,200);assert.equal(r.body.genderChangesRemaining,0);
  r=await call('GET',null,cookie);assert.equal(r.body.gender,'男');assert.equal(r.body.genderChangesRemaining,0);
  r=await call('POST',{op:'rechargeStatus'},cookie);assert.equal(r.code,200);assert.equal(r.body.enabled,false);
+ const special=await call('POST',{op:'register',user:'songxiaotian',password:'test-password-42'});assert.equal(special.code,201);assert.equal(special.body.unlimitedGold,true);
+ const specialCookie=special.headers['Set-Cookie'].split(';')[0];r=await call('GET',null,specialCookie);assert.equal(r.body.unlimitedGold,true);r=await call('GET',null,cookie);assert.equal(r.body.unlimitedGold,false);
  r=await call('GET',null,null,{health:'1'});assert.equal(r.body.ready,true);
  console.log('Account API mock: legacy login without identity rewrite, register, two cloud writes, reload, bad password, conflict and health passed');
 })().catch(e=>{console.error(e);process.exitCode=1});
