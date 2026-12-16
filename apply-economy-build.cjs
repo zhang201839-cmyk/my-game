@@ -89,7 +89,7 @@ h=h.replace('zoneRecover();\nif(testMode)','window.qcBootPhase="finalize";\nzone
 // v25 scene code is injected after all existing gameplay modules and before startup.
 const pm25js=fs.readFileSync('src/party-mine25.js','utf8'),pm25css=fs.readFileSync('src/pixel-mine25.css','utf8');
 const pm25anchor='\nzoneRecover();\nif(testMode)';if(!h.includes(pm25anchor))throw Error('Party mine startup anchor missing');
-h=h.replace(pm25anchor,()=> '\n'+pm25js+pm25anchor);h=h.replace('</style>',()=>pm25css+'\n</style>');
+h=h.replace(pm25anchor,()=> '\nzoneRecover();\n'+pm25js+'\nif(testMode)');h=h.replace('</style>',()=>pm25css+'\n</style>');
 require('./test-multiplayer.cjs');
 
 for(const m of h.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
