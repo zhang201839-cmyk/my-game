@@ -24,13 +24,13 @@ const fs=require('node:fs'),http=require('node:http'),assert=require('node:asser
      const dock=q('#socialDock28'),dr=dock.getBoundingClientRect(),style=getComputedStyle(dock);
      if(dr.width>(innerHeight<=500?94:45)||dr.height>(innerHeight<=500?45:94)||dr.left<innerWidth-115||dr.right>innerWidth||innerWidth-dr.right>30||dr.top<0||dr.bottom>innerHeight||style.transform!=='none'||style.pointerEvents!=='none')err.push('social dock geometry '+JSON.stringify(dr));
      for(const button of dock.querySelectorAll('button')){const r=button.getBoundingClientRect();if(Math.abs(r.width-44)>1||Math.abs(r.height-44)>1||r.left<dr.left-1||r.right>dr.right+1||r.top<dr.top-1||r.bottom>dr.bottom+1)err.push('social button geometry '+JSON.stringify(r));if(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')!==button)err.push('social button hit target');}
-     q('[data-social-open="chat"]').click();check('chat','chat');if(!q('#mpForm').getClientRects().length||q('#mpPlayers').getClientRects().length)err.push('chat visibility');q('#mpClose').click();
+     q('[data-social-open="chat"]').click();check('chat','chat');const cp=q('#mpPanel').getBoundingClientRect(),input=q('#mpText').getBoundingClientRect(),send=q('#mpForm button').getBoundingClientRect();if(cp.height>Math.min(innerHeight*(innerHeight<=500?.62:.42),innerHeight<=500?225:270)+2||innerHeight-cp.bottom>35||input.bottom>cp.bottom||send.bottom>cp.bottom||q('#mpText').disabled)err.push('compact chat composer '+JSON.stringify({cp,input,send}));if(!q('#mpForm').getClientRects().length||q('#mpPlayers').getClientRects().length)err.push('chat visibility');q('#mpClose').click();
      q('[data-social-open="friends"]').click();check('friends','friends');if(!q('#socialPane28').getClientRects().length||q('#mpForm').getClientRects().length)err.push('friend visibility');q('[data-social-tab="search"]').click();if(!q('#socialSearch28').getClientRects().length)err.push('search visibility');q('#mpClose').click();
      return err;
     });assert.deepEqual(issues,[],'social safe viewport '+width+'x'+height+' '+JSON.stringify(issues));
    }
    await page.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});
-   console.log('Social28.1: exact 44px edge buttons, hit targets, and separate dialogs within portrait/landscape viewports');
+   console.log('Social29: 44px edge dock, compact bottom chat, visible composer, editable draft, portrait/landscape bounds');
    const ui=await page.evaluate(()=>{
     const q=s=>document.querySelector(s),tap=s=>{const e=q(s);if(!e||e.disabled)throw Error('missing or disabled '+s);e.click()};
     const comp=q('#lifeQuick [data-do="qc27Tab:comp"]'),pet=q('#lifeQuick [data-do="qc27Tab:pet"]');if(!comp||!pet||comp===pet)throw Error('independent companion and pet entries missing');
