@@ -201,6 +201,25 @@ qc27Patch("boss[0]+' · '+boss[1]+' 生命'","boss[0]+' · 强化首领'");
  h=h.replaceAll("atlas['p0'+(pfTarget?1+Math.floor(pfWalk)%2:0)]","atlas[typeof avatar34Key==='function'?avatar34Key(pfTarget?1+Math.floor(pfWalk)%2:0):'p0'+(pfTarget?1+Math.floor(pfWalk)%2:0)]");
  console.log('V34: 12 vehicles, per-car garage persistence, account settings and disabled recharge routes included');
 
+// Account-specific gold privilege. It is derived from the authenticated server profile, not save data.
+{
+ const old="const testBalance=()=>{}; // Production economy never grants test gold.";
+ const runtime="const accountGold35=typeof account!=='undefined'&&account.unlimitedGold===true;const testBalance=()=>{if(accountGold35&&S.money<testGold)memory[testMoneyOffset]=testGold}; // Scoped account grant";
+ ride33Patch(old,runtime);
+ ride33Patch("const goldLabel=()=>testMode?'∞ 测试':coins(S.money);","const goldLabel=()=>accountGold35?'∞ 金币':testMode?'∞ 测试':coins(S.money);");
+ ride33Patch("function hud(){","function hud(){testBalance();");
+ ride33Patch("function spend(gold,minutes,stamina=0){","function spend(gold,minutes,stamina=0){testBalance();");
+ ride33Patch("let old=S.money,e=C.act(op,i,j);","testBalance();let old=S.money,e=C.act(op,i,j);");
+ // Keep standalone test sandboxes and all other accounts on the ordinary display.
+ h=h.replace("(testMode?'∞ 金币':coins(S.money)+' 金币')","((typeof accountGold35!=='undefined'&&accountGold35)||testMode?'∞ 金币':coins(S.money)+' 金币')");
+ const assert=require('node:assert/strict');
+ for(const enabled of [false,true]){
+  const mem=[42];const sandbox={account:{unlimitedGold:enabled},S:{get money(){return mem[0]}},memory:mem,testMoneyOffset:0,testGold:100000000};
+  vm.runInNewContext(runtime+';testBalance();',sandbox);assert.equal(mem[0],enabled?100000000:42);
+  mem[0]=2;vm.runInNewContext('testBalance()',sandbox);assert.equal(mem[0],enabled?100000000:2);
+ }
+ console.log('Account-specific gold replenishment: entitled and ordinary account checks passed');
+}
 require('./test-social28.cjs');
 
 require('./test-multiplayer.cjs');
