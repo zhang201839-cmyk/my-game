@@ -1,0 +1,41 @@
+/* v28 social: compact pixel-town buttons and viewport-safe responsive panels. */
+#socialDock28{position:fixed;right:max(9px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + 105px);z-index:6;display:flex;flex-direction:column;gap:7px;pointer-events:none}
+#socialDock28 button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:52px;min-height:52px;padding:5px 6px;background:#fffdf3ed;color:#375b48;border:1px solid #bccbb5;border-radius:13px;box-shadow:0 3px 10px #263c3450;pointer-events:auto;line-height:1.1}
+#socialDock28 button span{font-size:22px;line-height:1;color:#b86659}#socialDock28 button small{font-size:10px;font-weight:800}#socialBadge28{position:absolute;right:-4px;top:-4px;background:#c64d45;color:#fff;font:700 11px/18px sans-serif;min-width:18px;height:18px;border-radius:10px;font-style:normal}
+body.mpDialogOpen #socialDock28,body.driving #socialDock28,body.lockedRoom #socialDock28,body.inTacticalArena #socialDock28{display:none}
+@media(max-height:500px){#socialDock28{top:calc(max(5px,env(safe-area-inset-top)) + 52px);flex-direction:row}#socialDock28 button{min-height:44px;min-width:48px}}
+body.mpDialogOpen #mpRoot{inset:auto!important;left:0!important;top:var(--socialY28,0px)!important;width:100%!important;height:var(--socialH28,100vh)!important;max-height:var(--socialH28,100vh)!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))!important;background:#20372c88!important;overflow:hidden!important}
+body.mpDialogOpen #mpPanel{display:flex!important;flex-direction:column;gap:8px;position:relative!important;inset:auto!important;width:min(100%,450px)!important;max-width:100%!important;max-height:100%!important;min-height:0;overflow:auto!important;overscroll-behavior:contain;touch-action:pan-y;background:#fffdf1!important;color:#375746!important;border:1px solid #b5c1a9!important;border-radius:19px!important;box-shadow:0 18px 60px #132a2355!important;padding:12px!important;box-sizing:border-box}
+body.mpDialogOpen #mpPanel header{position:sticky;top:-12px;z-index:2;flex:none;background:#fffdf1;padding:6px 0 8px;border-bottom:1px solid #dce3d2;gap:8px}
+#mpPanel header b{font-size:18px;line-height:1.2;min-width:0;overflow-wrap:anywhere}#mpPanel #mpClose{flex:none;width:44px;height:44px;padding:0;font-size:23px}
+#mpPanel button{min-height:42px;border:1px solid #c1cdb5;border-radius:10px;background:#f1f1df;color:#365847;padding:6px 10px;white-space:normal;line-height:1.2;font-weight:750}
+#mpPanel input,#mpPanel select{min-height:44px;min-width:0;max-width:100%;font-size:16px;border:1px solid #b9c8ad;border-radius:10px;background:#fffef8;color:#345343;padding:8px;user-select:text}
+#mpPanel #mpStatus{flex:none;padding:0;font-size:12px;line-height:1.35;overflow-wrap:anywhere;color:#6c7e6c}
+#mpPanel #mpLive{min-width:0;min-height:0}
+#mpPanel #mpPlayers{max-height:clamp(80px,24vh,210px);padding:2px 0;overflow:auto}
+#mpPanel .mpPerson{min-width:0;gap:6px;flex-wrap:wrap;padding:7px 2px;border-color:#dce3d2}#mpPanel .mpPerson>span:first-child{flex:1 1 90px;min-width:0;overflow-wrap:anywhere}#mpPanel .mpPersonActions{flex-wrap:wrap}
+#mpPanel[data-social-mode="residents"] :is(#mpChat,#mpForm){display:none!important}
+#mpPanel[data-social-mode="friends"] :is(#mpStatus,#mpJoin,#mpLive){display:none!important}
+#mpPanel[data-social-mode="chat"] :is(.mpAllow,#mpPlayers,#mpParty21,#mpInvite,#mpPartyLeave){display:none!important}
+body.mpDialogOpen #mpPanel[data-social-mode="chat"]{height:min(540px,100%);overflow:hidden!important}
+#mpPanel[data-social-mode="chat"] #mpLive{display:flex;flex-direction:column;flex:1;min-height:0;gap:6px}
+#mpPanel[data-social-mode="chat"] #mpChat{flex:1 1 auto;min-height:0;height:auto!important;max-height:none!important;margin:0;padding:10px;border:1px solid #d7e0ce;border-radius:12px;background:#f8f9ef;overflow-y:auto;overscroll-behavior:contain;overflow-wrap:anywhere;touch-action:pan-y}
+#mpChat>div:not(.socialEmpty28){padding:7px 8px;margin:3px 0;background:#fffdf5;border-radius:9px;line-height:1.45;font-size:13px;color:#314b3d}#mpChat>div b{color:#38644c}
+#mpPanel #mpForm,#socialSearch28{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;flex:none;min-width:0;align-items:center;position:static;background:none;padding:0}
+#mpPanel #mpForm button,#socialSearch28 button{background:#416b53;color:white;border-color:#416b53;min-width:48px}
+#mpPanel #mpScope{max-width:79px;padding:5px;font-size:14px}#mpPanel #mpText{width:100%}
+#mpPanel .mpFoot{margin:0;flex:none}#mpPanel[data-social-mode="chat"] #mpLeave{font-size:11px;min-height:34px}
+#socialPane28{min-height:0;min-width:0;display:flex;flex-direction:column;gap:8px}
+.socialTabs28{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#e9efdf;border-radius:12px;padding:4px;flex:none}
+#mpPanel .socialTabs28 button{font-size:12px;padding:5px 2px;border:0;background:transparent;min-width:0}
+#mpPanel .socialTabs28 button[aria-pressed="true"]{background:#416b53;color:#fff;box-shadow:0 2px 4px #263e3133}
+#socialSearch28{grid-template-columns:minmax(0,1fr) auto}#socialSearch28 input{width:100%}
+#socialNotice28{color:#7c5933;font-size:12px;overflow-wrap:anywhere}#socialNotice28:empty{display:none}
+#socialList28{min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;max-height:min(45vh,340px);padding:2px}#socialList28 h4{font-size:12px;margin:8px 0 4px;color:#648069}
+.socialPerson28{display:grid;grid-template-columns:36px minmax(0,1fr);gap:8px;padding:9px;margin:4px 0;background:#f2f5e9;border:1px solid #dce4d0;border-radius:12px}
+.socialAvatar28{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#d7e5ca;color:#436647;font-size:17px}.socialInfo28{display:flex;flex-direction:column;min-width:0;justify-content:center;overflow-wrap:anywhere}.socialInfo28 b{font-size:14px}.socialInfo28 small{font-size:11px;color:#68806a}
+.socialActions28{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;align-items:center}.socialActions28 button{flex:0 1 auto;min-width:64px}.socialActions28 button[data-social-action="accept"],.socialActions28 button[data-social-action="request"]{background:#416b53!important;color:#fff!important}
+.socialEmpty28{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:7px;padding:14px 8px;color:#64806b;min-height:100px;overflow-wrap:anywhere}.socialEmpty28 strong{font-size:26px;color:#b96c61}.socialEmpty28 b{font-size:14px}.socialEmpty28 small{font-size:12px;font-weight:500}.socialEmpty28 button{margin-top:3px}
+#socialRefresh28{align-self:flex-end;flex:none}
+@media(max-width:350px){#mpPanel{padding:8px!important}#mpPanel #mpScope{max-width:65px}#mpPanel #mpForm{gap:4px}#mpPanel #mpForm button{min-width:44px;padding:4px}}
+@media(max-height:450px){body.mpDialogOpen #mpPanel{padding:8px!important;gap:5px}body.mpDialogOpen #mpPanel header{top:-8px;padding:0 0 4px}#mpPanel header b{font-size:15px}#mpPanel #mpClose{height:36px;min-height:36px;width:40px}#socialList28{max-height:none;overflow:visible}#mpPanel[data-social-mode="chat"] #mpLeave{display:none}}
