@@ -29,3 +29,23 @@ body.mpDialogOpen #mpPanel{border-radius:22px!important;background:#fff9eaf5!imp
 #adventureWorld[data-mode=mine] #awLog{position:absolute;z-index:2;bottom:calc(max(6px,env(safe-area-inset-bottom)) + 136px);left:8px;right:8px;background:#fff9e8df;border-radius:8px;color:#40533c;pointer-events:none}
 #adventureWorld[data-mode=mine] #awHint{top:130px;bottom:auto;left:8px;right:auto;transform:none;font-size:10px;z-index:1;pointer-events:none}
 @media(max-height:520px){#adventureWorld[data-mode=mine] .awFoot{left:auto;width:34%;max-height:63%;overflow:auto}#adventureWorld[data-mode=mine] #awLog{bottom:7px;right:36%;left:8px}#adventureWorld[data-mode=mine] #awVitals{right:36%}}
+
+/* Immersive world mode: no frame, no page background, only floating game controls. */
+#world17:not([hidden]),#adventureWorld[data-mode=mine]:not([hidden]){display:block!important;padding:0!important;overflow:hidden}
+#world17 .w17Stage,#adventureWorld[data-mode=mine] .awStage{position:absolute!important;inset:0!important;border:none!important;border-radius:0!important;width:100%;height:100%;overflow:hidden}
+#w17Canvas,#adventureWorld[data-mode=mine] #awCanvas{width:100%!important;height:100%!important;display:block;image-rendering:pixelated}
+#world17 .w17Head{position:absolute;z-index:3;left:8px;right:8px;top:max(8px,env(safe-area-inset-top));padding:0;gap:5px;flex-wrap:wrap;pointer-events:none}
+#world17 .w17Head>div{flex:1 1 120px;min-width:110px;padding:7px 10px;border:1px solid #cfbd94;border-radius:15px;background:#fff9eaf5;box-shadow:0 3px 0 #4c673955}
+#world17 .w17Head button{pointer-events:auto;padding:5px 7px!important;min-height:44px!important;box-shadow:0 3px 0 #4c673955;border-radius:13px;background:#fff9eaf5}
+#world17 .w17Foot{position:absolute;z-index:3;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));background:#fff9eaf0;border:1px solid #cfbd94;border-radius:16px;padding:4px;box-shadow:0 3px 0 #4c673955}
+#world17 #w17Tools button{min-height:47px!important;border-radius:11px}
+#world17 #w17Status{font-weight:700;padding:4px 0 1px}
+#world17 #w17Mini{top:110px;right:9px;border-radius:10px}
+#world17 #w17Radar{top:137px;right:9px;border:2px solid #fff2d1;border-radius:10px;width:90px;height:60px;box-shadow:0 2px 0 #4c673955}
+#world17 #w17Tip{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 86px);border-radius:11px;max-width:88%;white-space:normal}
+#world17 #w17Sheet{z-index:5}
+#adventureWorld[data-mode=mine] .awHead strong,#adventureWorld[data-mode=mine] .awHead small,#adventureWorld[data-mode=mine] .awLevel b{color:#354b3e}
+#adventureWorld[data-mode=mine] #awVitals{background:#fff9e8f2!important;border-color:#cdb98f!important}
+#adventureWorld[data-mode=mine] #awHint{top:118px;bottom:auto;max-width:55%;background:#fff9e8e8!important;color:#354b3e!important;border-radius:9px}
+@media(min-width:480px){#world17 #w17Mini{top:67px}#world17 #w17Radar{top:94px}}
+@media(max-height:520px) and (min-width:600px){#world17 .w17Foot{left:auto;width:235px}#world17 #w17Tip{bottom:12px;left:12px;transform:none;max-width:50%}#world17 #w17Radar{top:75px}#world17 #w17Mini{top:50px}}
