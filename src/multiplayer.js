@@ -1,6 +1,6 @@
 // v12: original pixel town, real remote presence, room chat and party invitations.
-const mp={key:'',room:'',active:false,busy:false,gen:0,remotes:new Map(),messages:[],self:null,invite:null,mode:'',lastError:'',timer:0,open:false,scope:'room',queue:[],connected:false,retries:0,allow:true,away:[]};
-const mpRoot=document.createElement('section');mpRoot.id='mpRoot';mpRoot.innerHTML='<button id="mpToggle" class="panel" type="button">联机小镇</button><div id="mpPanel" hidden><header><b>晴川 · 联机广场</b><button type="button" id="mpClose">×</button></header><div id="mpStatus">进入房间与好友见面</div><div id="mpJoin"><label>房间码 <input id="mpRoom" maxlength="12" value="TOWN" autocomplete="off"></label><button id="mpEnter">进入</button></div><div id="mpLive" hidden><label class="mpAllow"><input type="checkbox" id="mpAllow" checked> 允许同房间好友一键汇合</label><div id="mpPlayers"></div><div id="mpInvite"></div><div id="mpChat" aria-live="polite"></div><form id="mpForm"><select id="mpScope"><option value="room">房间</option><option value="party">队伍</option></select><input id="mpText" maxlength="120" autocomplete="off" placeholder="和好友聊天"><button>发送</button></form><div class="mpFoot"><button id="mpPartyLeave">退出队伍</button><button id="mpLeave">离开房间</button></div></div></div>';
+const mp={key:'',room:'',active:false,busy:false,gen:0,remotes:new Map(),messages:[],self:null,invite:null,mode:'',lastError:'',timer:0,open:false,scope:'room',queue:[],connected:false,retries:0,allow:true,away:[],activity:null,pvpReady:false};
+const mpRoot=document.createElement('section');mpRoot.id='mpRoot';mpRoot.innerHTML='<button id="mpToggle" class="panel" type="button">联机小镇</button><div id="mpPanel" hidden><header><b>晴川 · 联机广场</b><button type="button" id="mpClose">×</button></header><div id="mpStatus">进入房间与好友见面</div><div id="mpJoin"><label>房间码 <input id="mpRoom" maxlength="12" value="TOWN" autocomplete="off"></label><button id="mpEnter">进入</button></div><div id="mpLive" hidden><label class="mpAllow"><input type="checkbox" id="mpAllow" checked> 允许同房间好友一键汇合</label><div id="mpPlayers"></div><div id="mpParty21"></div><div id="mpInvite"></div><div id="mpChat" aria-live="polite"></div><form id="mpForm"><select id="mpScope"><option value="room">房间</option><option value="party">队伍</option></select><input id="mpText" maxlength="120" autocomplete="off" placeholder="和好友聊天"><button>发送</button></form><div class="mpFoot"><button id="mpPartyLeave">退出队伍</button><button id="mpLeave">离开房间</button></div></div></div>';
 document.body.append(mpRoot);const mpEl=id=>mpRoot.querySelector('#'+id);
 const mpEsc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function mpPaint(){
@@ -15,24 +15,24 @@ function mpPaint(){
  if(mpEl('mpInvite').innerHTML!==invite)mpEl('mpInvite').innerHTML=invite;
  const chat=mp.messages.map(m=>'<div><b>'+mpEsc(m.name)+(m.party?' [队伍]':'')+'：</b>'+mpEsc(m.text)+'</div>').join('');
  if(mpEl('mpChat').innerHTML!==chat){mpEl('mpChat').innerHTML=chat;mpEl('mpChat').scrollTop=mpEl('mpChat').scrollHeight}
- mpEl('mpPartyLeave').hidden=!mp.self?.party;mpEl('mpScope').options[1].disabled=!mp.self?.party;if(!mp.self?.party)mpEl('mpScope').value='room';
+ mp21Paint();mpEl('mpPartyLeave').hidden=!mp.self?.party;mpEl('mpScope').options[1].disabled=!mp.self?.party;if(!mp.self?.party)mpEl('mpScope').value='room';
 }
-function mpStop(){mp.gen++;clearTimeout(mp.timer);mp.active=false;mp.connected=false;mp.busy=false;mp.retries=0;mp.away=[];mpPersist(false);for(const q of mp.queue.splice(0))q.resolve(false);mp.remotes.clear();mp.self=null;mp.invite=null;mp.messages=[];mpPaint()}
+function mpStop(){mp.gen++;clearTimeout(mp.timer);mp.active=false;mp.connected=false;mp.busy=false;mp.retries=0;mp.away=[];mp.activity=null;mp.pvpReady=false;mpPersist(false);for(const q of mp.queue.splice(0))q.resolve(false);mp.remotes.clear();mp.self=null;mp.invite=null;mp.messages=[];mpPaint()}
 async function mpRequest(op,extra={}){
  if(!mp.active&&op!=='join')return false;
  if(mp.busy){if(op==='sync'||mp.queue.length>=6)return false;return new Promise(resolve=>mp.queue.push({op,extra,resolve}))}
  const gen=mp.gen;mp.busy=true;clearTimeout(mp.timer);
  try{
-  const res=await fetch('/api/world',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,key:mp.key,room:mp.room,name:prefs.name,...mpSnapshot(),allow:mp.allow,...extra}),signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(6000):undefined,cache:'no-store'});
+  const res=await fetch('/api/world',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,key:mp.key,room:mp.room,name:prefs.name,...mpSnapshot(),allow:mp.allow,pvpReady:mp.pvpReady,...extra}),signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(6000):undefined,cache:'no-store'});
   const data=await res.json();if(gen!==mp.gen)return false;
   if(data.expired){mp.connected=false;mp.lastError='会话恢复中';mp.retries++;return false}
   if(data.error){mp.connected=false;mp.retries++;mp.lastError=({full:'房间已满',storage_required:'共享数据库尚未接通',storage_unavailable:'联机服务器暂时不可用',busy:'服务器繁忙，请重试'})[data.error]||'联机请求失败';return false}
   if(data.left){mp.lastError='';mpStop();return true}
-  mp.active=true;mp.connected=true;mp.retries=0;mpPersist(true);mp.mode=data.mode;mp.self=data.self;mp.away=data.away||[];mp.invite=data.invite;mp.messages=data.messages||[];mp.lastError=data.notice||'';
+  mp.active=true;mp.connected=true;mp.retries=0;mpPersist(true);mp.mode=data.mode;mp.self=data.self;mp.away=data.away||[];mp.activity=data.activity||null;mp.invite=data.invite;mp.messages=data.messages||[];mp.lastError=data.notice||'';
   const seen=new Set();
   for(const p of data.players||[]){seen.add(p.id);const prev=mp.remotes.get(p.id);mp.remotes.set(p.id,{...p,tx:p.x,ty:p.y,x:prev?.scene===p.scene?prev.x:p.x,y:prev?.scene===p.scene?prev.y:p.y})}
   for(const id of mp.remotes.keys())if(!seen.has(id))mp.remotes.delete(id);
-  if(op==='meet'&&data.meet){try{return mpMeet(data.meet)}catch(e){console.error('Rendezvous',e);toast('暂时无法进入好友场景');return false}}return !((op==='chat'||op==='meet')&&data.notice)
+  mp21Follow();if(op==='meet'&&data.meet){try{return mpMeet(data.meet)}catch(e){console.error('Rendezvous',e);toast('暂时无法进入好友场景');return false}}return !((op==='chat'||op==='meet')&&data.notice)
  }catch{if(gen===mp.gen){mp.connected=false;mp.retries++;mp.lastError='网络中断 · 自动重连中'}return false}
  finally{if(gen===mp.gen){mp.busy=false;mpPaint();if(mp.active){const next=mp.queue.shift();if(next&&mp.connected)mpRequest(next.op,next.extra).then(next.resolve);else{if(next)next.resolve(false);mp.timer=setTimeout(()=>mpRequest(mp.connected?'sync':'join'),mp.connected?(mp.lastError?1500:750):Math.min(15000,800*2**Math.min(mp.retries,5)))}}else for(const q of mp.queue.splice(0))q.resolve(false)}}
 }
@@ -71,7 +71,7 @@ function mpPersist(on){try{if(on)sessionStorage.setItem('qingchuan.mp19',JSON.st
 function mpResume(){if(mp.active&&!mp.busy){clearTimeout(mp.timer);mpRequest(mp.connected?'sync':'join')}}
 function mpCloseDialog(){mp.open=false;mpEl('mpPanel').hidden=true;document.body.classList.remove('mpDialogOpen');if(typeof w17!=='undefined'&&w17)w17.keys.clear();keys.clear()}
 function mpOpenDialog(){keys.clear();if(typeof w17!=='undefined'&&w17)w17.keys.clear();if(!$('#veil').hidden)closeMenu();document.body.append(mpRoot);mp.open=true;mpEl('mpPanel').hidden=false;document.body.classList.add('mpDialogOpen');mpPaint()}
-function mpMeet(p){
+function mpMeet(p,quiet=false){
  if(mpSnapshot().scene==='busy'&&(S.crime||motor||zoneSession||aw||advState().run||advState().arena)){mp.lastError='先安全结束当前副本或驾驶';mpPaint();return false}
  if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.scene==='busy')return false;
  const dest=p.scene,old=mpSnapshot().scene;
@@ -82,7 +82,7 @@ function mpMeet(p){
  else if(dest==='farm'){if(pfLayer.hidden)farmView();pfTarget=pfPending=null;pfPath=[];pfPane='';pfRefreshPane();const pt=mpFarmPoint(p.x,p.y);if(!pt){toast('好友附近暂无可站立地块');return false}pfHero.x=pt.x;pfHero.y=pt.y}
  else if(dest.startsWith('wild:')){const region=Number(dest.slice(5));if(!w17&&!w17Open(false,region))return false;if(w17.region!==region)w17Enter(region);w17.target=w17.goal=null;w17.x=clamp(p.x+24,30,W17W-85);w17.y=clamp(p.y,45,W17H-30)}
  else{const kind=dest.slice(5);if(!inside||inside.kind!==kind)dispatch(mpRooms[kind]);if(!inside||inside.kind!==kind){toast('该场景暂不可汇合');return false}inside.dest=null;inside.x=clamp(p.x+20,21-inside.x0,219+inside.x0);inside.y=clamp(p.y,261,338);hideSheet()}
- toast('已前往好友附近 · 可以各自行动');return true
+ if(!quiet)toast('已前往好友附近 · 可以各自行动');return true
 }
 function mpDrawScene(c,scene,size=40){
  if(!mp.active||!mp.connected||!art.naturalWidth)return;
@@ -94,3 +94,40 @@ function mpFarmPoint(x,y){
  const blocks=[...pfSites.slice(0,6).map(q=>({x:q.x+4,y:q.y+18,w:q.w-8,h:q.h-20})),...pfMachines.filter((_,i)=>pfState().machine[i].owned).map(q=>({x:q.x+6,y:q.y+7,w:q.w-12,h:q.h-12}))];
  const candidates=[];for(let dy=-64;dy<=64;dy+=16)for(let dx=-64;dx<=64;dx+=16){if(dx===0&&dy===0)continue;const q={x:Math.round(x+dx),y:Math.round(y+dy)};if(q.x>=160&&q.x<=1225&&q.y>=105&&q.y<=852&&!blocks.some(b=>q.x>=b.x&&q.x<=b.x+b.w&&q.y>=b.y&&q.y<=b.y+b.h))candidates.push(q)}return candidates.sort((a,b)=>Math.hypot(a.x-x-22,a.y-y)-Math.hypot(b.x-x-22,b.y-y))[0]||null
 }
+
+// v21 shared party activities, opt-in follow, no bot substitutes or local asset payouts.
+let mp21LastFollow=0,mp21Target=0,mp21ActivityId='';
+function mp21Follow(){
+ const id=mp.self?.follow;if(!id||!mp.connected||mp.activity&&!mp.activity.done||mp.open||!$('#veil').hidden)return;
+ const p=mp.remotes.get(id);if(!p||p.allow===false||p.scene==='busy')return;
+ const here=mpSnapshot();if(here.scene==='busy')return;
+ if(p.scene===here.scene&&Math.hypot(p.tx-here.x,p.ty-here.y)<90)return;
+ if(performance.now()-mp21LastFollow<1600)return;mp21LastFollow=performance.now();
+ try{mpMeet({...p,x:p.tx,y:p.ty},true)}catch(e){console.error('Party follow paused',e)}
+}
+function mp21Button(cmd,label,disabled=false){return '<button type="button" data-p21="'+mpEsc(cmd)+'" '+(disabled?'disabled':'')+'>'+mpEsc(label)+'</button>'}
+function mp21Paint(){
+ const el=mpEl('mpParty21');if(!el)return;const a=mp.activity,party=mp.self?.party,people=Array.from(mp.remotes.values()),friends=people.filter(p=>party&&p.party===party);let h='';
+ if(party){h='<div class="p21Section"><b>队伍协作</b><p>'+(mp.self.follow?'跟随队友中':'自由行动')+'</p><div class="p21Actions">'+(mp.self.follow?mp21Button('follow','停止跟随'):friends.map(p=>mp21Button('follow:'+p.id,'跟随 '+p.name,p.allow===false||!!p.follow)).join(''))+mp21Button('partySleep','一起睡觉',!!a)+mp21Button('partyMine','组队矿洞',!!a)+mp21Button('ready',mp.pvpReady?'取消竞技准备':'2V2 竞技准备',!!a)+'</div>';
+ if(mp.pvpReady&&!a){const opponents=people.filter(p=>p.party&&p.party!==party&&p.pvpReady);h+=opponents.map(p=>mp21Button('partyPvp:'+p.id,'挑战 '+p.name+' 的队伍')).join('')||'<small>等待另一支两人队伍准备</small>'}h+='</div>'}
+ if(a){if(a.id!==mp21ActivityId){mp21ActivityId=a.id;mp21Target=0}
+  h+='<div class="p21Section p21Activity"><b>'+({sleep:'全队休息',mine:'共享矿洞',pvp:'真人 2V2'}[a.kind])+'</b>';
+  if(a.kind==='sleep'){h+='<p>'+a.ids.map(id=>mpEsc(a.names[id])+': '+(a.ready.includes(id)?'已准备':'未准备')).join(' · ')+'</p>';if(a.done)h+=mp21Button('sleepApply','一起睡到明天',mp21Slept(a.id));else h+=mp21Button('sleepReady','准备休息',a.ready.includes(a.me))}
+  if(a.kind==='mine'){const p=a.positions[a.me];h+='<p>'+mpEsc(a.log)+'</p><div class="p21Mine">';for(let y=0;y<6;y++)for(let x=0;x<8;x++){const n=a.nodes.find(n=>n.x===x&&n.y===y&&n.hp),ids=a.ids.filter(id=>a.positions[id].x===x&&a.positions[id].y===y),adj=Math.abs(p.x-x)+Math.abs(p.y-y)===1;h+='<button type="button" class="'+(n?'rock':ids.length?'person':'path')+'" data-p21="'+(n?'mineHit:'+n.id:'mineMove:'+x+':'+y)+'" '+(!adj||a.done?'disabled':'')+' title="'+mpEsc(n?n.name:ids.map(id=>a.names[id]).join('、')||'空地')+'">'+(n?'◆<small>'+n.hp+'/'+n.max+'</small>':ids.length?mpEsc(ids.includes(a.me)?'我':a.names[ids[0]].slice(0,2)):'·')+'</button>'}h+='</div><p>'+a.ids.map(id=>mpEsc(a.names[id])+' '+a.score[id]+' 分').join(' · ')+'</p><small>矿石耐久全队共享。当前积分仅用于本局，不兑换金币或装备。</small>';if(!a.done)h+=mp21Button('mineLeave','结束组队采矿')}
+  if(a.kind==='pvp'){const side=a.teams.findIndex(t=>t.includes(a.me)),i=a.teams[side].indexOf(a.me),unit=a.team.sides[side][i],submitted=a.submitted.includes(a.me);h+='<p>第 '+a.team.round+' 回合 · '+(a.done?(a.team.winner===-1?'平局':a.team.winner===side?'我方获胜':'对方获胜'):'双方真人主动提交，超时不代打')+'</p><div class="p21Teams">'+a.team.sides.map((t,s)=>'<div>'+t.map((v,j)=>'<div><b>'+mpEsc(v.name)+'</b><small> HP '+v.u.hp+'/'+v.p.b.hp+' · MP '+v.u.mp+'</small>'+(s!==side?mp21Button('target:'+j,mp21Target===j?'已选目标':'选择目标',a.done||!v.u.hp):'')+'</div>').join('')+'</div>').join('')+'</div>';if(!a.done){h+='<p>已提交 '+a.submitted.length+'/4</p><div class="p21Actions">'+mp21Button('turn:attack','攻击',submitted||!unit.u.hp)+mp21Button('turn:guard','防御',submitted||!unit.u.hp)+unit.p.slots.map((id,j)=>mp21Button('turn:skill:'+j,Q.skills[id][0],submitted||!unit.u.hp||unit.u.mp<Q.skills[id][1]||!!unit.u.cd[j])).join('')+'</div>'+mp21Button('pvpLeave','认输')}h+='<small>公平练习，无资产转移，无机器人补位。</small>'}
+  if(a.done)h+=mp21Button('partyClose','关闭活动');h+='</div>'
+ }
+ if(el.innerHTML!==h)el.innerHTML=h
+}
+function mp21Slept(id){try{return JSON.parse(localStorage.getItem('qingchuan.partySleep21')||'[]').includes(id)}catch{return false}}
+mpRoot.addEventListener('click',e=>{
+ const btn=e.target.closest('[data-p21]');if(!btn||btn.disabled)return;const [op,x,y]=btn.dataset.p21.split(':'),a=mp.activity;
+ if(op==='ready'){mp.pvpReady=!mp.pvpReady;mpRequest('sync');return}
+ if(op==='target'){mp21Target=Number(x);mp21Paint();return}
+ if(op==='follow'){mpRequest('follow',{target:x||null}).then(ok=>{if(ok&&mp.self?.follow)mpCloseDialog()});return}
+ if(op==='sleepApply'){if(a?.kind!=='sleep'||!a.done||mp21Slept(a.id)||mpSnapshot().scene==='busy')return;try{const old=JSON.parse(localStorage.getItem('qingchuan.partySleep21')||'[]');localStorage.setItem('qingchuan.partySleep21',JSON.stringify([...old,a.id].slice(-100)))}catch{return toast('无法保存休息记录')};mpCloseDialog();if(typeof w17!=='undefined'&&w17)w17Close();if(!pfLayer.hidden)pfHide();if(inside)dispatch('exitInterior');dispatch('sleep');return}
+ if(op==='mineMove'||op==='mineHit'){if(a)mpRequest(op,op==='mineMove'?{activity:a.id,x:Number(x),y:Number(y)}:{activity:a.id,node:Number(x)});return}
+ if(op==='turn'){if(a)mpRequest('pvpTurn',{activity:a.id,round:a.team.round,action:x,slot:Number(y),target:mp21Target});return}
+ if(op==='partyPvp'){mpRequest(op,{target:x});return}
+ if(['partySleep','sleepReady','partyMine','mineLeave','pvpLeave','partyClose'].includes(op))mpRequest(op)
+});
