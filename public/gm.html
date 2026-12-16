@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>晴川小镇 · GM 管理</title>
+<style> *{box-sizing:border-box}body{margin:0;background:#eff3ef;color:#233c35;font:16px/1.6 system-ui,sans-serif}main{width:min(100% - 32px,560px);margin:32px auto;padding:24px;background:white;border:1px solid #c7d7cc;border-radius:16px}h1{margin:0;font-size:24px}label{display:block;margin-top:16px;font-weight:600}input,button{font:inherit;width:100%;min-height:46px;border-radius:8px;padding:9px;border:1px solid #a2b8ac}button{margin-top:12px;background:#28634e;color:white;cursor:pointer}button:disabled{opacity:.45;cursor:default}small{color:#536b60}#status{white-space:pre-wrap;background:#f2f6f3;padding:12px;border-radius:8px}a{color:#28634e}[hidden]{display:none!important}</style></head><body><main>
+<h1>晴川小镇 · GM 管理</h1><p>仅限已授权的管理员。所有升级操作记录在云端存档版本中。</p><p id="status" role="status" aria-live="polite">检查管理员身份中…</p>
+<section id="panel" hidden><label for="user">目标玩家账号</label><input id="user" autocomplete="off" maxlength="24" pattern="[a-z0-9_]{4,24}"><button id="inspect" type="button">查询当前等级</button>
+<div id="grant" hidden><p id="details"></p><small>请确保该玩家已经保存并退出游戏，且不在战斗中。仅修改主角色经验，不修改其其他存档内容。</small><label for="confirm">再次输入目标玩家账号</label><input id="confirm" autocomplete="off" maxlength="24"><label for="password">管理员本人游戏密码</label><input id="password" type="password" autocomplete="current-password" maxlength="100"><button id="apply" type="button">发放 Lv.100</button></div></section>
+<p><a href="/">返回游戏并登录</a></p></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);let target=null,busy=false;
+const errors={'login':'请先登录游戏。','admin-required':'当前账户未获得 GM 授权。','admin-password':'管理员密码不正确。','player-not-found':'目标账号不存在。','no-valid-save':'目标尚无有效的云端存档。','revision-conflict':'玩家存档已变化，请重新查询。','active-battle':'玩家仍在战斗中，请先结束战斗。','verify-again':'存档版本已变化，请重新查询核对。','rate':'操作频率过高，请稍后重试。','confirmation':'请核对目标账号。','storage':'服务器暂不可用，请重新查询后再操作。','input':'请输入有效账号。'};
+async function request(body){const r=await fetch('/api/gm',{method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});const d=await r.json();if(!r.ok)throw Error(errors[d.error]||'操作失败');return d}
+function status(s){$('status').textContent=s}
+function reset(){target=null;$('grant').hidden=true;$('password').value='';$('confirm').value=''}
+function lock(v){busy=v;for(const id of ['user','inspect','confirm','password','apply'])$(id).disabled=v}
+$('user').addEventListener('input',reset);
+$('inspect').onclick=async()=>{if(busy)return;reset();lock(true);try{target=await request({op:'inspect',user:$('user').value.trim().toLowerCase()});$('details').textContent=target.user+' · Lv.'+target.level+' · '+target.xp.toLocaleString()+' EXP · 版本 '+target.rev;$('grant').hidden=target.level===100;status(target.level===100?'该玩家已满级。':'查询成功，请核对信息。')}catch(e){status(e.message)}finally{lock(false)}};
+$('apply').onclick=async()=>{if(busy||!target)return;if($('confirm').value.trim().toLowerCase()!==target.user){status('请再次输入正确的目标账号。');return}if(!window.confirm('确认将 '+target.user+' 提升至 100 级？'))return;lock(true);try{const r=await request({op:'maxLevel',user:target.user,confirm:target.user,rev:target.rev,password:$('password').value});status(r.user+' · Lv.'+r.level+' · '+r.xp.toLocaleString()+' EXP · '+(r.verified?'云端写入已验证':'原本已满级'));reset()}catch(e){status(e.message);reset()}finally{$('password').value='';lock(false)}};
+request().then(d=>{status('已登录管理员：'+d.admin);$('panel').hidden=false}).catch(e=>status(e.message));
+</script></body></html>
