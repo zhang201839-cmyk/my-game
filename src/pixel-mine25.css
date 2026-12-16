@@ -119,3 +119,20 @@ body.mpDialogOpen #mpPanel{max-height:calc(100dvh - 50px - env(safe-area-inset-b
 #adventureWorld[data-mode=mine] .awStage{background:#51483d!important}
 #world17 .w17Stage{background:#79a95b!important}
 #pm25Layer{background:#343b42!important}
+
+/* v27 distinct catalog pages, independent tabs and responsive paginated cards. */
+#modal.qc27Modal{width:min(720px,calc(100% - 12px));max-height:calc(100dvh - 38px - env(safe-area-inset-bottom));height:auto;overflow:hidden}
+#modal.qc27Modal #body{overflow:auto;min-height:0;padding:0;overscroll-behavior:contain}
+.qc27{padding:10px;color:var(--q-ink,#354b3e)}
+.qc27Tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:5px;background:#f0ead6;border-radius:12px}
+.qc27Tab{display:flex;align-items:center;justify-content:center;gap:4px;min-height:42px;border:1px solid #cdbd98;background:#fffdf3;color:#405a43;border-radius:9px;font-size:11px;white-space:normal}
+.qc27Tab.active{background:#426751;color:white}
+.qc27Intro{margin:8px 0;padding:10px;border-radius:10px;background:#eee7d0;border:1px solid #d4c29b}
+.qc27Intro b,.qc27Intro small{display:block}.qc27Intro b{font-size:16px}.qc27Intro small,.qc27Intro p{font-size:11px;color:#627261}.qc27Intro p{margin:5px 0 0}
+.qc27Cards{display:grid;gap:6px}.qc27Card{display:grid;grid-template-columns:58px minmax(0,1fr);gap:7px;align-items:center;padding:8px;border:1px solid #d4c29b;background:#fffdf4;border-radius:11px}
+.qc27Art{display:grid;place-items:center;height:59px;background:#eee9d5;border-radius:8px}.qc27Art svg,.qc27Art .t13Animal{width:48px;height:48px}
+.qc27Card b,.qc27Card small{display:block;overflow-wrap:anywhere}.qc27Card b{font-size:14px}.qc27Card small{font-size:11px;color:#637563;margin-top:3px}
+.qc27Actions{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}.qc27Card .qc27Actions{grid-column:1/-1;margin:0}.qc27Actions button,.qc27Pager button{min-height:40px;flex:1 1 auto;padding:5px 8px;white-space:normal}
+.qc27Pager{display:flex;align-items:center;gap:8px;margin:9px 0 2px}.qc27Pager b{font-size:12px;flex:none}
+.qc27Detail{display:grid;grid-template-columns:86px 1fr;align-items:center;gap:10px;padding:12px;background:#f3ead3;border-radius:12px}.qc27Detail svg{width:80px;height:80px}.qc27Detail h2{font-size:19px;margin:0}.qc27Detail p{font-size:13px}
+@media(min-width:620px){.qc27Cards{grid-template-columns:1fr 1fr}.qc27Tabs{grid-template-columns:repeat(5,minmax(0,1fr))}}
