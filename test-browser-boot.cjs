@@ -15,6 +15,20 @@ const fs=require('node:fs'),http=require('node:http'),assert=require('node:asser
   await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'domcontentloaded'});
   try{await page.waitForFunction(()=>window.qcReady===true,{timeout:15000})}catch(e){throw Error('Browser boot '+legacy+': '+JSON.stringify(await page.evaluate(()=>({phase:window.qcBootPhase,error:document.querySelector('#gameLoadError')?.textContent,who:document.querySelector('#who')?.textContent})))+' '+errors.join('; '))}
   assert(await page.$eval('#who',e=>e.textContent.length>0));assert(await page.$eval('#world',e=>e.width>0&&e.height>0));assert.equal(await page.$('#gameLoadError'),null);assert.deepEqual(errors,[]);
+  if(!legacy){
+   const ui=await page.evaluate(()=>{
+    const q=s=>document.querySelector(s),tap=s=>{const e=q(s);if(!e||e.disabled)throw Error('missing or disabled '+s);e.click()};
+    const comp=q('#lifeQuick [data-do="qc27Tab:comp"]'),pet=q('#lifeQuick [data-do="qc27Tab:pet"]');if(!comp||!pet||comp===pet)throw Error('independent companion and pet entries missing');
+    comp.click();const a=q('#heading').textContent,rows=q('.qc27Cards').children.length;
+    tap('[data-do="qc27Page:1"]');const next=q('.qc27Pager b').textContent;
+    tap('[data-do="qc27Tab:pet"]');const b=q('#heading').textContent;
+    tap('[data-do="qc27Tab:mount"]');const m=q('#heading').textContent;
+    tap('[data-do="qc27Tab:food"]');const food=q('#heading').textContent;
+    const first=q('.qc27Cards [data-do^="qc27Buy:food:"]');if(first&&!first.disabled){first.click();if(!q('.qc27Cards [data-do="qc27Use:food:0"]'))throw Error('purchase did not create usable item')}
+    const close=q('#modal [data-do="close"]');if(close)close.click();
+    return {a,b,m,food,rows,next};
+   });assert(ui.a.includes('人物伙伴')&&ui.b.includes('宠物图鉴')&&ui.m.includes('坐骑市场')&&ui.food.includes('美食'));assert.equal(ui.rows,10);assert(ui.next.includes('2 / 10'));console.log('Real browser: distinct companion/pet/mount/market entries, pagination and available purchase interaction passed');
+  }
   // Real browser geometry check using actual scene DOM and representative HUD content.
   if(!legacy){
    for(const [width,height] of [[320,568],[390,844],[844,390]]){
