@@ -42,3 +42,6 @@ atlas.json
 !package.json
 
 !src/compat24.js
+
+!src/party-mine25.js
+!src/pixel-mine25.css
