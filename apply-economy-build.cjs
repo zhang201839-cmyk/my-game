@@ -83,8 +83,8 @@ h=h.replace('const memory=new Int32Array','window.qcBootPhase="state";const memo
 h=h.replace('resize();hud();if(S.residence)','window.qcBootPhase="hud";resize();hud();if(S.residence)');
 h=h.replace(/Promise\.all\(\[art\.decode\(\),map\.decode\(\)\]\)\.then\(\(\)=>requestAnimationFrame\(frame\)\)\.catch\([^\n]+\);/,"Promise.all([window.qcAssetReady(art),window.qcAssetReady(map)]).then(()=>{window.qcBootPhase='first-frame';requestAnimationFrame(frame)}).catch(window.qcBootError);");
 h=h.replace('const quick=document.createElement','window.qcBootPhase="features";const quick=document.createElement');
-h=h.replace('if(menu===\'stage\')playSong(ms);',"if(menu==='stage')playSong(ms);if(window.qcInitialized&&!window.qcReady){window.qcReady=true;window.qcBootPhase='ready';const failure=document.getElementById('gameLoadError');if(failure)failure.remove()}");
-h=h.replace('frameFaultCount++;if(ms-frameFaultAt','if(!window.qcReady)window.qcBootError(e);frameFaultCount++;if(ms-frameFaultAt');
+h=h.replace('if(menu===\'stage\')playSong(ms);',"if(menu==='stage')playSong(ms);if(typeof window!=='undefined'&&window.qcInitialized&&!window.qcReady){window.qcReady=true;window.qcBootPhase='ready';const failure=document.getElementById('gameLoadError');if(failure)failure.remove()}");
+h=h.replace('frameFaultCount++;if(ms-frameFaultAt','if(typeof window!=='undefined'&&!window.qcReady)window.qcBootError(e);frameFaultCount++;if(ms-frameFaultAt');
 h=h.replace('zoneRecover();\nif(testMode)','window.qcBootPhase="finalize";zoneRecover();\nif(testMode)');
 require('./test-multiplayer.cjs');
 
