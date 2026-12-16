@@ -64,7 +64,7 @@ if(!h.includes(meetMineMarker))throw Error('Mine friend action missing');
 h=h.replace(meetMineMarker,()=>meetMineMarker+"if(cmd==='friends'){if(typeof mpOpenDialog==='function')mpOpenDialog();return}");
 const mp19css=fs.readFileSync('src/mp19.css','utf8'),mp19boot=fs.readFileSync('src/mp19-boot.js','utf8'),room19=fs.readFileSync('src/indoors.js','utf8');
 h=h.replace('rg.restore();rg.drawImage(r.front,0,0);',()=>room19.split('\n').find(l=>l.includes("mpDrawScene(rg,'room:'")).trim());
-h=h.replace("$('#roomNav').innerHTML=list.map",()=> "list.push(['p16Rooms','heart','好友']);$('#roomNav').innerHTML=list.map");
+// v28: keep the indoor seven-slot toolbar; social buttons have their own dock.
 h=h.replace('\nconst w17Regions=',()=>'\n'+mp19boot+'\nconst w17Regions=');h=h.replace('</style>',()=>mp19css+'\n</style>');
 
 // Server-verified login gate wraps the game script before any WASM/save initialization.
@@ -99,6 +99,17 @@ qc27Patch('pfLabel(g,prefs.name,px,py-48);','if(typeof qc27Ready!=="undefined"&&
 qc27Patch("if(typeof mpDrawScene==='function')mpDrawScene(c,'wild:'+w17.region,40);","if(typeof qc27Ready!=='undefined'&&qc27Ready)qc27Draw(c,w17.x,w17.y,w17.moving,w17.back);if(typeof mpDrawScene==='function')mpDrawScene(c,'wild:'+w17.region,40);");
 qc27Patch("txt(prefs.name,aw.x,aw.y-53,'#fff1cf',10);","if(typeof qc27Ready!=='undefined'&&qc27Ready)qc27Draw(ac,aw.x,aw.y,aw.walk,aw.back);txt(prefs.name,aw.x,aw.y-53,'#fff1cf',10);");
 qc27Patch('\nif(testMode)','\n'+qc27Source+'\nif(testMode)');
+// v28: separate social controls after all gameplay feature wrappers are installed.
+const social28=fs.readFileSync('src/social28.js','utf8'),social28css=fs.readFileSync('src/social28.css','utf8');
+qc27Patch('\nif(testMode)','\n'+social28+'\nif(testMode)');
+h=h.replace('</style>',()=>social28css+'\n</style>');
+qc27Patch("const chat=mp.messages.map(m=>","const chat=mp.messages.filter(m=>mpEl('mpScope').value==='party'?!!m.party:!m.party).map(m=>");
+qc27Patch("if(mpEl('mpChat').innerHTML!==chat){mpEl('mpChat').innerHTML=chat;mpEl('mpChat').scrollTop=mpEl('mpChat').scrollHeight}","if(mpEl('mpChat').innerHTML!==chat){const box=mpEl('mpChat'),atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<48;box.innerHTML=chat;if(atBottom)box.scrollTop=box.scrollHeight}");
+qc27Patch("if(cmd==='friends'){if(typeof mpOpenDialog==='function')mpOpenDialog();return}","if(cmd==='friends'){if(typeof mpOpenDialog==='function')mpOpenDialog('friends');return}");
+qc27Patch("if(op==='chat'){mpOpenDialog();return}","if(op==='chat'){mpOpenDialog('chat');return}");
+h=h.replace('全服居民、聊天、组队邀请','在线居民、联机状态、组队邀请').replace('打开好友面板','打开设置中的联机小镇').replace('打开居民面板','打开设置中的联机小镇');
+require('./test-social28.cjs');
+
 require('./test-multiplayer.cjs');
 
 for(const m of h.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
