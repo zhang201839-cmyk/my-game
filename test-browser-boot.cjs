@@ -4,7 +4,7 @@ const fs=require('node:fs'),http=require('node:http'),assert=require('node:asser
 (async()=>{
  const html=fs.readFileSync('public/index.html');
  const account={user:'boot_test',id:'a'.repeat(32),season:'s23',save:null,rev:0};
- const server=http.createServer((req,res)=>{if(req.url.startsWith('/api/')){res.setHeader('Content-Type','application/json');res.end(JSON.stringify(req.url.startsWith('/api/account')?account:{mode:'shared',self:{id:'a'.repeat(32),name:'测试',scene:'town'},players:[],messages:[]}))}else{res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html)}});
+ const server=http.createServer((req,res)=>{if(req.url.startsWith('/api/')){res.setHeader('Content-Type','application/json');res.end(JSON.stringify(req.url.startsWith('/api/account')?account:req.url.startsWith('/api/social')?{friends:[],incoming:[],outgoing:[]}:{mode:'shared',self:{id:'a'.repeat(32),name:'测试',scene:'town'},players:[],messages:[]}))}else{res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html)}});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
  try{
  browser=await puppeteer.launch({args:chromium.args,executablePath:await chromium.executablePath(),headless:true});
@@ -16,6 +16,18 @@ const fs=require('node:fs'),http=require('node:http'),assert=require('node:asser
   try{await page.waitForFunction(()=>window.qcReady===true,{timeout:15000})}catch(e){throw Error('Browser boot '+legacy+': '+JSON.stringify(await page.evaluate(()=>({phase:window.qcBootPhase,error:document.querySelector('#gameLoadError')?.textContent,who:document.querySelector('#who')?.textContent})))+' '+errors.join('; '))}
   assert(await page.$eval('#who',e=>e.textContent.length>0));assert(await page.$eval('#world',e=>e.width>0&&e.height>0));assert.equal(await page.$('#gameLoadError'),null);assert.deepEqual(errors,[]);
   if(!legacy){
+   for(const [width,height] of [[390,844],[320,568],[667,375]]){
+    await page.setViewport({width,height,deviceScaleFactor:2,isMobile:true,hasTouch:true});
+    const issues=await page.evaluate(()=>{
+     const q=s=>document.querySelector(s),err=[];
+     const check=(name,mode)=>{const p=q('#mpPanel'),r=p.getBoundingClientRect();if(p.dataset.socialMode!==mode||r.width<=0||r.height<=0||r.left<0||r.top<0||r.right>innerWidth+1||r.bottom>innerHeight+1||p.scrollWidth>p.clientWidth+2)err.push(name+' '+JSON.stringify(r));};
+     q('[data-social-open="chat"]').click();check('chat','chat');if(!q('#mpForm').getClientRects().length||q('#mpPlayers').getClientRects().length)err.push('chat visibility');q('#mpClose').click();
+     q('[data-social-open="friends"]').click();check('friends','friends');if(!q('#socialPane28').getClientRects().length||q('#mpForm').getClientRects().length)err.push('friend visibility');q('[data-social-tab="search"]').click();if(!q('#socialSearch28').getClientRects().length)err.push('search visibility');q('#mpClose').click();
+     return err;
+    });assert.deepEqual(issues,[],'social safe viewport '+width+'x'+height+' '+JSON.stringify(issues));
+   }
+   await page.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});
+   console.log('Social28: world chat and friend dialog separate and within portrait/landscape viewports');
    const ui=await page.evaluate(()=>{
     const q=s=>document.querySelector(s),tap=s=>{const e=q(s);if(!e||e.disabled)throw Error('missing or disabled '+s);e.click()};
     const comp=q('#lifeQuick [data-do="qc27Tab:comp"]'),pet=q('#lifeQuick [data-do="qc27Tab:pet"]');if(!comp||!pet||comp===pet)throw Error('independent companion and pet entries missing');
