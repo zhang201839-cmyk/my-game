@@ -80,4 +80,4 @@ require('./test-multiplayer.cjs');
 
 for(const m of h.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
 if(!h.includes('arPixelLand')||!h.includes('ftAdvance')||!h.includes('立即出招')||h.includes('确定当前单位'))throw Error('Interaction patch not applied');
-fs.writeFileSync(file,h);require('./test-movement.cjs');require('./test-town13.cjs');require('./test-town14.cjs');require('./test-quest15.cjs');require('./test-p16.cjs');require('./test-world17.cjs');require('./test-exploration-entry.cjs');require('./test-mp19.cjs');require('./test-party21.cjs');require('./test-auth22.cjs');console.log('Game scripts parsed; pixel arena, direct farm and mine interaction applied');
+fs.writeFileSync(file,h);require('./test-movement.cjs');require('./test-town13.cjs');require('./test-town14.cjs');require('./test-quest15.cjs');require('./test-p16.cjs');require('./test-world17.cjs');require('./test-exploration-entry.cjs');require('./test-mp19.cjs');require('./test-party21.cjs');require('./test-auth22.cjs');require('./test-account-api.cjs');console.log('Game scripts parsed; pixel arena, direct farm and mine interaction applied');

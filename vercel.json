@@ -18,5 +18,13 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/account.js": {
+      "regions": [
+        "iad1"
+      ],
+      "maxDuration": 30
+    }
+  }
 }
