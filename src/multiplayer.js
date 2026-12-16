@@ -32,9 +32,9 @@ async function mpRequest(op,extra={}){
   const seen=new Set();
   for(const p of data.players||[]){seen.add(p.id);const prev=mp.remotes.get(p.id);mp.remotes.set(p.id,{...p,tx:p.x,ty:p.y,x:prev?.scene===p.scene?prev.x:p.x,y:prev?.scene===p.scene?prev.y:p.y})}
   for(const id of mp.remotes.keys())if(!seen.has(id))mp.remotes.delete(id);
-  mp21Follow();if(mp.activity?.kind==='sleep'&&mp.activity.done)mp21Sleep(mp.activity);if(op==='meet'&&data.meet){try{return mpMeet(data.meet)}catch(e){console.error('Rendezvous',e);toast('暂时无法进入好友场景');return false}}return !((op==='chat'||op==='meet')&&data.notice)
+  if(mp.activity?.kind==='mine'&&!mp.activity.done&&mp.activity.id!==oldActivity?.id)pm25Enter();mp21Follow();if(mp.activity?.kind==='sleep'&&mp.activity.done)mp21Sleep(mp.activity);if(op==='meet'&&data.meet){try{return mpMeet(data.meet)}catch(e){console.error('Rendezvous',e);toast('暂时无法进入好友场景');return false}}return !((op==='chat'||op==='meet')&&data.notice)
  }catch{if(gen===mp.gen){mp.connected=false;mp.retries++;mp.lastError='网络中断 · 自动重连中'}return false}
- finally{if(gen===mp.gen){mp.busy=false;mpPaint();if(mp.active){const next=mp.queue.shift();if(next&&mp.connected)mpRequest(next.op,next.extra).then(next.resolve);else{if(next)next.resolve(false);mp.timer=setTimeout(()=>mpRequest(mp.connected?'sync':'join'),mp.connected?(mp.lastError?3000:(mp.open||mpSnapshot().move?1500:4000)):Math.min(15000,800*2**Math.min(mp.retries,5)))}}else for(const q of mp.queue.splice(0))q.resolve(false)}}
+ finally{if(gen===mp.gen){mp.busy=false;mpPaint();if(mp.active){const next=mp.queue.shift();if(next&&mp.connected)mpRequest(next.op,next.extra).then(next.resolve);else{if(next)next.resolve(false);mp.timer=setTimeout(()=>mpRequest(mp.connected?'sync':'join'),mp.connected?(mp.lastError?3000:(mp.open||mpSnapshot().move||(typeof pm25!=='undefined'&&pm25.open)?1500:4000)):Math.min(15000,800*2**Math.min(mp.retries,5)))}}else for(const q of mp.queue.splice(0))q.resolve(false)}}
 }
 mpEl('mpToggle').onclick=()=>{mp.open=!mp.open;mpEl('mpPanel').hidden=!mp.open;mpPaint()};
 mpEl('mpClose').onclick=()=>{mp.open=false;mpEl('mpPanel').hidden=true};
@@ -63,6 +63,7 @@ const mpRooms={dine:'site:dine',goods:'site:goods',hotel:'site:hotel',clinic:'si
 const mpRoomNames={dine:'餐厅',goods:'百货',hotel:'酒店大堂',clinic:'诊所',bank:'银行',adopt:'宠物商店',vet:'宠物医院',market:'市场',mill:'磨坊',ranch:'牧场',dealer:'车行',garage:'车库',fish:'钓鱼区',karaoke:'KTV',office:'镇公所',police:'警局'};
 function mpSceneName(s){if(s==='town')return '晴川镇';if(s==='farm')return '河湾农场';if(s?.startsWith('wild:'))return w17Regions[Number(s.slice(5))]?.[0]||'野外';if(s?.startsWith('room:'))return mpRoomNames[s.slice(5)]||'室内';return '独立副本／私人场景'}
 function mpSnapshot(){
+ if(typeof pm25!=='undefined'&&pm25.open)return {scene:'busy',x:0,y:0};
  if(S.crime||motor||zoneSession||aw||!arLayer.hidden||advState().run||advState().arena)return {scene:'busy',x:0,y:0};
  if(typeof w17!=='undefined'&&w17)return {scene:'wild:'+w17.region,x:w17.x,y:w17.y,back:w17.back,move:w17.moving};
  if(!pfLayer.hidden)return {scene:'farm',x:pfHero.x,y:pfHero.y,move:!!pfTarget,back:pfFacing<0};
@@ -117,7 +118,7 @@ function mp21Paint(){
  if(a){if(a.id!==mp21ActivityId){mp21ActivityId=a.id;mp21Target=0}
   h+='<div class="p21Section p21Activity"><b>'+({sleep:'全队休息',mine:'共享矿洞',pvp:'真人 2V2'}[a.kind])+'</b>';
   if(a.kind==='sleep'){h+='<p>'+a.ids.map(id=>mpEsc(a.names[id])+': '+(a.ready.includes(id)?'已准备':'未准备')).join(' · ')+'</p>';if(a.done)h+=mp21Button('sleepApply','一起睡到明天',mp21Slept(a.id));else h+=mp21Button('sleepReady','准备休息',a.ready.includes(a.me))}
-  if(a.kind==='mine'){const p=a.positions[a.me];h+='<p>'+mpEsc(a.log)+'</p><div class="p21Mine">';for(let y=0;y<6;y++)for(let x=0;x<8;x++){const n=a.nodes.find(n=>n.x===x&&n.y===y&&n.hp),ids=a.ids.filter(id=>a.positions[id].x===x&&a.positions[id].y===y),adj=Math.abs(p.x-x)+Math.abs(p.y-y)===1;h+='<button type="button" class="'+(n?'rock':ids.length?'person':'path')+'" data-p21="'+(n?'mineHit:'+n.id:'mineMove:'+x+':'+y)+'" '+(!adj||a.done?'disabled':'')+' title="'+mpEsc(n?n.name:ids.map(id=>a.names[id]).join('、')||'空地')+'">'+(n?'◆<small>'+n.hp+'/'+n.max+'</small>':ids.length?mpEsc(ids.includes(a.me)?'我':a.names[ids[0]].slice(0,2)):'·')+'</button>'}h+='</div><p>'+a.ids.map(id=>mpEsc(a.names[id])+' '+a.score[id]+' 分').join(' · ')+'</p><small>矿石耐久全队共享。当前积分仅用于本局，不兑换金币或装备。</small>';if(!a.done)h+=mp21Button('mineLeave','结束组队采矿')}
+  if(a.kind==='mine'){h+='<p>'+mpEsc(a.log)+'</p><p>全队共享同一矿洞场景，点击地面行走、点击岩石采集。</p><div class="p21Actions">'+mp21Button('mineEnter','进入像素矿洞',a.done)+mp21Button('mineLeave','结束组队采矿',a.done)+'</div><small>矿石由服务器同步，本局积分暂不兑换金币。</small>'}
   if(a.kind==='pvp'){const side=a.teams.findIndex(t=>t.includes(a.me)),i=a.teams[side].indexOf(a.me),unit=a.team.sides[side][i],submitted=a.submitted.includes(a.me);h+='<p>第 '+a.team.round+' 回合 · '+(a.done?(a.team.winner===-1?'平局':a.team.winner===side?'我方获胜':'对方获胜'):'双方真人主动提交，超时不代打')+'</p><div class="p21Teams">'+a.team.sides.map((t,s)=>'<div>'+t.map((v,j)=>'<div><b>'+mpEsc(v.name)+'</b><small> HP '+v.u.hp+'/'+v.p.b.hp+' · MP '+v.u.mp+'</small>'+(s!==side?mp21Button('target:'+j,mp21Target===j?'已选目标':'选择目标',a.done||!v.u.hp):'')+'</div>').join('')+'</div>').join('')+'</div>';if(!a.done){h+='<p>已提交 '+a.submitted.length+'/4</p><div class="p21Actions">'+mp21Button('turn:attack','攻击',submitted||!unit.u.hp)+mp21Button('turn:guard','防御',submitted||!unit.u.hp)+unit.p.slots.map((id,j)=>mp21Button('turn:skill:'+j,Q.skills[id][0],submitted||!unit.u.hp||unit.u.mp<Q.skills[id][1]||!!unit.u.cd[j])).join('')+'</div>'+mp21Button('pvpLeave','认输')}h+='<small>公平练习，无资产转移，无机器人补位。</small>'}
   if(a.done)h+=mp21Button('partyClose','关闭活动');h+='</div>'
  }
@@ -126,6 +127,7 @@ function mp21Paint(){
 function mp21Slept(id){try{return JSON.parse(localStorage.getItem(account.key+'.partySleep')||'[]').includes(id)}catch{return false}}
 mpRoot.addEventListener('click',e=>{
  const btn=e.target.closest('[data-p21]');if(!btn||btn.disabled)return;const [op,x,y]=btn.dataset.p21.split(':'),a=mp.activity;
+ if(op==='mineEnter'){pm25Enter();return}
  if(op==='ready'){mp.pvpReady=!mp.pvpReady;mpRequest('sync');return}
  if(op==='target'){mp21Target=Number(x);mp21Paint();return}
  if(op==='follow'){mpRequest('follow',{target:x||null}).then(ok=>{if(ok&&mp.self?.follow)mpCloseDialog()});return}
@@ -133,7 +135,8 @@ mpRoot.addEventListener('click',e=>{
  if(op==='mineMove'||op==='mineHit'){if(a)mpRequest(op,op==='mineMove'?{activity:a.id,x:Number(x),y:Number(y)}:{activity:a.id,node:Number(x)});return}
  if(op==='turn'){if(a)mpRequest('pvpTurn',{activity:a.id,round:a.team.round,action:x,slot:Number(y),target:mp21Target});return}
  if(op==='partyPvp'){mpRequest(op,{target:x});return}
- if(['partySleep','sleepReady','partyMine','mineLeave','pvpLeave','partyClose'].includes(op))mpRequest(op)
+ if(op==='partyMine'){mpRequest(op).then(ok=>{if(ok)pm25Enter()});return}
+ if(['partySleep','sleepReady','mineLeave','pvpLeave','partyClose'].includes(op))mpRequest(op)
 });
 
 function mp21Sleep(a){
