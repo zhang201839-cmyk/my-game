@@ -50,7 +50,7 @@ const fs=require('node:fs'),http=require('node:http'),assert=require('node:asser
      const wild=$('world17'),tools=$('w17Tools'),oldTools=tools.innerHTML;
      run(wild,['.w17Head','.w17Map26','w17Canvas','w17Tip','.w17Foot'],()=>{$('w17Title').textContent='青岚森林';$('w17Info').textContent='Lv.5 · 第1天 09:35';$('w17Mini').textContent='区域1/24 · 松林与野果';$('w17Tip').textContent='点击资源开始采集';tools.innerHTML=Array(7).fill('<button>工具</button>').join('');$('w17Status').textContent='体力100/100 · 采集0/45'});
      tools.innerHTML=oldTools;
-     run($('pm25Layer'),['.pm25Hud','pm25Members','pm25Canvas','pm25Log','.pm25Dock'],()=>{$('pm25Members').innerHTML='<span>玩家甲 · 你 · 0分</span><span>玩家乙 · 在线 · 0分</span><span>玩家丙 · 在线 · 0分</span><span>玩家丁 · 在线 · 0分</span>';$('pm25Log').textContent='点击岩石开采'});
+     run($('pm25Layer'),['.pm25Hud','pm25Members','pm25Canvas','pm25Log','.pm25Dock'],()=>{$('pm25Members').innerHTML=Array.from({length:8},(_,i)=>'<span>玩家'+(i+1)+' · '+(i===0?'你':'在线')+' · 0分</span>').join('');$('pm25Log').textContent='点击岩石开采'});
      return issues;
     });assert.deepEqual(report,[],'UI safe layout '+width+'x'+height+' '+JSON.stringify(report));
    }
