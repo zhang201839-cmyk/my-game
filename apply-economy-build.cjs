@@ -90,6 +90,15 @@ h=h.replace('zoneRecover();\nif(testMode)','window.qcBootPhase="finalize";\nzone
 const pm25js=fs.readFileSync('src/party-mine25.js','utf8'),pm25css=fs.readFileSync('src/pixel-mine25.css','utf8');
 const pm25anchor='\nzoneRecover();\nif(testMode)';if(!h.includes(pm25anchor))throw Error('Party mine startup anchor missing');
 h=h.replace(pm25anchor,()=> '\nzoneRecover();\n'+pm25js+'\nif(testMode)');h=h.replace('</style>',()=>pm25css+'\n</style>');
+// v27: preserve expansion inventory and hook actual combat and scene rendering.
+const qc27Source=fs.readFileSync('src/catalog27.js','utf8');
+function qc27Patch(old,next){if(!h.includes(old))throw Error('Catalog integration missing: '+old);h=h.replace(old,()=>next)}
+qc27Patch('x.story=storyNormalize(v.story);','x.story=storyNormalize(v.story);x.catalog27=v.catalog27;');
+qc27Patch('const stats=a=>Q.stats(a,petAtk(a),petMagic(a));','const stats=a=>qc27Bonus(Q.stats(a,petAtk(a),petMagic(a)));');
+qc27Patch('pfLabel(g,prefs.name,px,py-48);','if(typeof qc27Ready!=="undefined"&&qc27Ready)qc27Draw(g,px,py,!!pfTarget,false);pfLabel(g,prefs.name,px,py-48);');
+qc27Patch("if(typeof mpDrawScene==='function')mpDrawScene(c,'wild:'+w17.region,40);","if(typeof qc27Ready!=='undefined'&&qc27Ready)qc27Draw(c,w17.x,w17.y,w17.moving,w17.back);if(typeof mpDrawScene==='function')mpDrawScene(c,'wild:'+w17.region,40);");
+qc27Patch("txt(prefs.name,aw.x,aw.y-53,'#fff1cf',10);","if(typeof qc27Ready!=='undefined'&&qc27Ready)qc27Draw(ac,aw.x,aw.y,aw.walk,aw.back);txt(prefs.name,aw.x,aw.y-53,'#fff1cf',10);");
+qc27Patch('\nif(testMode)','\n'+qc27Source+'\nif(testMode)');
 require('./test-multiplayer.cjs');
 
 for(const m of h.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
