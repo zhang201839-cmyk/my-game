@@ -49,3 +49,65 @@ body.mpDialogOpen #mpPanel{border-radius:22px!important;background:#fff9eaf5!imp
 #adventureWorld[data-mode=mine] #awHint{top:118px;bottom:auto;max-width:55%;background:#fff9e8e8!important;color:#354b3e!important;border-radius:9px}
 @media(min-width:480px){#world17 #w17Mini{top:67px}#world17 #w17Radar{top:94px}}
 @media(max-height:520px) and (min-width:600px){#world17 .w17Foot{left:auto;width:235px}#world17 #w17Tip{bottom:12px;left:12px;transform:none;max-width:50%}#world17 #w17Radar{top:75px}#world17 #w17Mini{top:50px}}
+
+/* v26: separate actual playable viewport from measured UI, no modal window border. */
+#qcCloud26{position:fixed!important;inset:auto 0 0!important;width:100%;height:calc(22px + env(safe-area-inset-bottom));box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:0 8px env(safe-area-inset-bottom)!important;border-radius:0!important;background:#263d35!important;z-index:20000!important;font-size:11px!important}
+body.qcLocked #qcCloud26{display:none!important}
+#world17,#adventureWorld,#pm25Layer,#pixelFarm,#arenaFull{bottom:calc(22px + env(safe-area-inset-bottom))!important}
+#awMap26,#pm25Map26{width:54px;height:44px;flex:0 0 54px;border:1px solid #b6aa88;border-radius:8px;image-rendering:pixelated;background:#263a40}
+#adventureWorld:not([data-mode=mine]) #awMap26{display:none}
+#adventureWorld[data-mode=mine]:not([hidden]),#world17:not([hidden]),#pm25Layer:not([hidden]){display:flex!important;flex-direction:column!important;gap:4px!important;box-sizing:border-box;padding:5px 6px 4px!important;overflow:hidden!important}
+#adventureWorld[data-mode=mine] .awHead,#adventureWorld[data-mode=mine] #awVitals,#adventureWorld[data-mode=mine] .awFoot,#adventureWorld[data-mode=mine] #awLog,#world17 .w17Head,#world17 .w17Foot,.pm25Hud,#pm25Members,#pm25Log,.pm25Dock{position:relative!important;inset:auto!important;transform:none!important;flex:none!important;width:auto!important;max-height:none!important;margin:0!important;box-sizing:border-box}
+#adventureWorld[data-mode=mine] .awHead{min-height:0;gap:5px;padding:4px 7px!important;display:flex;align-items:center}
+#adventureWorld[data-mode=mine] #awTitle{flex:1;min-width:0}
+#adventureWorld[data-mode=mine] #awTitle strong{font-size:14px;letter-spacing:0}
+#adventureWorld[data-mode=mine] #awTitle small{font-size:10px}
+#adventureWorld[data-mode=mine] .awHead button{min-height:40px!important;min-width:42px}
+#adventureWorld[data-mode=mine] #awVitals{padding:4px 7px!important;gap:6px}
+#adventureWorld[data-mode=mine] .awStage,#world17 .w17Stage{position:relative!important;inset:auto!important;flex:1 1 0!important;min-height:0!important;display:flex;flex-direction:column;width:100%;height:auto!important;border:0!important;border-radius:0!important;overflow:hidden}
+#w17Canvas,#adventureWorld[data-mode=mine] #awCanvas{position:relative!important;inset:auto!important;flex:1 1 0!important;min-height:0!important;height:0!important;width:100%!important;object-fit:fill!important}
+#adventureWorld[data-mode=mine] #awHint,#world17 #w17Tip{position:relative!important;inset:auto!important;transform:none!important;width:auto!important;max-width:none!important;flex:none;padding:4px 7px!important;margin:2px 0 0;text-align:center;line-height:1.25;font-size:11px}
+#adventureWorld[data-mode=mine] #awLog{height:auto!important;min-height:19px;max-height:34px!important;overflow:auto;display:block!important;padding:3px 6px!important;white-space:normal}
+#adventureWorld[data-mode=mine] .awFoot{padding:4px!important}
+#adventureWorld[data-mode=mine] #awActions{max-height:29vh!important;overflow-y:auto!important}
+#adventureWorld[data-mode=mine] #awActions button{min-height:36px!important;white-space:normal}
+#world17 .w17Head{display:flex;flex-wrap:wrap;gap:4px;pointer-events:auto}
+#world17 .w17Head>div{flex:1 1 100px}
+#world17 .w17Head button{min-height:38px!important;padding:4px 6px!important}
+.w17Map26{display:flex;align-items:center;gap:5px;justify-content:space-between;background:#fff9eae8;padding:3px 6px;border-radius:10px;flex:none}
+#world17 #w17Mini,#world17 #w17Radar{position:relative!important;inset:auto!important;transform:none!important;margin:0;max-width:none}
+#world17 #w17Mini{flex:1;border:0;background:none;font-size:11px}
+#world17 #w17Radar{width:64px;height:43px;flex:none}
+#world17 .w17Foot{padding:4px!important}
+#world17 #w17Tools{grid-template-columns:repeat(7,minmax(0,1fr))}
+#world17 #w17Tools button{min-height:40px!important;white-space:normal}
+#world17 #w17Status{font-size:10px}
+#pm25Canvas{position:relative!important;inset:auto!important;order:3;flex:1 1 0;min-height:0;height:0;width:100%;display:block}
+.pm25Hud{order:1}.pm25Hud button{min-height:40px;padding:5px 8px}.pm25Pill{padding:5px 7px}
+#pm25Members{order:2;display:flex;flex-wrap:wrap;gap:3px;pointer-events:none}
+#pm25Members span{padding:3px 5px;max-width:100%;overflow-wrap:anywhere}
+#pm25Log{order:4;max-height:42px!important;overflow:auto;padding:4px 6px}
+.pm25Dock{order:5}.pm25Dock button{min-height:42px}
+#pixelFarm #pfCanvas{top:calc(var(--pfTop) + 4px)!important;bottom:calc(var(--pfDock) + 12px)!important;height:calc(100% - var(--pfTop) - var(--pfDock) - 16px)!important}
+#pixelFarm #pfMapNote{top:auto!important;bottom:calc(var(--pfDock) + 10px)!important;max-width:90%;white-space:normal;text-align:center;display:none}
+#pixelFarm #pfToolbar{bottom:5px!important}
+#pixelFarm #pfPrompt{bottom:calc(var(--pfDock) + 10px)!important}
+#tools{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 22px)!important}
+#lifeQuick{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 91px)!important;overflow-x:auto;scrollbar-width:none}
+#lifeQuick button{flex:none}
+#arenaFull .arDock{max-height:42%;overflow-y:auto;overscroll-behavior:contain}
+#arenaFull .arBanner,#arenaFull .arBattleLog{max-width:90%;pointer-events:none}
+body.mpDialogOpen #mpPanel{max-height:calc(100dvh - 50px - env(safe-area-inset-bottom))!important}
+@media(max-height:520px) and (min-width:600px){
+ #adventureWorld[data-mode=mine]:not([hidden]),#world17:not([hidden]),#pm25Layer:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr) minmax(190px,31%);grid-template-rows:auto minmax(0,1fr) auto;align-items:stretch}
+ #adventureWorld[data-mode=mine] .awHead,#world17 .w17Head,.pm25Hud{grid-column:1;grid-row:1}
+ #adventureWorld[data-mode=mine] #awVitals,#world17 .w17Map26,#pm25Members{grid-column:2;grid-row:1}
+ #adventureWorld[data-mode=mine] .awStage,#world17 .w17Stage,#pm25Canvas{grid-column:1;grid-row:2;height:100%!important;min-height:0}
+ #adventureWorld[data-mode=mine] .awFoot,#world17 .w17Foot,.pm25Dock{grid-column:2;grid-row:2/4;overflow:auto!important;align-self:stretch;align-content:start}
+ #adventureWorld[data-mode=mine] #awActions{max-height:none!important}
+ #adventureWorld[data-mode=mine] #awLog,#pm25Log{grid-column:1;grid-row:3}
+ #world17 #w17Tools,.pm25Dock{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #arenaFull .arDock{max-height:100%;overflow-y:auto}
+ #lifeQuick{bottom:calc(max(5px,env(safe-area-inset-bottom)) + 77px)!important}
+}
+@media(max-width:360px){#awMap26,#pm25Map26{width:45px;flex-basis:45px}#world17 .w17Head button{font-size:10px!important}#adventureWorld[data-mode=mine] #awActions button{font-size:10px!important}}
