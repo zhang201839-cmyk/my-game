@@ -215,7 +215,7 @@ qc27Patch("boss[0]+' · '+boss[1]+' 生命'","boss[0]+' · 强化首领'");
  const assert=require('node:assert/strict');
  for(const enabled of [false,true]){
   const mem=[42];const sandbox={account:{unlimitedGold:enabled},S:{get money(){return mem[0]}},memory:mem,testMoneyOffset:0,testGold:100000000};
-  vm.runInNewContext(runtime+';testBalance();',sandbox);assert.equal(mem[0],enabled?100000000:42);
+  vm.runInNewContext(runtime+'\n;testBalance();',sandbox);assert.equal(mem[0],enabled?100000000:42);
   mem[0]=2;vm.runInNewContext('testBalance()',sandbox);assert.equal(mem[0],enabled?100000000:2);
  }
  console.log('Account-specific gold replenishment: entitled and ordinary account checks passed');
