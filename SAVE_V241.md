@@ -1,0 +1,3 @@
+# Server save v24.0.1
+
+Append-only private revision objects replace in-place progress overwrites. The prior saved revision and account credentials are preserved. Repeated delivery of an already confirmed snapshot is idempotent. Conflicts are rejected. The actual production health probe uses the same save/read code on a synthetic account with a realistic snapshot, two revisions, duplicate delivery and conflicting writes. No player save is deleted. Existing v24 clients can keep retrying their pending save without refreshing. New clients provide explicit save and save-and-exit controls. Local persistent game saves remain disabled. Revision history currently grows with writes; monitor storage usage and add a retention policy after confirming the new backend is stable.

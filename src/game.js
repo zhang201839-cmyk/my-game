@@ -541,10 +541,10 @@ function page(which,idx=0){
       title='第 '+S.day+' 天 · 早安';mark=C.weather(S.day)?'rain':'sun';
       html=dialog((C.weather(S.day)?'今早下起了小雨，菜园已经浇好水了。':'阳光照进窗户，新的一天开始了。')+'有 '+S.plots.filter(v=>v&&v<10).length+' 块菜地可以收获。')+row('gold','休息收入 0 金币','营业、任务、主动收租才有收入')+delivery()+strip(btn('close','开始新的一天','good'),btn('farm','去菜园'));break;
     case 'settings':
-      title='游戏设置 · v10.0.0';mark='gear';
+      title='游戏设置 · v24.0.1';mark='gear';
       html=strip('<input id="nickname" aria-label="昵称" maxlength="5" value="'+prefs.name+'">',btn('rename','改名'),btn('sound',prefs.sound?'音乐开':'音乐关'));
       html+=hint('正式服已关闭无限金币测试。旧测试存档将在启动时恢复。');
-      html+='<h3>存档</h3>'+hint(saved?'进度自动保存在当前浏览器。更换设备或移动文件前请先导出存档。':'浏览器未能保存进度，请导出存档。')+strip(btn('export','导出存档','good'),btn('accountLogout','退出账号'));
+      html+='<h3>云端存档</h3>'+hint('游戏进度仅保存在服务器。请确认云端已保存再退出。')+strip(btn('accountSave','立即保存','good'),btn('accountLogout','保存并退出'));
       html+='<h3>晴川小镇 · 操作说明</h3>'+hint('左右拖动可浏览全境，点地面行走，点建筑和人物互动。按 M 打开地图，空格定位角色。室内点击闪光的家具，或从房间切换位置。开车时长按左右箭头行驶，按 P 停车。可用 WASD 或方向键移动，数字 1–7 打开工具，Esc 关闭。时间随行动推进，晚上 23:00 后请休息。')+strip(btn('travel','地图直达'),btn('hall','打工赚钱'),btn('fullscreen','切换全屏'));break;
     case 'reset':case 'confirmLoad':
       title='替换存档？';mark='gear';back='settings';

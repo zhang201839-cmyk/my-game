@@ -42,7 +42,7 @@
       "regions": [
         "iad1"
       ],
-      "maxDuration": 30
+      "maxDuration": 60
     },
     "api/world.js": {
       "regions": [
@@ -50,5 +50,8 @@
       ],
       "maxDuration": 30
     }
-  }
+  },
+  "regions": [
+    "iad1"
+  ]
 }

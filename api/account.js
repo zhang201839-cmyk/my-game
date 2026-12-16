@@ -8,7 +8,7 @@ module.exports=async(req,res)=>{
  let stage='request';
  try{
   if(req.method==='GET'){
-   if(req.query?.health==='1'){stage='health';await A.health();return res.status(200).json({ready:true,storage:'create-read-update',season:A.SEASON,version:'23.0.2'})}
+   if(req.query?.health==='1'){stage='health';await A.health();return res.status(200).json({ready:true,storage:'revision-journal',season:A.SEASON,version:'24.0.1',checks:['game-save-create','game-save-reload','game-save-update','duplicate-retry','conflict']})}
    const s=A.session(req);if(!s)return bad(res,401,'login');stage='session-read';const v=await A.current(s.user);if(!v||v.record.id!==s.id)return bad(res,401,'login');return res.status(200).json(profile(s.user,v.record))
   }
   if(req.method!=='POST'||!A.originOK(req))return bad(res,403,'origin');
@@ -29,11 +29,11 @@ module.exports=async(req,res)=>{
    stage='login-season';const v=await A.current(user,old);if(!v||v.record.id!==old.record.id)return bad(res,401,'credentials');A.cookie(res,A.issue(user,v.record.id));return res.status(200).json({ok:true,...profile(user,v.record)})
   }
   if(b.op==='save'){
-   const s=A.session(req);if(!s)return bad(res,401,'login');if(!A.validSave(b.save)||!Number.isInteger(b.rev))return bad(res,400,'save');
-   stage='save-read';const v=await A.current(s.user);if(!v||v.record.id!==s.id)return bad(res,401,'login');if(v.record.rev!==b.rev)return bad(res,409,'conflict');
+   const s=A.session(req);if(!s)return bad(res,401,'login');if(!A.validSave(b.save)||!Number.isSafeInteger(b.rev)||b.rev<0||b.rev>=Number.MAX_SAFE_INTEGER)return bad(res,400,'save');
+   stage='save-read';const v=await A.current(s.user);if(!v||v.record.id!==s.id)return bad(res,401,'login');if(v.record.rev!==b.rev){if(v.record.rev===b.rev+1&&A.sameSave(v.record.save,b.save))return res.status(200).json({rev:v.record.rev});return bad(res,409,'conflict')}
    stage='save-write';try{await A.writeProgress(s.id,b.save,b.rev+1,v.etag)}catch(e){if(e.name==='BlobPreconditionFailedError')return bad(res,409,'conflict');throw e}
    return res.status(200).json({rev:b.rev+1})
   }
   return bad(res,400,'input')
- }catch(e){console.error('Account storage error',stage,e.name,String(e.cause?.code||e.code||'').replace(/[^A-Z0-9_]/gi,'').slice(0,40));return bad(res,503,'storage')}
+ }catch(e){console.error('Account storage error',stage,e.name,String(e.cause?.code||e.code||'').replace(/[^A-Z0-9_]/gi,'').slice(0,40),({ 'Save read-back mismatch':'read-back','Invalid storage response':'invalid-response','Invalid storage record':'invalid-record','First game save probe failed':'probe-first','Second game save probe failed':'probe-second','Conflict probe failed':'probe-conflict'})[e.message]||(/rate limit|too many/i.test(e.message||'')?'rate-limit':/permission|forbidden|access denied/i.test(e.message||'')?'access-denied':/timeout|timed out/i.test(e.message||'')?'timeout':'other'));return bad(res,503,'storage')}
 };
