@@ -136,3 +136,13 @@ body.mpDialogOpen #mpPanel{max-height:calc(100dvh - 50px - env(safe-area-inset-b
 .qc27Pager{display:flex;align-items:center;gap:8px;margin:9px 0 2px}.qc27Pager b{font-size:12px;flex:none}
 .qc27Detail{display:grid;grid-template-columns:86px 1fr;align-items:center;gap:10px;padding:12px;background:#f3ead3;border-radius:12px}.qc27Detail svg{width:80px;height:80px}.qc27Detail h2{font-size:19px;margin:0}.qc27Detail p{font-size:13px}
 @media(min-width:620px){.qc27Cards{grid-template-columns:1fr 1fr}.qc27Tabs{grid-template-columns:repeat(5,minmax(0,1fr))}}
+
+/* v28: eight-player roster and scalable 4v4 opponent selection. */
+#pm25Members{max-height:76px!important;overflow-y:auto;overscroll-behavior:contain;pointer-events:auto!important;touch-action:pan-y}
+#pm25Members span{flex:0 1 auto;max-width:48%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mpPanel .p21Teams{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+#mpPanel .p21Teams>div{min-width:0}
+#mpPanel .p21Teams>div>div{min-width:0;overflow-wrap:anywhere}
+#mpPanel .p21Teams button{width:100%;min-height:36px!important}
+#mpPanel .p21Section>p{overflow-wrap:anywhere}
+@media(max-height:520px) and (min-width:600px){#pm25Members{max-height:64px!important}}
