@@ -51,14 +51,22 @@ async function redis(...args){
  const data=await res.json();if(!res.ok||data.error)throw Error('storage');return data.result;
 }
 const CAS="local v=redis.call('GET',KEYS[1]);if (v or '')~=ARGV[1] then return 0 end;redis.call('SET',KEYS[1],ARGV[2],'EX',ARGV[3]);return 1";
+// Live room state is ephemeral; isolate this generation from the old failing room.
+// Account IDs and saved progress are not affected.
+const livePath='world/s29/QINGCHUAN.json';
+function storageStage(stage,e){const safe=String(e?.name||'Error').replace(/[^a-zA-Z0-9_]/g,'').slice(0,60);const m=String(e?.message||'');const type=/rate limit|too many/i.test(m)?'rate':/precondition|already exists|overwrite|conflict/i.test(m)?'conflict':/timeout|abort/i.test(m)?'timeout':/not found/i.test(m)?'missing':/forbidden|permission|unauthorized/i.test(m)?'permission':/invalid|JSON/i.test(m)?'invalid':'other';console.error('World storage',stage,safe,type);return e}
 async function blobOperate(path,b,limit=PUBLIC_MAX){
  const {get,put}=await import('@vercel/blob'),token=process.env.BLOB_READ_WRITE_TOKEN;
- for(let i=0;i<7;i++){
-  const v=await get(path,{access:'private',token,useCache:false,abortSignal:AbortSignal.timeout(4000)});
-  const r=v?JSON.parse(await new Response(v.stream).text()):empty();
-  const result=transition(r,b,Date.now(),limit);
-  try{await put(path,JSON.stringify(r),{access:'private',token,addRandomSuffix:false,allowOverwrite:!!v,...(v?{ifMatch:v.blob.etag}:{}),contentType:'application/json',cacheControlMaxAge:60,abortSignal:AbortSignal.timeout(4000)});return result}
-  catch(e){if(e.name!=='BlobPreconditionFailedError'&&v)throw e;if(i===6)throw e;await new Promise(resolve=>setTimeout(resolve,40+Math.floor(Math.random()*120)*(i+1)))}
+ for(let i=0;i<6;i++){
+  let v,r,result;
+  try{v=await get(path,{access:'private',token,useCache:false,abortSignal:AbortSignal.timeout(6500)});
+   if(v&&(!v.stream||!v.blob?.etag))throw Error('Invalid storage response');
+   r=v?JSON.parse(await new Response(v.stream).text()):empty();
+   if(!r.players||Array.isArray(r.players)||typeof r.players!=='object'||!Array.isArray(r.messages)||!Number.isSafeInteger(r.seq))throw Error('Invalid room state');
+  }catch(e){if(i>=2)throw storageStage('read',e);await new Promise(resolve=>setTimeout(resolve,120*(i+1)));continue}
+  try{result=b.op==='healthReadWrite'?{ready:true}:transition(r,b,Date.now(),limit)}catch(e){throw storageStage('transition',e)}
+  try{await put(path,JSON.stringify(r),{access:'private',token,addRandomSuffix:false,allowOverwrite:!!v,...(v?{ifMatch:v.blob.etag}:{}),contentType:'application/json',cacheControlMaxAge:60,abortSignal:AbortSignal.timeout(6500)});return result}
+  catch(e){const m=String(e.message||'');const conflict=e.name==='BlobPreconditionFailedError'||/precondition|already exists|conflict/i.test(m);if(!conflict&&v)throw storageStage('write',e);if(i===5){if(conflict)return {error:'busy'};throw storageStage('create',e)}await new Promise(resolve=>setTimeout(resolve,60+Math.floor(Math.random()*120)*(i+1)))}
  }
  return {error:'busy'}
 }
@@ -66,7 +74,7 @@ let worldProbeUntil=0,worldProbe=null;
 async function worldHealth(){
  if(Date.now()<worldProbeUntil)return true;if(worldProbe)return worldProbe;
  worldProbe=(async()=>{if(!blobShared&&!redisShared)throw Error('shared storage missing');
- const key1='1'.repeat(48),key2='2'.repeat(48),room='HEALTH24',path='world/s23/system-health24.json';
+ const key1='1'.repeat(48),key2='2'.repeat(48),room='HEALTH24',path='world/s29/system-health29.json';
  const op=(key,op,extra={})=>redisShared?operate({key,op,room,...extra}):blobOperate(path,{key,op,...extra},32);
  await op(key1,'leave');await op(key2,'leave');
  const a=await op(key1,'join',{name:'probe-a',scene:'town',x:700,y:250});
@@ -76,13 +84,13 @@ async function worldHealth(){
  await op(key1,'invite',{target:b.self.id});
  const invite=await op(key2,'sync');if(!invite.invite||!invite.messages.some(m=>m.text==='health-probe'))throw Error('chat invite probe');
  const accepted=await op(key2,'accept');const check=await op(key1,'sync');if(!accepted.self?.party||accepted.self.party!==check.self?.party)throw Error('party probe');
- await op(key1,'leave');await op(key2,'leave');worldProbeUntil=Date.now()+600000;return true
+ await op(key1,'leave');await op(key2,'leave');if(blobShared&&!redisShared){const actual=await blobOperate(livePath,{op:'healthReadWrite'},PUBLIC_MAX);if(!actual.ready)throw Error('live room probe')}worldProbeUntil=Date.now()+600000;return true
  })();try{return await worldProbe}finally{worldProbe=null}
 }
 async function operate(b){
  const k='qingchuan:v21:room:'+b.room,now=Date.now();
  if(redisShared){for(let i=0;i<7;i++){const raw=await redis('GET',k),r=raw?JSON.parse(raw):empty(),result=transition(r,b,now,b.room===PUBLIC_ROOM?PUBLIC_MAX:MAX);if(await redis('EVAL',CAS,1,k,raw||'',JSON.stringify(r),ROOM_TTL))return result}return {error:'busy'}}
- if(blobShared)return blobOperate('world/s23/'+b.room+'.json',b,b.room===PUBLIC_ROOM?PUBLIC_MAX:MAX);
+ if(blobShared)return blobOperate(b.room===PUBLIC_ROOM?livePath:'world/s29/'+b.room+'.json',b,b.room===PUBLIC_ROOM?PUBLIC_MAX:MAX);
  if(!demo)return {error:'storage_required'};
  for(const [k,v] of rooms)if(now-v.at>ROOM_TTL*1000)rooms.delete(k);
  if(!rooms.has(k)&&rooms.size>=100)return {error:'full'};
@@ -90,7 +98,7 @@ async function operate(b){
 }
 async function handler(req,res){
  res.setHeader('Cache-Control','private, no-store');
- if(req.method==='GET'){const info={version:24,partyActivities:true,mode:shared?'shared':demo?'instance-demo':'disabled',backend:redisShared?'redis':blobShared?'private-blob':'none',room:PUBLIC_ROOM,max:PUBLIC_MAX};if(req.query?.health==='1'){try{await worldHealth();return res.status(200).json({...info,ready:true,checks:['presence','chat','invite','party']})}catch(e){console.error('World health',e.name);return res.status(503).json({...info,ready:false})}}return res.status(200).json(info)}
+ if(req.method==='GET'){const info={version:29,partyActivities:true,mode:shared?'shared':demo?'instance-demo':'disabled',backend:redisShared?'redis':blobShared?'private-blob':'none',room:PUBLIC_ROOM,max:PUBLIC_MAX};if(req.query?.health==='1'){try{await worldHealth();return res.status(200).json({...info,ready:true,checks:['presence','chat','invite','party','live-room-storage']})}catch(e){console.error('World health',e.name);return res.status(503).json({...info,ready:false})}}return res.status(200).json(info)}
  if(req.method!=='POST')return res.status(405).json({error:'method'});
  const session=A.session(req);if(!session||!A.originOK(req))return res.status(401).json({error:'login'});const b=req.body;if(!b||typeof b!=='object'||JSON.stringify(b).length>1600||!validRoom(b.room)||!validKey(b.key)||!['join','sync','leave','chat','invite','accept','decline','leaveParty','meet',...party21.actions].includes(b.op))return res.status(400).json({error:'input'});
  b.key=A.sha('world:'+session.id).slice(0,48);b.room=PUBLIC_ROOM;try{const result=await operate(b);return res.status(result.error==='storage_required'?503:200).json(result)}catch(e){console.error('World operation',b.op,e.name);return res.status(503).json({error:'storage_unavailable'})}
