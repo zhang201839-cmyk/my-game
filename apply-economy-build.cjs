@@ -58,7 +58,7 @@ if(!h.includes('function p16OpenRooms(')){h=h.replace('\nzoneRecover();',()=>'\n
 h=h.replace('v15.0</span>','v16.0</span>');
 const w17=fs.readFileSync('src/world17.js','utf8'),w17css=fs.readFileSync('src/world17.css','utf8');
 if(!h.includes('const w17Regions=')){h=h.replace('\nzoneRecover();',()=>'\n'+w17+'\nzoneRecover();');h=h.replace('</style>',()=>w17css+'\n</style>')}
-h=h.replace('v16.0</span>','v19.0</span>');
+h=h.replace('v16.0</span>','v20.0</span>');
 const meetMineMarker="awAction=function(cmd,fromMap=false,arrived=false){if(!aw||aw.mode!=='mine')return mineOldAction(cmd,fromMap,arrived);";
 if(!h.includes(meetMineMarker))throw Error('Mine friend action missing');
 h=h.replace(meetMineMarker,()=>meetMineMarker+"if(cmd==='friends'){if(typeof mpOpenDialog==='function')mpOpenDialog();return}");
