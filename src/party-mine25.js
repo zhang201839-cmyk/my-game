@@ -34,7 +34,7 @@ function pm25Frame(ms){
  if(b.width&&b.height){
  const cw=Math.round(b.width*dpr),ch=Math.round(b.height*dpr);if(pm25Canvas.width!==cw||pm25Canvas.height!==ch){pm25Canvas.width=cw;pm25Canvas.height=ch}
  for(const id of a.ids){const pos=a.positions[id];if(!pos)continue;let v=pm25.visual.get(id);if(!v){v={x:pos.x,y:pos.y,back:false};pm25.visual.set(id,v)}v.moving=Math.hypot(v.x-pos.x,v.y-pos.y)>.03;if(v.moving){v.back=pos.y<v.y;v.x+=(pos.x-v.x)*Math.min(1,dt*9);v.y+=(pos.y-v.y)*Math.min(1,dt*9)}}
- const me=pm25.visual.get(a.me),scale=Math.max(b.width/Math.min(w*48+96,430),b.height/Math.min(h*48+96,650)),vw=b.width/scale,vh=b.height/scale,ox=Math.max(-48,Math.min(w*48+48-vw,me.x*48+24-vw/2)),oy=Math.max(-48,Math.min(h*48+48-vh,me.y*48+24-vh/2));pm25.cam={x:ox,y:oy,w:vw,h:vh};c.setTransform(cw/vw,0,0,ch/vh,-ox*cw/vw,-oy*ch/vh);c.imageSmoothingEnabled=false;
+ const me=pm25.visual.get(a.me),scale=Math.max(b.width/Math.min(w*48+96,430),b.height/Math.min(h*48+96,650)),vw=b.width/scale,vh=b.height/scale,ox=me.x*48+24-vw/2,oy=me.y*48+24-vh/2;pm25.cam={x:ox,y:oy,w:vw,h:vh};c.setTransform(cw/vw,0,0,ch/vh,-ox*cw/vw,-oy*ch/vh);c.imageSmoothingEnabled=false;
  const rect=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),Math.ceil(w),Math.ceil(h))};
  const poly=(pts,col)=>{c.fillStyle=col;c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill()};
  const label=(s,x,y,col='#fff4d4')=>{c.font='bold 11px system-ui';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#30312e';c.strokeText(s,x,y);c.fillStyle=col;c.fillText(s,x,y)};
