@@ -26,3 +26,6 @@
 
 /* v18 compact immersive exploration */
 #w17Canvas{width:100%;height:100%}.w17Head{gap:3px}.w17Head button{padding:4px 6px!important;min-height:40px!important}#w17Tools button{min-height:44px!important}.w17Stage{border-radius:5px}#w17SheetBody{overscroll-behavior:contain}.w17Head b{font-size:15px}.w17Head small{font-size:10px}@media(max-width:360px){.w17Head button{font-size:10px!important;padding:3px!important}}
+
+/* v18.1 visible exploration entry */
+#lifeQuick button.w19Explore{background:#e2ebd2!important;color:#315c42!important;border:1px solid #9eb48a!important;min-width:55px!important}.w19Entry{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px;margin:0 0 10px;border:1px solid var(--q-border);border-radius:9px;background:#e7edd7;color:var(--q-ink)}.w19Entry>div{flex:1 1 100%}.w19Entry b,.w19Entry small{display:block}.w19Entry small{font-size:11px;color:var(--q-muted);margin-top:4px}.w19Entry .action{flex:1;min-height:42px}#world17{z-index:30}.inWorld17 #veil{display:none!important}.inWorld17 #toast{z-index:41}.w17Stage{min-height:0}#w17Tip{font-size:12px}@media(max-width:360px){#lifeQuick button.w19Explore{min-width:48px!important;font-size:9px!important}.w17Head button{font-size:10px!important}}
