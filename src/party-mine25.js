@@ -48,7 +48,15 @@ function pm25Frame(ms){
  }
  const status=pm25Layer.querySelector('#pm25Status');status.textContent=a.done?'活动已结束':mp.connected?'共享矿石 · '+a.ids.length+' 人':'连接恢复中';
  const members=a.ids.map(id=>'<span>'+mpEsc(a.names[id])+' · '+(id===a.me?'你':mp.remotes.has(id)?'在线':'重连中')+' · '+a.score[id]+' 分</span>').join('');const m=pm25Layer.querySelector('#pm25Members');if(m.innerHTML!==members)m.innerHTML=members;pm25Layer.querySelector('#pm25Log').textContent=a.log||'点击地面移动，点击矿石自动走近开采';
- if(!a.done)pm25Step();pm25.raf=requestAnimationFrame(pm25Frame)
+ pm25MapDraw26(a);if(!a.done)pm25Step();pm25.raf=requestAnimationFrame(pm25Frame)
 }
 pm25Canvas.addEventListener('pointerup',e=>{if(mp.open)return;const a=pm25Data();if(!a||a.done)return;const b=pm25Canvas.getBoundingClientRect(),v=pm25.cam,x=Math.floor((v.x+(e.clientX-b.left)/b.width*v.w)/48),y=Math.floor((v.y+(e.clientY-b.top)/b.height*v.h)/48),{w,h}=pm25Dims(a);if(x<0||x>=w||y<0||y>=h)return;pm25Target(x,y,a.nodes.find(n=>n.hp&&n.x===x&&n.y===y))});
 pm25Layer.addEventListener('click',e=>{const op=e.target.closest('[data-pm25]')?.dataset.pm25,a=pm25Data();if(op==='back'){pm25Exit();return}if(op==='chat'){mpOpenDialog();return}if(op==='end'){if(a?.done)mpRequest('partyClose').then(pm25Exit);else if(confirm('结束全队组队采矿？'))mpRequest('mineLeave').then(pm25Exit);return}if(op==='pick'&&a&&!a.done){const p=a.positions[a.me],n=a.nodes.filter(n=>n.hp).sort((i,j)=>Math.abs(i.x-p.x)+Math.abs(i.y-p.y)-Math.abs(j.x-p.x)-Math.abs(j.y-p.y))[0];if(n)pm25Target(n.x,n.y,n)}});
+
+// v26: dedicated map/status regions, never paint navigational HUD under another HUD.
+const awMap26=document.createElement('canvas');awMap26.id='awMap26';awMap26.width=100;awMap26.height=80;awMap26.setAttribute('aria-label','矿洞小地图');
+awLayer.querySelector('.awHead').insertBefore(awMap26,awLayer.querySelector('.awHead button'));
+function awMap26Draw(m,r,k){const c=awMap26.getContext('2d');c.fillStyle='#263a40';c.fillRect(0,0,100,80);for(let i=0;i<m.tiles.length;i++)if(r.seen[i]&&m.tiles[i]){c.fillStyle='#a7bc91';c.fillRect(i%25*4,Math.floor(i/25)*4,4,4)}c.fillStyle='#ffe07b';c.fillRect(k%25*4,Math.floor(k/25)*4,4,4)}
+const w17Map26=document.createElement('div');w17Map26.className='w17Map26';w17Map26.append(w17El('w17Mini'),w17El('w17Radar'));w17Root.insertBefore(w17Map26,w17Root.querySelector('.w17Stage'));
+const pm25Map26=document.createElement('canvas');pm25Map26.id='pm25Map26';pm25Map26.width=96;pm25Map26.height=84;pm25Map26.setAttribute('aria-label','组队矿洞小地图');pm25Layer.querySelector('.pm25Hud').insertBefore(pm25Map26,pm25Layer.querySelector('.pm25Hud button'));
+function pm25MapDraw26(a){const c=pm25Map26.getContext('2d'),{w,h}=pm25Dims(a),sx=96/w,sy=84/h;c.fillStyle='#927c60';c.fillRect(0,0,96,84);for(const n of a.nodes){if(!n.hp)continue;c.fillStyle='#526861';c.fillRect(n.x*sx+1,n.y*sy+1,Math.max(2,sx-2),Math.max(2,sy-2))}for(const id of a.ids){const p=a.positions[id];if(!p)continue;c.fillStyle=id===a.me?'#ffec80':'#b4f0ae';c.fillRect(p.x*sx+1,p.y*sy+1,Math.max(3,sx-2),Math.max(3,sy-2))}}
