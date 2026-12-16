@@ -38,9 +38,9 @@
 <script>
 (function(){
  var failed=false;
- function report(){if(failed)return;failed=true;var n=document.createElement('div');n.id='gameLoadError';n.style.cssText='position:fixed;z-index:1000;left:5%;right:5%;top:12%;background:#fff4d9;color:#5c3428;padding:16px;border:2px solid #a64d3a;border-radius:8px;font:16px system-ui';n.textContent='游戏加载失败。请刷新页面，确认浏览器支持 WebAssembly；不要清除存档。';document.body.appendChild(n)}
- window.addEventListener('error',function(){if(!document.getElementById('lifeQuick'))report()});
- window.addEventListener('unhandledrejection',function(){if(!document.getElementById('lifeQuick'))report()});
+ function report(event){if(failed||window.qcReady)return;failed=true;var n=document.createElement('div');n.id='gameLoadError';n.setAttribute('role','alert');n.style.cssText='position:fixed;z-index:31000;left:5%;right:5%;top:12%;background:#fff4d9;color:#5c3428;padding:16px;border:2px solid #a64d3a;border-radius:8px;font:16px system-ui';
+ var msg=document.createElement('p');msg.textContent='晴川小镇 v24.0.0 启动失败。'+(typeof WebAssembly==='undefined'?'当前浏览器不支持 WebAssembly，请使用最新版 Chrome 或 Safari。':'请使用下方入口重新打开正式版。')+' 云端存档不会因此清除。';n.appendChild(msg);var link=document.createElement('a');link.href='https://qingchuan-town-eta.vercel.app/?v=24.0.0';link.textContent='打开最新正式版';link.style.cssText='display:block;padding:12px;background:#486b4e;color:white;border-radius:6px;text-align:center';n.appendChild(link);document.body.appendChild(n)}
+ window.addEventListener('error',report);window.addEventListener('unhandledrejection',report);
 })();
 </script>
 <script>

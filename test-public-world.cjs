@@ -1,0 +1,12 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),{transition,empty}=require('./api/world.js');
+const r=empty(),a='a'.repeat(48),b='b'.repeat(48),c='c'.repeat(48);let now=1000000;
+const call=(key,op,extra={})=>transition(r,{key,op,...extra},now+=1600,128);
+const A=call(a,'join',{name:'居民甲',scene:'town',x:700,y:250}),B=call(b,'join',{name:'居民乙',scene:'town',x:725,y:250}),C=call(c,'join',{name:'居民丙',scene:'wild:3',x:80,y:90});
+assert.equal(C.players.length,2);assert.equal(B.players[0].id,A.self.id);
+call(c,'chat',{message:'全服消息'});assert.equal(call(a,'sync').messages.at(-1).text,'全服消息');
+call(a,'invite',{target:B.self.id});assert.equal(call(b,'sync').invite.name,'居民甲');const group=call(b,'accept');assert(group.self.party);
+call(a,'chat',{message:'队伍私聊',scope:'party'});assert(!call(c,'sync').messages.some(m=>m.text==='队伍私聊'));
+assert.equal(call(a,'meet',{target:C.self.id}).meet.scene,'wild:3');
+const h=fs.readFileSync('public/index.html','utf8');for(const key of ["function mpJoinPublic()","mp.room='QINGCHUAN'","setTimeout(mpRestore,0)","全服在线","居民</span>","window.qcReady=true","打开最新正式版"])assert(h.includes(key),key);
+console.log('v24 public world: three residents, cross-scene chat, invitation, private party chat, rendezvous and auto-join UI passed');
