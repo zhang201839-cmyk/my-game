@@ -10,6 +10,7 @@ function init(r,now){
  r.activities??={};
  for(const [id,a] of Object.entries(r.activities)){
   if(a.until<now){delete r.activities[id];continue}
+  if(!a.done&&a.ids.some(id=>!r.players[id])){a.done=true;a.reason='disconnect';a.until=now+300000;if(a.kind==='pvp')a.team.winner=-1;if(a.kind==='sleep'){delete r.activities[id];continue}}
   if(a.kind==='pvp'&&!a.done&&now>=a.deadline){const complete=a.teams.map(t=>t.every((id,i)=>!a.team.sides[a.teams.indexOf(t)][i].u.hp||!!a.orders[id]));a.team.winner=complete[0]===complete[1]?-1:complete[0]?0:1;a.done=true;a.reason='timeout';a.until=now+300000}
  }
  for(const p of Object.values(r.players)){const t=r.players[p.follow];if(!p.party||!t||t.party!==p.party||t.allow===false||t.follow)p.follow=null}

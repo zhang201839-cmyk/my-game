@@ -41,7 +41,7 @@ function transition(r,b,now){
  }
  if(b.op==='accept'&&p.invite){const t=lookup(p.invite.from);delete p.invite;if(t&&!p.party){const party=t.party||crypto.randomBytes(8).toString('hex');if(Object.values(r.players).filter(v=>v.party===party).length>=4)notice='队伍已满';else{t.party=party;p.party=party;notice='已加入队伍'}}}
  if(b.op==='decline')delete p.invite;
- if(b.op==='leaveParty'){p.party=null;p.follow=null;p.pvpReady=false;delete p.invite}
+ if(b.op==='leaveParty'){const a=party21.view(r,p);if(a&&!a.done)notice='请先结束组队活动再退队';else{p.party=null;p.follow=null;p.pvpReady=false;delete p.invite}}
  for(const t of Object.values(r.players))if(t.party&&Object.values(r.players).filter(v=>v.party===t.party).length<2)t.party=null;
  party21.init(r,now);return {activity:party21.view(r,p),self:publicPlayer(p),players:Object.values(r.players).filter(v=>v!==p&&v.online).map(publicPlayer),away:Object.values(r.players).filter(v=>v!==p&&!v.online&&v.party&&v.party===p.party).map(publicPlayer),meet,messages:r.messages.filter(m=>!m.party||m.party===p.party),invite:p.invite?{name:p.invite.name}:null,notice,mode:shared?'shared':'instance-demo',max:MAX};
 }

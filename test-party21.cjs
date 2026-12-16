@@ -10,3 +10,5 @@ act(0,'mineLeave');act(0,'partyClose');act(1,'partyClose');
 assert(!act(0,'partyPvp',{target:ids[2]}).activity);
 for(let i=0;i<4;i++)act(i,'sync',{scene:'town',pvpReady:true});a=act(0,'partyPvp',{target:ids[2]}).activity;assert.equal(a.kind,'pvp');assert.equal(a.ids.length,4);for(let i=0;i<3;i++)assert.equal(act(i,'pvpTurn',{activity:a.id,round:1,action:'attack',target:0}).activity.team.round,1);assert.equal(act(3,'pvpTurn',{activity:a.id,round:1,action:'attack',target:0}).activity.team.round,2);
 console.log('v21 follow cycle prevention, unanimous sleep readiness, shared mine depletion, four-player consent and manual 2v2 turn passed');
+
+const html=require('node:fs').readFileSync('public/index.html','utf8');assert(html.includes('function mp21Sleep(a)'));assert(html.includes('mp.activity.done)mp21Sleep(mp.activity)'));console.log('v21 automatic consensual sleep bridge checked');

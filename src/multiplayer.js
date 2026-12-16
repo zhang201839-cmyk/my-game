@@ -28,11 +28,11 @@ async function mpRequest(op,extra={}){
   if(data.expired){mp.connected=false;mp.lastError='会话恢复中';mp.retries++;return false}
   if(data.error){mp.connected=false;mp.retries++;mp.lastError=({full:'房间已满',storage_required:'共享数据库尚未接通',storage_unavailable:'联机服务器暂时不可用',busy:'服务器繁忙，请重试'})[data.error]||'联机请求失败';return false}
   if(data.left){mp.lastError='';mpStop();return true}
-  mp.active=true;mp.connected=true;mp.retries=0;mpPersist(true);mp.mode=data.mode;mp.self=data.self;mp.away=data.away||[];mp.activity=data.activity||null;mp.invite=data.invite;mp.messages=data.messages||[];mp.lastError=data.notice||'';
+  mp.active=true;mp.connected=true;mp.retries=0;mpPersist(true);mp.mode=data.mode;mp.self=data.self;mp.away=data.away||[];const oldActivity=mp.activity;mp.activity=data.activity||null;if(mp.activity&&mp.activity.id!==oldActivity?.id&&!mp.open)toast(({sleep:'队友发起一起睡觉',mine:'队友开启共享矿洞',pvp:'真人2V2已开始'})[mp.activity.kind]+' · 打开好友面板');if(mp.activity?.kind==='pvp')mp.pvpReady=false;mp.invite=data.invite;mp.messages=data.messages||[];mp.lastError=data.notice||'';
   const seen=new Set();
   for(const p of data.players||[]){seen.add(p.id);const prev=mp.remotes.get(p.id);mp.remotes.set(p.id,{...p,tx:p.x,ty:p.y,x:prev?.scene===p.scene?prev.x:p.x,y:prev?.scene===p.scene?prev.y:p.y})}
   for(const id of mp.remotes.keys())if(!seen.has(id))mp.remotes.delete(id);
-  mp21Follow();if(op==='meet'&&data.meet){try{return mpMeet(data.meet)}catch(e){console.error('Rendezvous',e);toast('暂时无法进入好友场景');return false}}return !((op==='chat'||op==='meet')&&data.notice)
+  mp21Follow();if(mp.activity?.kind==='sleep'&&mp.activity.done)mp21Sleep(mp.activity);if(op==='meet'&&data.meet){try{return mpMeet(data.meet)}catch(e){console.error('Rendezvous',e);toast('暂时无法进入好友场景');return false}}return !((op==='chat'||op==='meet')&&data.notice)
  }catch{if(gen===mp.gen){mp.connected=false;mp.retries++;mp.lastError='网络中断 · 自动重连中'}return false}
  finally{if(gen===mp.gen){mp.busy=false;mpPaint();if(mp.active){const next=mp.queue.shift();if(next&&mp.connected)mpRequest(next.op,next.extra).then(next.resolve);else{if(next)next.resolve(false);mp.timer=setTimeout(()=>mpRequest(mp.connected?'sync':'join'),mp.connected?(mp.lastError?1500:750):Math.min(15000,800*2**Math.min(mp.retries,5)))}}else for(const q of mp.queue.splice(0))q.resolve(false)}}
 }
@@ -125,9 +125,17 @@ mpRoot.addEventListener('click',e=>{
  if(op==='ready'){mp.pvpReady=!mp.pvpReady;mpRequest('sync');return}
  if(op==='target'){mp21Target=Number(x);mp21Paint();return}
  if(op==='follow'){mpRequest('follow',{target:x||null}).then(ok=>{if(ok&&mp.self?.follow)mpCloseDialog()});return}
- if(op==='sleepApply'){if(a?.kind!=='sleep'||!a.done||mp21Slept(a.id)||mpSnapshot().scene==='busy')return;try{const old=JSON.parse(localStorage.getItem('qingchuan.partySleep21')||'[]');localStorage.setItem('qingchuan.partySleep21',JSON.stringify([...old,a.id].slice(-100)))}catch{return toast('无法保存休息记录')};mpCloseDialog();if(typeof w17!=='undefined'&&w17)w17Close();if(!pfLayer.hidden)pfHide();if(inside)dispatch('exitInterior');dispatch('sleep');return}
+ if(op==='sleepApply'){mp21Sleep(a);return}
  if(op==='mineMove'||op==='mineHit'){if(a)mpRequest(op,op==='mineMove'?{activity:a.id,x:Number(x),y:Number(y)}:{activity:a.id,node:Number(x)});return}
  if(op==='turn'){if(a)mpRequest('pvpTurn',{activity:a.id,round:a.team.round,action:x,slot:Number(y),target:mp21Target});return}
  if(op==='partyPvp'){mpRequest(op,{target:x});return}
  if(['partySleep','sleepReady','partyMine','mineLeave','pvpLeave','partyClose'].includes(op))mpRequest(op)
 });
+
+function mp21Sleep(a){
+ if(a?.kind!=='sleep'||!a.done||!a.ready.includes(a.me)||mp21Slept(a.id)||mpSnapshot().scene==='busy')return false;
+ let old;try{old=JSON.parse(localStorage.getItem('qingchuan.partySleep21')||'[]');if(!Array.isArray(old))old=[];localStorage.setItem('qingchuan.partySleep21',JSON.stringify([...old,a.id].slice(-100)))}catch{return false}
+ const before=S.day;try{mpCloseDialog();if(typeof w17!=='undefined'&&w17)w17Close();if(!pfLayer.hidden)pfHide();if(inside)dispatch('exitInterior');dispatch('sleep')}catch(e){console.error('Party rest',e)}
+ if(S.day===before){try{localStorage.setItem('qingchuan.partySleep21',JSON.stringify(old))}catch{}return false}
+ toast('全队休息 · 新的一天');return true
+}
