@@ -111,3 +111,11 @@ body.mpDialogOpen #mpPanel{max-height:calc(100dvh - 50px - env(safe-area-inset-b
  #lifeQuick{bottom:calc(max(5px,env(safe-area-inset-bottom)) + 77px)!important}
 }
 @media(max-width:360px){#awMap26,#pm25Map26{width:45px;flex-basis:45px}#world17 .w17Head button{font-size:10px!important}#adventureWorld[data-mode=mine] #awActions button{font-size:10px!important}}
+
+/* Keep the farm instruction visible in its own reserved row. */
+#pixelFarm #pfMapNote{display:block!important;top:calc(var(--pfTop) + 2px)!important;bottom:auto!important;min-height:18px;max-height:27px;overflow:hidden;padding:3px 7px;line-height:1.2}
+#pixelFarm #pfCanvas{top:calc(var(--pfTop) + 32px)!important;height:calc(100% - var(--pfTop) - var(--pfDock) - 44px)!important}
+#pixelFarm #pfPrompt{max-height:max(45px,calc(100% - var(--pfTop) - var(--pfDock) - 50px))!important}
+#adventureWorld[data-mode=mine] .awStage{background:#51483d!important}
+#world17 .w17Stage{background:#79a95b!important}
+#pm25Layer{background:#343b42!important}
