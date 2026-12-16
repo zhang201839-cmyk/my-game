@@ -1,6 +1,6 @@
 'use strict';
 const A=require('../lib/auth22.js');const crypto=require('node:crypto'),party21=require('./party21.js');
-const TTL=20000, GRACE=300000, ROOM_TTL=3600, MAX=32, rooms=new Map();
+const TTL=20000, GRACE=300000, ROOM_TTL=3600, MAX=32, PARTY_MAX=8, rooms=new Map();
 const redisURL=process.env.UPSTASH_REDIS_REST_URL||process.env.KV_REST_API_URL;
 const redisToken=process.env.UPSTASH_REDIS_REST_TOKEN||process.env.KV_REST_API_TOKEN;
 const redisShared=!!(redisURL&&redisToken),blobShared=!!process.env.BLOB_READ_WRITE_TOKEN,shared=redisShared||blobShared;
@@ -38,11 +38,11 @@ function transition(r,b,now,limit=MAX){
   const msg=text(b.message,120);if(b.scope==='party'&&!p.party)notice='请先加入队伍';else if(!msg)notice='消息不能为空';else if(now-p.lastChat<1500)notice='发送太快';else{p.lastChat=now;r.messages.push({seq:++r.seq,from:id,name:p.name,text:msg,at:now,party:b.scope==='party'&&p.party?p.party:null})}
  }
  if(b.op==='invite'){
-  const t=lookup(b.target);if(!t||t===p||!t.online)notice='玩家已离线';else if(now-p.lastInvite<3000)notice='邀请太快';else if(t.party||t.invite)notice='对方已有队伍或邀请';else if(p.party&&Object.values(r.players).filter(v=>v.party===p.party).length>=4)notice='队伍已满';else{p.lastInvite=now;t.invite={from:id,name:p.name,until:now+30000};notice='邀请已发出'}
+  const t=lookup(b.target);if(!t||t===p||!t.online)notice='玩家已离线';else if(now-p.lastInvite<3000)notice='邀请太快';else if(party21.view(r,p)&&!party21.view(r,p).done||party21.view(r,t)&&!party21.view(r,t).done)notice='活动进行中，暂不能组队';else if(t.party||t.invite)notice='对方已有队伍或邀请';else if(p.party&&Object.values(r.players).filter(v=>v.party===p.party).length>=PARTY_MAX)notice='队伍已满';else{p.lastInvite=now;t.invite={from:id,name:p.name,until:now+30000};notice='邀请已发出'}
  }
- if(b.op==='accept'&&p.invite){const t=lookup(p.invite.from);delete p.invite;if(t&&t.online&&!p.party){const party=t.party||crypto.randomBytes(8).toString('hex');if(Object.values(r.players).filter(v=>v.party===party).length>=4)notice='队伍已满';else{t.party=party;p.party=party;notice='已加入队伍'}}}
+ if(b.op==='accept'&&p.invite){const t=lookup(p.invite.from);delete p.invite;if(t&&t.online&&!p.party&&!(party21.view(r,p)&&!party21.view(r,p).done)&&!(party21.view(r,t)&&!party21.view(r,t).done)){const party=t.party||crypto.randomBytes(8).toString('hex');if(Object.values(r.players).filter(v=>v.party===party).length>=PARTY_MAX)notice='队伍已满';else{t.party=party;p.party=party;for(const v of Object.values(r.players))if(v.party===party)v.pvpReady=false;notice='已加入队伍'}}}
  if(b.op==='decline')delete p.invite;
- if(b.op==='leaveParty'){const a=party21.view(r,p);if(a&&!a.done)notice='请先结束组队活动再退队';else{p.party=null;p.follow=null;p.pvpReady=false;delete p.invite}}
+ if(b.op==='leaveParty'){const a=party21.view(r,p);if(a&&!a.done)notice='请先结束组队活动再退队';else{const former=p.party;p.party=null;p.follow=null;p.pvpReady=false;for(const v of Object.values(r.players))if(former&&v.party===former)v.pvpReady=false;delete p.invite}}
  for(const t of Object.values(r.players))if(t.party&&Object.values(r.players).filter(v=>v.party===t.party).length<2)t.party=null;
  party21.init(r,now);return {activity:party21.view(r,p),self:publicPlayer(p),players:Object.values(r.players).filter(v=>v!==p&&v.online).map(publicPlayer),away:Object.values(r.players).filter(v=>v!==p&&!v.online&&v.party&&v.party===p.party).map(publicPlayer),meet,messages:r.messages.filter(m=>!m.party||m.party===p.party),invite:p.invite?{name:p.invite.name}:null,notice,mode:shared?'shared':'instance-demo',max:limit};
 }
