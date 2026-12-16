@@ -1,6 +1,6 @@
 'use strict';
 // Explicitly requested S23 reset, idempotent and limited to game account records.
-// Run only for a production build; never prints account names, contents, or secrets.
+// Run manually only in an authorized production environment; never prints account names, contents, or secrets.
 const A=require('../lib/auth22.js');
 async function main(){
  if(process.env.VERCEL_ENV!=='production'){console.log('S23 reset skipped outside production');return}
