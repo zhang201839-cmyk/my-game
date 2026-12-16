@@ -43,7 +43,7 @@ async function handler(req,res){
  if(req.method!=='POST')return res.status(405).json({error:'method'});
  const s=A.session(req);if(!s||!A.originOK(req))return res.status(401).json({error:'login'});
  const b=req.body;if(!b||typeof b!=='object'||JSON.stringify(b).length>512||!['list','search','request','accept','decline','cancel','remove'].includes(b.op))return res.status(400).json({error:'input'});
- if(A.limited('social:'+s.id))return res.status(429).json({error:'rate'});
+ if(b.op!=='list'&&A.limited('social:'+s.id))return res.status(429).json({error:'rate'});
  if(!process.env.BLOB_READ_WRITE_TOKEN)return res.status(503).json({error:'storage'});
  const me={id:worldId(s.id),user:s.user};
  try{
