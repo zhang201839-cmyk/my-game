@@ -1,7 +1,9 @@
 'use strict';
 const A=require('../lib/auth22.js'),crypto=require('node:crypto');
 const bad=(res,n,error)=>res.status(n).json({error});
-const profile=(user,r)=>({user,id:r.id,season:A.SEASON,save:r.save||null,rev:r.rev||0});
+const genderOf=r=>['男','女'].includes(r.gender)?r.gender:null;
+const identity=r=>({gender:genderOf(r),genderChangesRemaining:r.genderChanged===true?0:1});
+const profile=(user,r)=>({user,id:r.id,season:A.SEASON,save:r.save||null,rev:r.rev||0,...identity(r)});
 module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','private, no-store');res.setHeader('Vary','Cookie');
  if(!process.env.BLOB_READ_WRITE_TOKEN)return bad(res,503,'storage');
@@ -27,6 +29,19 @@ module.exports=async(req,res)=>{
    const hash=await A.hashPassword(b.password,old?.record.salt||'00000000000000000000000000000000');
    if(!old||!A.eq(hash,old.record.hash))return bad(res,401,'credentials');
    stage='login-season';const v=await A.current(user,old);if(!v||v.record.id!==old.record.id)return bad(res,401,'credentials');A.cookie(res,A.issue(user,v.record.id));return res.status(200).json({ok:true,...profile(user,v.record)})
+  }
+  if(b.op==='gender'){
+   const s=A.session(req);if(!s)return bad(res,401,'login');if(!['男','女'].includes(b.gender))return bad(res,400,'input');
+   stage='identity-read';const v=await A.read(s.user);if(!v||v.record.id!==s.id)return bad(res,401,'login');
+   const prev=genderOf(v.record);if(prev===b.gender)return res.status(200).json(identity(v.record));
+   if(prev&&v.record.genderChanged===true)return bad(res,409,'gender-used');
+   const next={...v.record,gender:b.gender,genderChanged:!!prev||v.record.genderChanged===true};
+   stage='identity-write';try{await A.updateIdentity(s.user,next,v.etag)}catch(e){if(e.name==='BlobPreconditionFailedError')return bad(res,409,'identity-conflict');throw e}
+   return res.status(200).json(identity(next));
+  }
+  if(b.op==='rechargeStatus'){
+   const s=A.session(req);if(!s)return bad(res,401,'login');const v=await A.read(s.user);if(!v||v.record.id!==s.id)return bad(res,401,'login');
+   return res.status(200).json({enabled:false,reason:'not-configured',currency:null,packages:[]});
   }
   if(b.op==='save'){
    const s=A.session(req);if(!s)return bad(res,401,'login');if(!A.validSave(b.save)||!Number.isSafeInteger(b.rev)||b.rev<0||b.rev>=Number.MAX_SAFE_INTEGER)return bad(res,400,'save');
