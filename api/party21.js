@@ -44,21 +44,29 @@ function handle(r,p,b,now){
   const side=a.teams.findIndex(t=>t.includes(p.id)),i=a.teams[side].indexOf(p.id);if(!a.team.sides[side][i].u.hp)return '角色已倒地';
   if(!['attack','guard','skill'].includes(b.action))return '无效技能';
   if(b.action==='skill'&&(!Number.isInteger(b.slot)||b.slot<0||b.slot>=4))return '无效技能槽';
-  a.orders[p.id]={action:b.action,slot:b.action==='skill'?b.slot:-1,target:b.target===1?1:0};
-  if(a.teams.every((t,s)=>t.every((id,i)=>!a.team.sides[s][i].u.hp||a.orders[id]))){Q.teamRound(a.team,a.teams.map(t=>t.map(id=>a.orders[id]||{action:'guard',target:0})));if(a.team.winner!==null){a.done=true;a.until=now+300000}else{a.orders={};a.deadline=now+30000}}
+  a.orders[p.id]={action:b.action,slot:b.action==='skill'?b.slot:-1,target:Number.isInteger(b.target)&&b.target>=0&&b.target<a.teams[1-side].length?b.target:0};
+  if(a.teams.every((t,s)=>t.every((id,i)=>!a.team.sides[s][i].u.hp||a.orders[id]))){Q.teamRound(a.team,a.teams.map(t=>t.map(id=>a.orders[id]||{action:'guard',target:0})));if(a.team.winner!==null){a.done=true;a.until=now+300000}else{a.orders={};a.deadline=now+30000;a.until=now+900000}}
   return ''
  }
  if(a)return '请先结束或关闭当前组队活动';
- if(group.length<2||group.some(v=>!live(v)||active(r,v)||v.scene==='busy'))return '需要至少两名空闲在线队友';
+ if(op==='partyPvp'){
+  const own=group.length?group:[p];let sides;
+  if(b.target==='internal'){
+   if(!p.party||![2,4,6,8].includes(own.length))return '队内竞技需要2、4、6或8名玩家';
+   const half=own.length/2;sides=[own.slice(0,half),own.slice(half)];
+  }else{
+   const other=r.players[b.target];if(!other||other===p||p.party&&other.party===p.party)return '请选择另一支队伍';
+   const rivals=other.party?members(r,other):[other];
+   if(own.length<1||own.length>4||rivals.length!==own.length)return '双方人数须相同，每方最多4人';
+   sides=[own,rivals];
+  }
+  const all=sides.flat();if(new Set(all.map(v=>v.id)).size!==all.length||all.length>8||all.some(v=>!live(v)||active(r,v)||v.scene==='busy'||!v.pvpReady))return '所有参战真人须在线、空闲并开启竞技准备';
+  const teams=sides.map(t=>t.map(v=>v.id)),id=uid(),team={round:1,sides:sides.map(t=>t.map(v=>fighter(v.name))),winner:null,trace:[]};r.activities[id]={id,kind:'pvp',ids:teams.flat(),teams,team,orders:{},deadline:now+30000,until:now+900000,done:false};for(const v of all)v.pvpReady=false;return '真人 '+teams[0].length+'V'+teams[1].length+' 竞技开始'
+ }
+ if(group.length<2||group.length>8||group.some(v=>!live(v)||active(r,v)||v.scene==='busy'))return '需要2至8名空闲在线队友';
  if(op==='partySleep'){const v={id:uid(),kind:'sleep',ids:group.map(v=>v.id),ready:[p.id],until:now+120000,done:false};r.activities[v.id]=v;return '已发起全队休息，等待队友'}
  if(op==='partyMine'){const coords=[[2,1],[4,1],[6,1],[1,3],[3,3],[5,3],[7,3],[2,5],[4,5],[6,5],[9,2],[10,5],[3,7],[6,7],[9,8],[1,10],[4,11],[7,12],[10,11],[2,13],[8,13],[5,9],[10,8],[1,7]],nodes=coords.map(([x,y],i)=>({id:i,x,y,hp:2+i%3,max:2+i%3,name:['铜岩','晶石','铁矿'][i%3],value:1+i%3}));const v={id:uid(),kind:'mine',width:12,height:14,ids:group.map(v=>v.id),nodes,positions:Object.fromEntries(group.map((v,i)=>[v.id,{x:i,y:0}])),score:Object.fromEntries(group.map(v=>[v.id,0])),until:now+900000,done:false,log:'点击地面行走，点击矿石自动走近开采'};r.activities[v.id]=v;return '已创建共享矿洞'}
- if(op==='partyPvp'){
-  if(group.length!==2)return '2V2 必须两人组队';
-  const other=Object.values(r.players).find(v=>v.party&&v.party!==p.party&&v.id===b.target);
-  const rivals=other?members(r,other):[];
-  if(rivals.length!==2||rivals.some(v=>!live(v)||active(r,v)||v.scene==='busy'||!v.pvpReady)||group.some(v=>!v.pvpReady))return '需要两个完整队伍的四名真人全部开启竞技准备';
-  const teams=[group.map(v=>v.id),rivals.map(v=>v.id)],id=uid(),team={round:1,sides:[group.map(v=>fighter(v.name)),rivals.map(v=>fighter(v.name))],winner:null,trace:[]};r.activities[id]={id,kind:'pvp',ids:teams.flat(),teams,team,orders:{},deadline:now+30000,until:now+900000,done:false};for(const v of [...group,...rivals])v.pvpReady=false;return '四人真人竞技开始'
- }
+
  return ''
 }
 module.exports={init,handle,view,actions};
