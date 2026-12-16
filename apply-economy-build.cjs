@@ -85,7 +85,7 @@ h=h.replace(/Promise\.all\(\[art\.decode\(\),map\.decode\(\)\]\)\.then\(\(\)=>re
 h=h.replace('const quick=document.createElement','window.qcBootPhase="features";const quick=document.createElement');
 h=h.replace('if(menu===\'stage\')playSong(ms);',"if(menu==='stage')playSong(ms);if(typeof window!==typeof void 0&&window.qcInitialized&&!window.qcReady){window.qcReady=true;window.qcBootPhase='ready';const failure=document.getElementById('gameLoadError');if(failure)failure.remove()}");
 h=h.replace('frameFaultCount++;if(ms-frameFaultAt','if(typeof window!==typeof void 0&&!window.qcReady)window.qcBootError(e);frameFaultCount++;if(ms-frameFaultAt');
-h=h.replace('zoneRecover();\nif(testMode)','window.qcBootPhase="finalize";zoneRecover();\nif(testMode)');
+h=h.replace('zoneRecover();\nif(testMode)','window.qcBootPhase="finalize";\nzoneRecover();\nif(testMode)');
 require('./test-multiplayer.cjs');
 
 for(const m of h.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
