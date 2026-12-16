@@ -86,6 +86,10 @@ h=h.replace('const quick=document.createElement','window.qcBootPhase="features";
 h=h.replace('if(menu===\'stage\')playSong(ms);',"if(menu==='stage')playSong(ms);if(typeof window!==typeof void 0&&window.qcInitialized&&!window.qcReady){window.qcReady=true;window.qcBootPhase='ready';const failure=document.getElementById('gameLoadError');if(failure)failure.remove()}");
 h=h.replace('frameFaultCount++;if(ms-frameFaultAt','if(typeof window!==typeof void 0&&!window.qcReady)window.qcBootError(e);frameFaultCount++;if(ms-frameFaultAt');
 h=h.replace('zoneRecover();\nif(testMode)','window.qcBootPhase="finalize";\nzoneRecover();\nif(testMode)');
+// v25 scene code is injected after all existing gameplay modules and before startup.
+const pm25js=fs.readFileSync('src/party-mine25.js','utf8'),pm25css=fs.readFileSync('src/pixel-mine25.css','utf8');
+const pm25anchor='\nzoneRecover();\nif(testMode)';if(!h.includes(pm25anchor))throw Error('Party mine startup anchor missing');
+h=h.replace(pm25anchor,()=> '\n'+pm25js+pm25anchor);h=h.replace('</style>',()=>pm25css+'\n</style>');
 require('./test-multiplayer.cjs');
 
 for(const m of h.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
