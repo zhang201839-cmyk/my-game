@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "npm install --no-audit --no-fund",
-  "buildCommand": "node apply-economy-build.cjs && node test-browser-boot.cjs",
+  "buildCommand": "node test-gm.cjs && node apply-economy-build.cjs && node test-browser-boot.cjs",
   "outputDirectory": "public",
   "headers": [
     {
@@ -49,6 +49,12 @@
         "iad1"
       ],
       "maxDuration": 30
+    },
+    "api/gm.js": {
+      "regions": [
+        "iad1"
+      ],
+      "maxDuration": 60
     }
   },
   "regions": [
