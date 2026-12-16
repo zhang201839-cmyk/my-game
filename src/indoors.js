@@ -40,7 +40,7 @@ function roomDock(){
   ['exitInterior','key','出门'],['in:rooms','home00','房间'],['in:furniture','build','家具'],
   previewHome?['homeManage','villa0','房产']:['in:tidy','farm','打扫'],['inventoryLife','bag','背包'],['myCar','patrol','开车'],['lifeDirectory','market','更多']
  ]:[['exitInterior','key','出门'],['enterHome','home00','回家'],['inventoryLife','bag','背包'],['travel','scroll','地图'],['myCar','patrol','开车'],['lifeDirectory','market','更多'],['in:service','work',services[r.kind]||'互动']];
- $('#roomNav').innerHTML=list.map(([cmd,n,a])=>button(cmd,icon(n,0)+'<span>'+a+'</span>','tool'+(cmd==='in:service'||cmd==='in:rooms'?' dockMain':''),false,a)).join('')
+ list.push(['p16Rooms','heart','好友']);$('#roomNav').innerHTML=list.map(([cmd,n,a])=>button(cmd,icon(n,0)+'<span>'+a+'</span>','tool'+(cmd==='in:service'||cmd==='in:rooms'?' dockMain':''),false,a)).join('')
 }
 function layoutRoom(){
  if(!inside)return;
@@ -82,7 +82,7 @@ drawInterior=function(dt){
  const f=moving?1+Math.floor(t*10)%2:0, [u,v,w,h]=atlas['p0'+(f+(up?3:0))];
  px(r.x-12,r.y-2,24,5,'#72312252');px(r.x-8,r.y-1,16,4,'#78312163');
  if(art.naturalWidth)rg.drawImage(art,u,v,w,h,Math.round(r.x-20),Math.round(r.y-h-(moving?f:Math.sin(t*2)*.6)),40,44);
- rg.restore();rg.drawImage(r.front,0,0);
+ if(typeof mpDrawScene==='function'&&!r.domestic)mpDrawScene(rg,'room:'+r.kind,40);rg.restore();rg.drawImage(r.front,0,0);
  // Small glints take the place of permanent text tags.
  if(!r.sheet&&!S.crime)r.spots.forEach((a,i)=>{
   if(a.cmd==='exitInterior'||a.x<0||a.x>240||(i>2&&!r.domestic))return;

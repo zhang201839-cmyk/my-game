@@ -1,0 +1,17 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),{transition,empty}=require('./api/world.js');
+const r=empty(),A='a'.repeat(48),B='b'.repeat(48);let now=1000000;
+const act=(key,op,extra={})=>transition(r,{key,op,...extra},now+=1000);
+let a=act(A,'join',{scene:'farm',x:800,y:700}),b=act(B,'join',{scene:'wild:23',x:1500,y:900});
+assert.equal(b.players[0].scene,'farm');assert.equal(b.players[0].y,700);
+let m=act(A,'meet',{target:b.self.id});assert.equal(m.meet.scene,'wild:23');assert.equal(m.meet.x,1500);assert.equal(m.self.scene,'farm');
+act(B,'sync',{scene:'farm',x:900,y:800,allow:false});assert.equal(act(A,'meet',{target:b.self.id}).meet,null);
+act(B,'sync',{scene:'busy',allow:true});assert.equal(act(A,'meet',{target:b.self.id}).meet,null);
+act(B,'sync',{scene:'room:dine',x:100,y:300});assert.equal(act(A,'meet',{target:b.self.id}).meet.scene,'room:dine');
+act(A,'invite',{target:b.self.id});b=act(B,'accept');assert(b.self.party);
+now+=25000;let a2=act(A,'join',{scene:'farm',x:700,y:600});assert.equal(a2.self.id,a.self.id);assert.equal(a2.away.length,1);
+b=act(B,'join',{scene:'town',x:700,y:250});assert.equal(b.self.party,a2.self.party);assert.equal(b.players[0].scene,'farm');
+assert.equal(act(A,'meet',{target:b.self.id}).meet.scene,'town');
+const h=fs.readFileSync('public/index.html','utf8');
+for(const k of ['function mpMeet(','function mpSnapshot(','function mpRestore(','mpDrawScene(g,\'farm\'', 'mpDrawScene(c,\'wild:', 'mpDrawScene(rg,\'room:', 'var(--pfDock)', 'function pfMeasureDock','好友','mpDialogOpen'])assert(h.includes(k),k);
+console.log('v19 reconnect grace, stable identity, retained team, independent scene coordinates, rendezvous consent and UI bridge passed');

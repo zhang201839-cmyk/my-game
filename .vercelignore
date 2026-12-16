@@ -31,3 +31,7 @@ atlas.json
 
 !src/world17.js
 !src/world17.css
+
+!src/mp19.css
+!src/mp19-boot.js
+!src/indoors.js

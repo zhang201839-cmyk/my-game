@@ -58,9 +58,14 @@ if(!h.includes('function p16OpenRooms(')){h=h.replace('\nzoneRecover();',()=>'\n
 h=h.replace('v15.0</span>','v16.0</span>');
 const w17=fs.readFileSync('src/world17.js','utf8'),w17css=fs.readFileSync('src/world17.css','utf8');
 if(!h.includes('const w17Regions=')){h=h.replace('\nzoneRecover();',()=>'\n'+w17+'\nzoneRecover();');h=h.replace('</style>',()=>w17css+'\n</style>')}
-h=h.replace('v16.0</span>','v18.1</span>');
+h=h.replace('v16.0</span>','v19.0</span>');
+const mp19css=fs.readFileSync('src/mp19.css','utf8'),mp19boot=fs.readFileSync('src/mp19-boot.js','utf8'),room19=fs.readFileSync('src/indoors.js','utf8');
+h=h.replace('rg.restore();rg.drawImage(r.front,0,0);',()=>room19.split('\n').find(l=>l.includes("mpDrawScene(rg,'room:'")).trim());
+h=h.replace("$('#roomNav').innerHTML=list.map",()=> "list.push(['p16Rooms','heart','好友']);$('#roomNav').innerHTML=list.map");
+h=h.replace('\nconst w17Regions=',()=>'\n'+mp19boot+'\nconst w17Regions=');h=h.replace('</style>',()=>mp19css+'\n</style>');
+
 require('./test-multiplayer.cjs');
 
 for(const m of h.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
 if(!h.includes('arPixelLand')||!h.includes('ftAdvance')||!h.includes('立即出招')||h.includes('确定当前单位'))throw Error('Interaction patch not applied');
-fs.writeFileSync(file,h);require('./test-movement.cjs');require('./test-town13.cjs');require('./test-town14.cjs');require('./test-quest15.cjs');require('./test-p16.cjs');require('./test-world17.cjs');require('./test-exploration-entry.cjs');console.log('Game scripts parsed; pixel arena, direct farm and mine interaction applied');
+fs.writeFileSync(file,h);require('./test-movement.cjs');require('./test-town13.cjs');require('./test-town14.cjs');require('./test-quest15.cjs');require('./test-p16.cjs');require('./test-world17.cjs');require('./test-exploration-entry.cjs');require('./test-mp19.cjs');console.log('Game scripts parsed; pixel arena, direct farm and mine interaction applied');
