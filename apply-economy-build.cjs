@@ -181,7 +181,7 @@ qc27Patch("boss[0]+' · '+boss[1]+' 生命'","boss[0]+' · 强化首领'");
  ride33Patch('if(art.naturalWidth&&atlas.p00){g.save();g.translate(px,py+bob);',"if(typeof ride33Draw==='function'&&ride33Draw(g,px,py,!!pfTarget,false,'farm')){}else if(art.naturalWidth&&atlas.p00){g.save();g.translate(px,py+bob);");
  ride33Patch("pfLabel(g,prefs.name,px,py-48);","pfLabel(g,prefs.name,px,py-(typeof ride33Spec==='function'&&ride33Spec()?72:48));");
  h=h.replaceAll("txt(prefs.name,aw.x,aw.y-53,","txt(prefs.name,aw.x,aw.y-(typeof ride33Spec==='function'&&ride33Spec()?73:53),");
- ride33Patch('y=p.y-58+j+Math.sin(time*4)*2','y=p.y-(typeof ride33Spec==='function'&&ride33Spec()?76:58)+j+Math.sin(time*4)*2');
+ ride33Patch('y=p.y-58+j+Math.sin(time*4)*2',"y=p.y-(typeof ride33Spec==='function'&&ride33Spec()?76:58)+j+Math.sin(time*4)*2");
  // Existing movement/economy tests still run. Verify the new runtime parses and all scene hooks were emitted.
  new vm.Script(ride33Runtime);
  if((h.match(/ride33Draw\(/g)||[]).length<6)throw Error('Ride33 scene hooks missing');
