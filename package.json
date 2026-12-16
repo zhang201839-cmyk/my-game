@@ -1,8 +1,13 @@
 {
   "name": "qingchuan-town",
   "private": true,
-  "version": "24.0.1",
+  "version": "24.0.2",
   "dependencies": {
     "@vercel/blob": "^2.3.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "@sparticuz/chromium": "131.0.1",
+    "puppeteer-core": "23.10.4"
   }
 }

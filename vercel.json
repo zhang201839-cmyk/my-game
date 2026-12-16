@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "npm install --no-audit --no-fund",
-  "buildCommand": "node apply-economy-build.cjs",
+  "buildCommand": "node apply-economy-build.cjs && node test-browser-boot.cjs",
   "outputDirectory": "public",
   "headers": [
     {

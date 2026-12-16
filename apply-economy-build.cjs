@@ -24,7 +24,7 @@ if(!h.includes('let frameFaultAt='))h=h.replace('function frame(ms){','let frame
 const input='// Pointer-up tap is authoritative;';
 if(!h.includes(input)){const a=h.indexOf('canvas.onpointerdown=e=>{'),z=h.indexOf('window.onresize=resize;',a),p=game.indexOf(input),q=game.indexOf('window.onresize=resize;',p);if(a<0||z<a||p<0||q<p)throw Error('Pointer patch markers missing');h=h.slice(0,a)+game.slice(p,q)+h.slice(z)}
 h=h.replace('Promise.all([art.decode(),map.decode()]).then(()=>requestAnimationFrame(frame));',()=>game.split('\n').find(l=>l.startsWith('Promise.all([art.decode(),map.decode()])')));
-const loadStart=h.indexOf('<script>\n(function(){'),loadEnd=h.indexOf('</script>',loadStart)+9;if(loadStart<0||loadEnd<9)throw Error('Startup reporter missing');h=h.slice(0,loadStart)+"<script>\n(function(){\n var failed=false;\n function report(event){if(failed||window.qcReady)return;failed=true;var n=document.createElement('div');n.id='gameLoadError';n.setAttribute('role','alert');n.style.cssText='position:fixed;z-index:31000;left:5%;right:5%;top:12%;background:#fff4d9;color:#5c3428;padding:16px;border:2px solid #a64d3a;border-radius:8px;font:16px system-ui';\n var msg=document.createElement('p');msg.textContent='晴川小镇 v24.0.0 启动失败。'+(typeof WebAssembly==='undefined'?'当前浏览器不支持 WebAssembly，请使用最新版 Chrome 或 Safari。':'请使用下方入口重新打开正式版。')+' 云端存档不会因此清除。';n.appendChild(msg);var link=document.createElement('a');link.href='https://qingchuan-town-eta.vercel.app/?v=24.0.0';link.textContent='打开最新正式版';link.style.cssText='display:block;padding:12px;background:#486b4e;color:white;border-radius:6px;text-align:center';n.appendChild(link);document.body.appendChild(n)}\n window.addEventListener('error',report);window.addEventListener('unhandledrejection',report);\n})();\n</script>"+h.slice(loadEnd);
+const loadStart=h.indexOf('<script>\n(function(){'),loadEnd=h.indexOf('</script>',loadStart)+9;if(loadStart<0||loadEnd<9)throw Error('Startup reporter missing');h=h.slice(0,loadStart)+'<script>\n'+fs.readFileSync('src/compat24.js','utf8')+'</script>'+h.slice(loadEnd);
 if(h.includes('\n  mpDraw();'))throw Error('Out-of-scope multiplayer renderer call');
 if(!h.includes('paintMultiplayer=()=>{')||!h.includes('finally{requestAnimationFrame(frame)}'))throw Error('Runtime fixes missing');
 
@@ -70,15 +70,29 @@ h=h.replace('\nconst w17Regions=',()=>'\n'+mp19boot+'\nconst w17Regions=');h=h.r
 // Server-verified login gate wraps the game script before any WASM/save initialization.
 const authClient=fs.readFileSync('src/auth22-client.js','utf8'),authCss=fs.readFileSync('src/auth22.css','utf8');
 h=h.replace('</style>',()=>authCss+'\n</style>');
-h=h.replace('<script>\nconst fields=',()=>'<script>\n'+authClient+'\n</script>\n<script>\n(async()=>{const account=await window.qcAuth();if(!account)return;\nconst localStorage=account.storage,sessionStorage=account.storage;\nconst fields=');
+h=h.replace('<script>\nconst fields=',()=>'<script>\n'+authClient+'\n</script>\n<script>\n(async()=>{const account=await window.qcAuth();if(!account)return;\nwindow.qcBootPhase=\'core\';\nconst localStorage=account.storage,sessionStorage=account.storage;\nconst fields=');
 if(!h.includes('const account=await window.qcAuth()'))throw Error('Auth gate missing');
-const lastScript=h.lastIndexOf('</script>');h=h.slice(0,lastScript)+'\nwindow.qcReady=true;\n})();\n'+h.slice(lastScript);
+const lastScript=h.lastIndexOf('</script>');h=h.slice(0,lastScript)+'\nwindow.qcInitialized=true;\n})().catch(window.qcBootError);\n'+h.slice(lastScript);
 for(const [old,next] of [["const saveKey='qingchuan.8',","const saveKey=account.key,"],["const testBackupKey='qingchuan.8.testBackup',","const testBackupKey=saveKey+'.testBackup',"],["JSON.stringify({town:[...memory],...prefs})","JSON.stringify({town:[...memory],...prefs,season:'s23',cloudAux:account.snapshotAux()})"],["localStorage.getItem(saveKey)||localStorage.getItem('qingchuan.7')","localStorage.getItem(saveKey)"],["localStorage.setItem(saveKey,snapshot());saved=true","const s=snapshot();localStorage.setItem(saveKey,s);account.saveCloud(s);saved=true"],["btn('export','导出存档','good'),btn('import','导入存档'),btn('reset','重新开始')","btn('accountSave','立即保存','good'),btn('accountLogout','保存并退出')"],["const [op,st,jt]=cmd.split(':'),","if(cmd==='accountSave')return account.flush().then(ok=>toast(ok?'云端已保存':'云端尚未确认，请重试'));if(cmd==='accountLogout')return account.logout();if(['export','import','loadNow','newgame','reset'].includes(cmd))return toast('新赛季禁止导入旧存档或重置账号');const [op,st,jt]=cmd.split(':'),"],["const zoneKey='qingchuan.frontier.10';","const zoneKey=account.key+'.frontier';"]]){if(!h.includes(old))throw Error('Account patch missing '+old);h=h.replace(old,()=>next)}
-h=h.replace('游戏设置 · v10.0.0','游戏设置 · v24.0.1');h=h.replace('进度自动保存在当前浏览器。更换设备或移动文件前请先导出存档。','游戏进度仅保存在服务器，请确认云端已保存再退出。').replace('浏览器未能保存进度，请导出存档。','云端存档尚未确认，请点击立即保存。');
+h=h.replace('游戏设置 · v10.0.0','游戏设置 · v24.0.2');h=h.replace('进度自动保存在当前浏览器。更换设备或移动文件前请先导出存档。','游戏进度仅保存在服务器，请确认云端已保存再退出。').replace('浏览器未能保存进度，请导出存档。','云端存档尚未确认，请点击立即保存。');
 h=h.replace('const tools=[[', 'account.onAux=()=>save();\nconst tools=[[');
 h=h.replace(/(const econKey=)['"][^'"]+['"]/, "$1saveKey+'.quota'");
+// Track the failing startup stage; keep the same native WebAssembly simulation.
+h=h.replace('const C=new WebAssembly.Instance','window.qcBootPhase="wasm";if(typeof WebAssembly==="undefined")throw Error("WebAssembly unavailable");const C=new WebAssembly.Instance');
+h=h.replace('const memory=new Int32Array','window.qcBootPhase="state";const memory=new Int32Array');
+h=h.replace('resize();hud();if(S.residence)','window.qcBootPhase="hud";resize();hud();if(S.residence)');
+h=h.replace(/Promise\.all\(\[art\.decode\(\),map\.decode\(\)\]\)\.then\(\(\)=>requestAnimationFrame\(frame\)\)\.catch\([^\n]+\);/,"Promise.all([window.qcAssetReady(art),window.qcAssetReady(map)]).then(()=>{window.qcBootPhase='first-frame';requestAnimationFrame(frame)}).catch(window.qcBootError);");
+h=h.replace('const quick=document.createElement','window.qcBootPhase="features";const quick=document.createElement');
+h=h.replace('if(menu===\'stage\')playSong(ms);',"if(menu==='stage')playSong(ms);if(window.qcInitialized&&!window.qcReady){window.qcReady=true;window.qcBootPhase='ready';const failure=document.getElementById('gameLoadError');if(failure)failure.remove()}");
+h=h.replace('frameFaultCount++;if(ms-frameFaultAt','if(!window.qcReady)window.qcBootError(e);frameFaultCount++;if(ms-frameFaultAt');
+h=h.replace('zoneRecover();\nif(testMode)','window.qcBootPhase="finalize";zoneRecover();\nif(testMode)');
 require('./test-multiplayer.cjs');
 
 for(const m of h.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
 if(!h.includes('arPixelLand')||!h.includes('ftAdvance')||!h.includes('立即出招')||h.includes('确定当前单位'))throw Error('Interaction patch not applied');
 fs.writeFileSync(file,h);require('./test-movement.cjs');require('./test-town13.cjs');require('./test-town14.cjs');require('./test-quest15.cjs');require('./test-p16.cjs');require('./test-world17.cjs');require('./test-exploration-entry.cjs');require('./test-mp19.cjs');require('./test-party21.cjs');require('./test-auth22.cjs');require('./test-account-api.cjs');require('./test-public-world.cjs');console.log('Game scripts parsed; pixel arena, direct farm and mine interaction applied');
+// Transpile modern syntax for Android Chromium/WebView without changing the game logic.
+const esbuild=require('esbuild');
+h=h.replace(/(<script(?:\s[^>]*)?>)([\s\S]*?)(<\/script>)/g,(_,a,js,b)=>a+esbuild.transformSync(js,{loader:'js',target:['chrome70','safari12'],legalComments:'none',minify:false}).code.replace(/<\/script/gi,'<\\/script')+b);
+fs.writeFileSync(file,h);
+

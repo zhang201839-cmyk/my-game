@@ -541,7 +541,7 @@ function page(which,idx=0){
       title='第 '+S.day+' 天 · 早安';mark=C.weather(S.day)?'rain':'sun';
       html=dialog((C.weather(S.day)?'今早下起了小雨，菜园已经浇好水了。':'阳光照进窗户，新的一天开始了。')+'有 '+S.plots.filter(v=>v&&v<10).length+' 块菜地可以收获。')+row('gold','休息收入 0 金币','营业、任务、主动收租才有收入')+delivery()+strip(btn('close','开始新的一天','good'),btn('farm','去菜园'));break;
     case 'settings':
-      title='游戏设置 · v24.0.1';mark='gear';
+      title='游戏设置 · v24.0.2';mark='gear';
       html=strip('<input id="nickname" aria-label="昵称" maxlength="5" value="'+prefs.name+'">',btn('rename','改名'),btn('sound',prefs.sound?'音乐开':'音乐关'));
       html+=hint('正式服已关闭无限金币测试。旧测试存档将在启动时恢复。');
       html+='<h3>云端存档</h3>'+hint('游戏进度仅保存在服务器。请确认云端已保存再退出。')+strip(btn('accountSave','立即保存','good'),btn('accountLogout','保存并退出'));

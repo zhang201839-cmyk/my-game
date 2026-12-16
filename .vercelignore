@@ -40,3 +40,5 @@ atlas.json
 !src/auth22.css
 !lib/auth22.js
 !package.json
+
+!src/compat24.js
