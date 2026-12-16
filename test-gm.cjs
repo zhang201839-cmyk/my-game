@@ -1,0 +1,36 @@
+'use strict';
+const assert=require('node:assert/strict'),A=require('./lib/auth22.js'),gm=require('./api/gm.js');
+const admin='a'.repeat(32),player='b'.repeat(32),normal='c'.repeat(32);
+const valid={season:A.SEASON,town:[8,...Array(80).fill(0)],life:{adventure:{xp:200,gear:[3,2],bpets:7},money:123},cloudAux:{quota:'{}'}};
+let record={id:player,rev:6,save:structuredClone(valid)},writes=0,audit;
+A.session=req=>req.session||null;A.read=async user=>user==='gm_owner'?{record:{id:admin,salt:'mock',hash:'hash'}}:null;
+A.current=async user=>user==='target_user'?{record:structuredClone(record),etag:'mock'}:null;
+A.hashPassword=async p=>p==='admin-test-password'?'hash':'wrong';A.limited=()=>false;
+A.writeProgress=async(id,save,rev,etag,meta)=>{assert.equal(id,player);assert.equal(etag,'mock');assert.equal(rev,record.rev+1);writes++;audit=meta;record={id,rev,save:structuredClone(save)}};
+const owner={user:'gm_owner',id:admin};
+async function call(body,session=owner,origin='https://example.com'){let out={code:200,setHeader(){},status(n){this.code=n;return this},json(d){this.body=d;return this}};await gm({method:body?'POST':'GET',session,body,headers:{host:'example.com',origin}},out);return out}
+(async()=>{
+ delete process.env.GM_ADMIN_ACCOUNT_IDS;
+ assert.equal((await call(null)).code,403);
+ process.env.GM_ADMIN_ACCOUNT_IDS=admin;
+ assert.equal((await call(null,null)).code,401);
+ assert.equal((await call(null,{user:'gm_owner',id:normal})).code,403);
+ assert.equal((await call(null,{user:'not_owner',id:admin})).code,403);
+ assert.equal((await call(null)).code,200);
+ const inspect={op:'inspect',user:'target_user'};
+ assert.equal((await call(inspect,owner,'https://evil.example')).code,403);
+ let r=await call(inspect);assert.equal(r.code,200);assert.equal(r.body.level,2);assert.equal(r.body.rev,6);
+ const action={op:'maxLevel',user:'target_user',confirm:'target_user',rev:6,password:'admin-test-password'};
+ assert.equal((await call({...action,password:'wrong-password'})).code,401);
+ assert.equal((await call({...action,confirm:'other_user'})).code,400);
+ assert.equal((await call({...action,rev:5})).code,409);
+ record.save.life.adventure.run={};assert.equal((await call(action)).code,409);delete record.save.life.adventure.run;
+ assert.equal(writes,0);
+ r=await call(action);assert.equal(r.code,200);assert.equal(r.body.verified,true);assert.equal(r.body.level,100);assert.equal(r.body.xp,105000);
+ const expected=structuredClone(valid);expected.life.adventure.xp=105000;assert.deepEqual(record.save,expected);
+ assert.equal(writes,1);assert.equal(audit.actorId,admin);assert.equal(audit.oldXp,200);assert.equal(audit.newXp,105000);assert.equal(audit.target,'target_user');
+ r=await call({...action,rev:7});assert.equal(r.body.unchanged,true);assert.equal(writes,1);
+ assert.equal((await call({...action,rev:6})).code,409);assert.equal(writes,1);
+ record.save=null;assert.equal((await call(inspect)).code,409);
+ console.log('GM tests passed: disabled by default, authorization, origin, password, revision conflict, active battle, exact save preservation, audit and idempotency');
+})().catch(e=>{console.error(e);process.exitCode=1});
