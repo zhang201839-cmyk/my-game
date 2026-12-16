@@ -20,7 +20,7 @@ const testBackupKey=saveKey+'.testBackup',testGold=100000000,testMoneyOffset=fie
 let testMode=false;try{testMode=!!localStorage.getItem(testBackupKey)}catch{}
 const testBalance=()=>{}; // Production economy never grants test gold.
 const goldLabel=()=>testMode?'∞ 测试':coins(S.money);
-function snapshot(){return JSON.stringify({town:[...memory],...prefs,season:'s22'})}
+function snapshot(){return JSON.stringify({town:[...memory],...prefs,season:'s23',cloudAux:account.snapshotAux()})}
 function restore(s){
   let {town,name,sound}=JSON.parse(s);
   if(Array.isArray(town)&&town[0]===7&&town.length===71){
@@ -39,6 +39,7 @@ function restore(s){
 function clean(s){return String(s||'').replace(/[^\u4e00-\u9fa5a-zA-Z0-9]/g,'').slice(0,5)||'小满'}
 try{const s=localStorage.getItem(saveKey);if(s)restore(s)}catch{saved=false}
 function save(){testBalance();try{const s=snapshot();localStorage.setItem(saveKey,s);account.saveCloud(s);saved=true}catch{saved=false}}
+account.onAux=()=>save();
 const tools=[['bag','背包'],['build','建造'],['work','经营'],['market','商店'],['farm','菜园'],['heart','社交'],['book','手账']];
 const crops=['番茄','卷心菜','草莓'], items=[...crops.map(x=>x+'种子'),...crops,'黄油面包','花束','钻戒','河鱼'];
 const icons=['seed','seed','seed','crop02','crop12','crop22','bread','gift','ring','fish'];

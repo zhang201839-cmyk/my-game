@@ -58,7 +58,7 @@ if(!h.includes('function p16OpenRooms(')){h=h.replace('\nzoneRecover();',()=>'\n
 h=h.replace('v15.0</span>','v16.0</span>');
 const w17=fs.readFileSync('src/world17.js','utf8'),w17css=fs.readFileSync('src/world17.css','utf8');
 if(!h.includes('const w17Regions=')){h=h.replace('\nzoneRecover();',()=>'\n'+w17+'\nzoneRecover();');h=h.replace('</style>',()=>w17css+'\n</style>')}
-h=h.replace('v16.0</span>','v22.0</span>');
+h=h.replace('v16.0</span>','v23.0</span>');
 const meetMineMarker="awAction=function(cmd,fromMap=false,arrived=false){if(!aw||aw.mode!=='mine')return mineOldAction(cmd,fromMap,arrived);";
 if(!h.includes(meetMineMarker))throw Error('Mine friend action missing');
 h=h.replace(meetMineMarker,()=>meetMineMarker+"if(cmd==='friends'){if(typeof mpOpenDialog==='function')mpOpenDialog();return}");
@@ -70,10 +70,11 @@ h=h.replace('\nconst w17Regions=',()=>'\n'+mp19boot+'\nconst w17Regions=');h=h.r
 // Server-verified login gate wraps the game script before any WASM/save initialization.
 const authClient=fs.readFileSync('src/auth22-client.js','utf8'),authCss=fs.readFileSync('src/auth22.css','utf8');
 h=h.replace('</style>',()=>authCss+'\n</style>');
-h=h.replace('<script>\nconst fields=',()=>'<script>\n'+authClient+'\n</script>\n<script>\n(async()=>{const account=await window.qcAuth();if(!account)return;\nconst fields=');
+h=h.replace('<script>\nconst fields=',()=>'<script>\n'+authClient+'\n</script>\n<script>\n(async()=>{const account=await window.qcAuth();if(!account)return;\nconst localStorage=account.storage,sessionStorage=account.storage;\nconst fields=');
 if(!h.includes('const account=await window.qcAuth()'))throw Error('Auth gate missing');
 const lastScript=h.lastIndexOf('</script>');h=h.slice(0,lastScript)+'\n})();\n'+h.slice(lastScript);
-for(const [old,next] of [["const saveKey='qingchuan.8',","const saveKey=account.key,"],["const testBackupKey='qingchuan.8.testBackup',","const testBackupKey=saveKey+'.testBackup',"],["JSON.stringify({town:[...memory],...prefs})","JSON.stringify({town:[...memory],...prefs,season:'s22'})"],["localStorage.getItem(saveKey)||localStorage.getItem('qingchuan.7')","localStorage.getItem(saveKey)"],["localStorage.setItem(saveKey,snapshot());saved=true","const s=snapshot();localStorage.setItem(saveKey,s);account.saveCloud(s);saved=true"],["btn('export','导出存档','good'),btn('import','导入存档'),btn('reset','重新开始')","btn('export','导出存档','good'),btn('accountLogout','退出账号')"],["const [op,st,jt]=cmd.split(':'),","if(cmd==='accountLogout')return account.logout();if(['import','loadNow','newgame','reset'].includes(cmd))return toast('新赛季禁止导入旧存档或重置账号');const [op,st,jt]=cmd.split(':'),"],["const zoneKey='qingchuan.frontier.10';","const zoneKey=account.key+'.frontier';"]]){if(!h.includes(old))throw Error('Account patch missing '+old);h=h.replace(old,()=>next)}
+for(const [old,next] of [["const saveKey='qingchuan.8',","const saveKey=account.key,"],["const testBackupKey='qingchuan.8.testBackup',","const testBackupKey=saveKey+'.testBackup',"],["JSON.stringify({town:[...memory],...prefs})","JSON.stringify({town:[...memory],...prefs,season:'s23',cloudAux:account.snapshotAux()})"],["localStorage.getItem(saveKey)||localStorage.getItem('qingchuan.7')","localStorage.getItem(saveKey)"],["localStorage.setItem(saveKey,snapshot());saved=true","const s=snapshot();localStorage.setItem(saveKey,s);account.saveCloud(s);saved=true"],["btn('export','导出存档','good'),btn('import','导入存档'),btn('reset','重新开始')","btn('export','导出存档','good'),btn('accountLogout','退出账号')"],["const [op,st,jt]=cmd.split(':'),","if(cmd==='accountLogout')return account.logout();if(['import','loadNow','newgame','reset'].includes(cmd))return toast('新赛季禁止导入旧存档或重置账号');const [op,st,jt]=cmd.split(':'),"],["const zoneKey='qingchuan.frontier.10';","const zoneKey=account.key+'.frontier';"]]){if(!h.includes(old))throw Error('Account patch missing '+old);h=h.replace(old,()=>next)}
+h=h.replace('const tools=[[', 'account.onAux=()=>save();\nconst tools=[[');
 h=h.replace(/(const econKey=)['"][^'"]+['"]/, "$1saveKey+'.quota'");
 require('./test-multiplayer.cjs');
 

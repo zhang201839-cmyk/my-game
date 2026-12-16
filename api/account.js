@@ -7,7 +7,7 @@ module.exports=async(req,res)=>{
  try{
   if(req.method==='GET'){
    if(req.query?.health==='1'){await A.read('health_probe_22');return res.status(200).json({ready:true,season:A.SEASON})}
-   const s=A.session(req);if(!s)return bad(res,401,'login');const v=await A.read(s.user);if(!v||v.record.id!==s.id)return bad(res,401,'login');return res.status(200).json({user:s.user,id:s.id,season:A.SEASON,save:v.record.save||null,rev:v.record.rev||0})
+   const s=A.session(req);if(!s)return bad(res,401,'login');const v=await A.current(s.user);if(!v||v.record.id!==s.id)return bad(res,401,'login');return res.status(200).json({user:s.user,id:s.id,season:A.SEASON,save:v.record.save||null,rev:v.record.rev||0})
   }
   if(req.method!=='POST'||!A.originOK(req))return bad(res,403,'origin');
   const b=req.body;if(!b||typeof b!=='object'||JSON.stringify(b).length>320000)return bad(res,400,'input');
@@ -19,7 +19,7 @@ module.exports=async(req,res)=>{
    if(b.op==='register'){
     if(old)return bad(res,409,'exists');
     const id=crypto.randomBytes(16).toString('hex'),salt=crypto.randomBytes(16).toString('hex'),hash=await A.hashPassword(b.password,salt);
-    try{await A.write(user,{id,salt,hash,rev:0,save:null,created:Date.now()})}catch(e){if(await A.read(user))return bad(res,409,'exists');throw e}
+    try{await A.write(user,{id,salt,hash,season:A.SEASON,rev:0,save:null,created:Date.now()})}catch(e){if(await A.read(user))return bad(res,409,'exists');throw e}
     A.cookie(res,A.issue(user,id));return res.status(201).json({ok:true})
    }
    const hash=await A.hashPassword(b.password,old?.record.salt||'00000000000000000000000000000000');
@@ -28,7 +28,7 @@ module.exports=async(req,res)=>{
   }
   if(b.op==='save'){
    const s=A.session(req);if(!s)return bad(res,401,'login');if(!A.validSave(b.save)||!Number.isInteger(b.rev))return bad(res,400,'save');
-   const v=await A.read(s.user);if(!v||v.record.id!==s.id)return bad(res,401,'login');if(v.record.rev!==b.rev)return bad(res,409,'conflict');
+   const v=await A.current(s.user);if(!v||v.record.id!==s.id)return bad(res,401,'login');if(v.record.rev!==b.rev)return bad(res,409,'conflict');
    try{await A.write(s.user,{...v.record,save:b.save,rev:b.rev+1,updated:Date.now()},v.etag)}catch(e){if(e.name==='BlobPreconditionFailedError')return bad(res,409,'conflict');throw e}
    return res.status(200).json({rev:b.rev+1})
   }
