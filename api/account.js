@@ -8,7 +8,7 @@ module.exports=async(req,res)=>{
  let stage='request';
  try{
   if(req.method==='GET'){
-   if(req.query?.health==='1'){stage='health';await A.health();return res.status(200).json({ready:true,storage:'read-write',season:A.SEASON,version:'23.0.1'})}
+   if(req.query?.health==='1'){stage='health';await A.health();return res.status(200).json({ready:true,storage:'create-read-update',season:A.SEASON,version:'23.0.2'})}
    const s=A.session(req);if(!s)return bad(res,401,'login');stage='session-read';const v=await A.current(s.user);if(!v||v.record.id!==s.id)return bad(res,401,'login');return res.status(200).json(profile(s.user,v.record))
   }
   if(req.method!=='POST'||!A.originOK(req))return bad(res,403,'origin');
@@ -26,12 +26,12 @@ module.exports=async(req,res)=>{
    }
    const hash=await A.hashPassword(b.password,old?.record.salt||'00000000000000000000000000000000');
    if(!old||!A.eq(hash,old.record.hash))return bad(res,401,'credentials');
-   stage='login-season';const v=await A.current(user);if(!v||v.record.id!==old.record.id)return bad(res,401,'credentials');A.cookie(res,A.issue(user,v.record.id));return res.status(200).json({ok:true,...profile(user,v.record)})
+   stage='login-season';const v=await A.current(user,old);if(!v||v.record.id!==old.record.id)return bad(res,401,'credentials');A.cookie(res,A.issue(user,v.record.id));return res.status(200).json({ok:true,...profile(user,v.record)})
   }
   if(b.op==='save'){
    const s=A.session(req);if(!s)return bad(res,401,'login');if(!A.validSave(b.save)||!Number.isInteger(b.rev))return bad(res,400,'save');
    stage='save-read';const v=await A.current(s.user);if(!v||v.record.id!==s.id)return bad(res,401,'login');if(v.record.rev!==b.rev)return bad(res,409,'conflict');
-   stage='save-write';try{await A.write(s.user,{...v.record,save:b.save,rev:b.rev+1,updated:Date.now()},v.etag)}catch(e){if(e.name==='BlobPreconditionFailedError')return bad(res,409,'conflict');throw e}
+   stage='save-write';try{await A.writeProgress(s.id,b.save,b.rev+1,v.etag)}catch(e){if(e.name==='BlobPreconditionFailedError')return bad(res,409,'conflict');throw e}
    return res.status(200).json({rev:b.rev+1})
   }
   return bad(res,400,'input')
