@@ -23,7 +23,7 @@ async function mpRequest(op,extra={}){
  if(mp.busy){if(op==='sync'||mp.queue.length>=6)return false;return new Promise(resolve=>mp.queue.push({op,extra,resolve}))}
  const gen=mp.gen;mp.busy=true;clearTimeout(mp.timer);
  try{
-  const res=await fetch('/api/world',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,key:mp.key,room:mp.room,name:prefs.name,...mpSnapshot(),allow:mp.allow,pvpReady:mp.pvpReady,...extra}),signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(6000):undefined,cache:'no-store'});
+  const res=await fetch('/api/world',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,key:mp.key,room:mp.room,name:prefs.name,...mpSnapshot(),allow:mp.allow,pvpReady:mp.pvpReady,...extra}),signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(20000):undefined,cache:'no-store'});
   const data=await res.json();if(gen!==mp.gen)return false;
   if(data.expired){mp.connected=false;mp.lastError='会话恢复中';mp.retries++;return false}
   if(data.error){mp.connected=false;mp.retries++;mp.lastError=({full:'房间已满',storage_required:'共享数据库尚未接通',storage_unavailable:'联机服务器暂时不可用',busy:'服务器繁忙，请重试'})[data.error]||'联机请求失败';return false}
@@ -44,7 +44,7 @@ mpEl('mpLeave').onclick=()=>{if(mp.busy)return;mp.connected=false;mpResume()};
 mpEl('mpAllow').onchange=()=>{mp.allow=mpEl('mpAllow').checked;mpPersist(true);if(mp.connected)mpRequest('sync')};
 mpEl('mpPartyLeave').onclick=()=>mpRequest('leaveParty');
 mpRoot.addEventListener('click',e=>{const meet=e.target.closest('[data-mp-meet]');if(meet&&!meet.disabled)return mpRequest('meet',{target:meet.dataset.mpMeet});const b=e.target.closest('[data-mp-invite]');if(b)mpRequest('invite',{target:b.dataset.mpInvite});else if(e.target.id==='mpAccept')mpRequest('accept');else if(e.target.id==='mpDecline')mpRequest('decline')});
-mpEl('mpForm').onsubmit=async e=>{e.preventDefault();const msg=mpEl('mpText').value.trim();if(msg&&await mpRequest('chat',{message:msg,scope:mpEl('mpScope').value}))mpEl('mpText').value=''};
+mpEl('mpForm').onsubmit=async e=>{e.preventDefault();const msg=mpEl('mpText').value.trim();if(msg&&mp.connected&&await mpRequest('chat',{message:msg,scope:mpEl('mpScope').value})&&mpEl('mpText').value.trim()===msg)mpEl('mpText').value=''};
 mpRoot.addEventListener('keydown',e=>e.stopPropagation());mpRoot.addEventListener('focusin',()=>keys.clear());
 window.addEventListener('pagehide',()=>{if(mp.active)mpPersist(true)});window.addEventListener('online',mpResume);document.addEventListener('visibilitychange',()=>{if(!document.hidden)mpResume()});
 function mpDraw(){
