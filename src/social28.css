@@ -39,3 +39,23 @@ body.mpDialogOpen #mpPanel[data-social-mode="chat"]{height:min(540px,100%);overf
 #socialRefresh28{align-self:flex-end;flex:none}
 @media(max-width:350px){#mpPanel{padding:8px!important}#mpPanel #mpScope{max-width:65px}#mpPanel #mpForm{gap:4px}#mpPanel #mpForm button{min-width:44px;padding:4px}}
 @media(max-height:450px){body.mpDialogOpen #mpPanel{padding:8px!important;gap:5px}body.mpDialogOpen #mpPanel header{top:-8px;padding:0 0 4px}#mpPanel header b{font-size:15px}#mpPanel #mpClose{height:36px;min-height:36px;width:40px}#socialList28{max-height:none;overflow:visible}#mpPanel[data-social-mode="chat"] #mpLeave{display:none}}
+
+/* v29: world chat is a small bottom sheet, not a screen-sized modal. */
+body.mpDialogOpen.socialChatOpen28 #mpRoot{align-items:flex-end!important;background:linear-gradient(transparent 54%,#20372c22)!important;padding:6px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))!important}
+body.mpDialogOpen.socialChatOpen28 #mpPanel[data-social-mode="chat"]{width:min(100%,480px)!important;height:min(270px,42vh,100%)!important;height:min(270px,calc(var(--socialH28,100vh) * .42),100%)!important;max-height:100%!important;border-radius:15px!important;padding:8px!important;gap:4px;box-shadow:0 5px 20px #132a2340!important}
+body.mpDialogOpen.socialChatOpen28 #mpPanel header{position:static;padding:0 0 3px;gap:5px;min-height:36px}
+body.mpDialogOpen.socialChatOpen28 #mpPanel header b{font-size:15px;flex:1}
+body.mpDialogOpen.socialChatOpen28 #mpPanel #mpClose{height:36px;min-height:36px;width:36px;font-size:20px}
+#mpPanel #chatRetry28{font-size:12px;min-height:36px;padding:3px 8px}
+#mpPanel[data-social-mode="chat"] #mpStatus{font-size:11px;line-height:1.2}
+#mpPanel[data-social-mode="chat"] #mpJoin,#mpPanel[data-social-mode="chat"] .mpFoot{display:none!important}
+#mpPanel[data-social-mode="chat"] #mpLive{gap:4px}
+#mpPanel[data-social-mode="chat"] #mpChat{padding:5px}
+#mpPanel[data-social-mode="chat"] .socialEmpty28{min-height:0;height:100%;padding:4px;gap:3px}
+#mpPanel[data-social-mode="chat"] .socialEmpty28 b{font-size:12px}
+#mpPanel[data-social-mode="chat"] .socialEmpty28 small{font-size:11px}
+#mpPanel[data-social-mode="chat"] #mpForm{gap:4px}
+#mpPanel[data-social-mode="chat"] #mpText{min-height:40px;padding:5px 7px;font-size:16px}
+#mpPanel[data-social-mode="chat"] #mpScope{min-height:40px;font-size:12px}
+#mpPanel[data-social-mode="chat"] #mpForm button{min-height:40px}
+@media(max-height:500px){body.mpDialogOpen.socialChatOpen28 #mpPanel[data-social-mode="chat"]{height:min(225px,calc(var(--socialH28,100vh) * .62),100%)!important}}
