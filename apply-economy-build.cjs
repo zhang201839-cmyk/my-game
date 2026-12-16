@@ -59,6 +59,9 @@ h=h.replace('v15.0</span>','v16.0</span>');
 const w17=fs.readFileSync('src/world17.js','utf8'),w17css=fs.readFileSync('src/world17.css','utf8');
 if(!h.includes('const w17Regions=')){h=h.replace('\nzoneRecover();',()=>'\n'+w17+'\nzoneRecover();');h=h.replace('</style>',()=>w17css+'\n</style>')}
 h=h.replace('v16.0</span>','v19.0</span>');
+const meetMineMarker="awAction=function(cmd,fromMap=false,arrived=false){if(!aw||aw.mode!=='mine')return mineOldAction(cmd,fromMap,arrived);";
+if(!h.includes(meetMineMarker))throw Error('Mine friend action missing');
+h=h.replace(meetMineMarker,()=>meetMineMarker+"if(cmd==='friends'){if(typeof mpOpenDialog==='function')mpOpenDialog();return}");
 const mp19css=fs.readFileSync('src/mp19.css','utf8'),mp19boot=fs.readFileSync('src/mp19-boot.js','utf8'),room19=fs.readFileSync('src/indoors.js','utf8');
 h=h.replace('rg.restore();rg.drawImage(r.front,0,0);',()=>room19.split('\n').find(l=>l.includes("mpDrawScene(rg,'room:'")).trim());
 h=h.replace("$('#roomNav').innerHTML=list.map",()=> "list.push(['p16Rooms','heart','好友']);$('#roomNav').innerHTML=list.map");

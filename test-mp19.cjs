@@ -15,3 +15,4 @@ assert.equal(act(A,'meet',{target:b.self.id}).meet.scene,'town');
 const h=fs.readFileSync('public/index.html','utf8');
 for(const k of ['function mpMeet(','function mpSnapshot(','function mpRestore(','mpDrawScene(g,\'farm\'', 'mpDrawScene(c,\'wild:', 'mpDrawScene(rg,\'room:', 'var(--pfDock)', 'function pfMeasureDock','好友','mpDialogOpen'])assert(h.includes(k),k);
 console.log('v19 reconnect grace, stable identity, retained team, independent scene coordinates, rendezvous consent and UI bridge passed');
+assert(h.includes('function mpFarmPoint('));assert(h.includes("abtn('friends','好友')"));console.log('Farm instant meeting destination and mine friend access checks passed');
